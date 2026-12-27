@@ -3,6 +3,8 @@ import type { Lang } from './i18n.ts';
 export interface CakeOrder {
   occasion: string; date: string; shape: string; tiers: string; colour: string;
   name: string; size: string; idea: string; photo: string; handover: string;
+  /** Link that opens the designer showing this exact cake. */
+  sketch?: string;
 }
 
 /** Local calendar date as YYYY-MM-DD (never UTC, which is a day behind in the Indian morning). */
@@ -38,6 +40,7 @@ export function cakeMessage(o: CakeOrder, lang: Lang = 'en'): string {
   return [
     hi ? 'नमस्ते Dessert Delights, मुझे एक केक चाहिए।' : 'Hello Dessert Delights, I would like a cake.', '',
     ...lines.map(([en, inHindi, answer]) => `${hi ? inHindi : en}: ${answer}`), '',
+    ...(o.sketch ? [`${hi ? 'केक का स्केच' : 'See the sketch'}: ${o.sketch}`, ''] : []),
     hi ? 'कृपया क़ीमत बताएँ और यह भी कि इस तारीख़ पर केक मिल सकता है या नहीं।' : 'Please confirm the price and whether this date is available.',
   ].join('\n');
 }

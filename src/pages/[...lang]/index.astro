@@ -98,12 +98,17 @@ const lang = toLang(Astro.params.lang), t = translator(lang), to = linker(lang);
 </style>
 <script>
   import { paint } from '../../lib/stage.ts';
-  import { defaultCake } from '../../lib/cake.ts';
+  import { defaultCake, designToHash } from '../../lib/cake.ts';
   const stage = document.querySelector('[data-cake-stage]')!;
   const placeholder = document.documentElement.lang === 'hi' ? 'आपका नाम' : 'Your name';
   const input = document.querySelector<HTMLInputElement>('#hero-name')!;
   const draw = () => paint(stage, { ...defaultCake, name: input.value || placeholder });
   input.addEventListener('input', draw);
+  const form = document.querySelector<HTMLFormElement>('#hero-form')!;
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    location.href = form.action + designToHash({ ...defaultCake, name: input.value.trim() });
+  });
   if (input.value) draw();
   document.fonts.addEventListener('loadingdone', draw);
 </script>

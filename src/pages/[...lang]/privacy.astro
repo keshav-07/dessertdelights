@@ -10,6 +10,7 @@ const lang = toLang(Astro.params.lang), t = translator(lang);
     <h1>{t('Privacy', 'गोपनीयता')}</h1>
     <p class="lead">{t('This website does not store what you type.', 'आप जो लिखते हैं, यह वेबसाइट उसे सहेजकर नहीं रखती।')}</p>
     <p>{t("The cake designer works inside your browser. Your answers reach us only when you press send in WhatsApp, and WhatsApp's own privacy policy applies to that chat.", 'केक डिज़ाइनर आपके ब्राउज़र में ही चलता है। आपके जवाब हम तक तभी पहुँचते हैं जब आप WhatsApp में भेजें दबाते हैं। उस चैट पर WhatsApp की अपनी गोपनीयता नीति लागू होती है।')}</p>
+    <p>{t('A design link holds the cake and the name on it. Anyone you send the link to can see them, but the name is not sent to our website.', 'डिज़ाइन लिंक में केक और उस पर लिखा नाम होता है। जिसे आप लिंक भेजें वह इन्हें देख सकता है, पर नाम हमारी वेबसाइट तक नहीं पहुँचता।')}</p>
     <p>{t('A yearly reminder is a file saved to your own calendar. We do not receive it.', 'सालाना रिमाइंडर आपके अपने कैलेंडर में सेव होने वाली फ़ाइल है। वह हमें नहीं मिलती।')}</p>
     <p>{t('We use no advertising or tracking scripts. Our hosting company, Cloudflare, handles basic technical data, such as your IP address, to deliver the pages.', 'हम विज्ञापन या ट्रैकिंग स्क्रिप्ट नहीं लगाते। पेज दिखाने के लिए हमारी होस्टिंग कंपनी Cloudflare आपके IP पते जैसी तकनीकी जानकारी इस्तेमाल करती है।')}</p>
     <p>{t('Questions? Call', 'कोई सवाल? कॉल करें:')} <a href={`tel:${b.phone}`}>{b.phoneDisplay}</a>.</p>

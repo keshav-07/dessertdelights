@@ -122,3 +122,23 @@ export function describeCake(d: CakeDesign, lang: Lang = 'en'): string {
   const tiers = d.shape === 'Heart' ? '' : `${['one', 'two', 'three'][d.tiers - 1]} tier `;
   return `Sketch of a ${tiers}${d.shape.toLowerCase()} ${d.occasion === 'Other' ? '' : d.occasion.toLowerCase() + ' '}cake${d.name ? ` with the name ${d.name}` : ''}`;
 }
+
+/**
+ * A design as link text. It goes after # in the address, a part browsers never send
+ * to the website's server, so the name on the cake stays between the people sharing it.
+ */
+export const designToHash = (d: CakeDesign) =>
+  `#${new URLSearchParams({ occasion: d.occasion, shape: d.shape, tiers: String(d.tiers), colour: d.colour, ...(d.name && { name: d.name }) })}`;
+
+/** Reads a design link. Anything missing or tampered with is left out. */
+export function designFromHash(hash: string): Partial<CakeDesign> {
+  const p = new URLSearchParams(hash.replace(/^#/, ''));
+  const out: Partial<CakeDesign> = {};
+  const name = p.get('name'), occasion = p.get('occasion'), shape = p.get('shape'), tiers = Number(p.get('tiers')), colour = p.get('colour');
+  if (name) out.name = [...name].slice(0, 18).join('');
+  if (occasion && (occasions as readonly string[]).includes(occasion)) out.occasion = occasion;
+  if (shape && [...shapes, 'Another shape'].includes(shape)) out.shape = shape;
+  if ([1, 2, 3].includes(tiers)) out.tiers = tiers;
+  if (colour && /^#[0-9a-f]{6}$/i.test(colour)) out.colour = colour.toLowerCase();
+  return out;
+}

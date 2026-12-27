@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { cakeMessage, dateProblem, isoDate, reminderFile, whatsappLink } from '../src/lib/order.ts';
-import { colours, drawCake, hindi, occasions, letterColour, luminance, shapes } from '../src/lib/cake.ts';
+import { colours, designFromHash, designToHash, drawCake, hindi, occasions, letterColour, luminance, shapes } from '../src/lib/cake.ts';
 
 const order = { occasion: 'Birthday', date: '2027-02-14', shape: 'Heart', tiers: '', colour: 'Mint', name: ' Aarav ', size: '', idea: 'Rockets & stars', photo: 'No', handover: 'Pickup' };
 
@@ -48,4 +48,11 @@ test('Hindi order is Hindi throughout', () => {
 test('reminder for an old date starts in the future', () => {
   const file = reminderFile('2015-06-20', 'x', 'https://x.test/', new Date(2026, 11, 27));
   assert.match(file, /DATE:20270606/);
+});
+test('design link survives a round trip and rejects nonsense', () => {
+  const d = { name: 'प्रिया & Co', occasion: 'Annaprashan', shape: 'Heart', tiers: 3, colour: '#12ab9f' };
+  assert.deepEqual(designFromHash(designToHash(d)), d);
+  assert.deepEqual(designFromHash('#gallery'), {});
+  assert.deepEqual(designFromHash('#shape=<b>&tiers=99&colour=red&occasion=x'), {});
+  assert.match(cakeMessage({ ...order, sketch: 'https://x.test/#a' }), /See the sketch: https:\/\/x\.test\/#a\n/);
 });

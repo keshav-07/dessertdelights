@@ -19,6 +19,7 @@
 - [ ] Original logo files
 
 ## Done
+- [x] Order message carries a link to the exact cake sketch, which can also be shared with family
 - [x] Hindi version of every page and of the WhatsApp order
 - [x] Menu ready for prices
 - [x] Order again page and printable QR cards
