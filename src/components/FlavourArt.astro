@@ -1,0 +1,40 @@
+---
+/** Drawings for the flavour cards. They are illustrations, not photos of the products. */
+interface Props { kind: 'rasmalai' | 'truffle' | 'brownie' | 'fruit' | 'any' }
+const { kind } = Astro.props;
+const cakes = {
+  rasmalai: { a: '#fff6d8', b: '#fbd98a', band: '#fff', cream: '#fffaf0' },
+  truffle: { a: '#7d3a26', b: '#4a1a12', band: '#b9785a', cream: '#38110c' },
+  fruit: { a: '#fffdf6', b: '#fbe3c6', band: '#ffb36b', cream: '#fff' },
+  any: { a: 'var(--cake-a, #ffd9e0)', b: 'var(--cake-b, #f29bb0)', band: '#fff', cream: '#fffaf4' },
+};
+const c = kind === 'brownie' ? null : cakes[kind];
+const strands = [[78, 74, 24], [104, 66, -30], [128, 78, 12], [150, 68, -18], [92, 86, -8], [140, 88, 34]];
+const slabs = [[48, 118, 124], [58, 84, 104], [70, 50, 80]] as const;
+const id = `art-${kind}`;
+---
+<svg viewBox="0 0 220 190" aria-hidden="true">
+  <ellipse cx="110" cy="168" rx="98" ry="13" fill="#600919" /><ellipse cx="110" cy="163" rx="98" ry="13" fill="#fff" />
+  {c ? <>
+    <defs><linearGradient id={id} x2="0" y2="1"><stop style={`stop-color:${c.a}`} /><stop offset="1" style={`stop-color:${c.b}`} /></linearGradient></defs>
+    <path d="M36 78v74q74 24 148 0V78z" fill={`url(#${id})`} /><path d="M36 106q74 24 148 0v12q-74 24-148 0z" fill={c.band} />
+    <ellipse cx="110" cy="78" rx="74" ry="22" fill={c.cream} />
+    <path d="M36 78q2 24 13 23t12-11q7 27 18 18t13-9q9 21 20 7t15 2q10 11 17-6t12-4q14 7 16-7t12-13q-74 26-148 0z" fill={c.cream} />
+  </> : slabs.map(([x, y, w], i) => <g>
+    <path d={`M${x} ${y + 10}h${w}v26q0 6-6 6H${x + 6}q-6 0-6-6z`} fill={['#4a1a12', '#5d2417', '#4a1a12'][i]} /><path d={`M${x + 8} ${y}h${w - 16}l8 12H${x}z`} fill="#84422b" /><path d={`M${x} ${y + 12}h${w}v6q-8 7-16 1t-18 3-18-3-18 2-14-2z`} fill="#38110c" />
+    {[0.2, 0.5, 0.78].map((p, n) => <rect x={x + w * p} y={y + 27 + (n % 2) * 5} width="9" height="6" rx="2" fill={['#fff3df', '#b9785a', '#2a0b08'][(n + i) % 3]} />)}
+  </g>)}
+  {kind === 'rasmalai' && <>
+    {[[78, 62], [142, 62], [110, 72]].map(([x, y]) => <g><ellipse cx={x} cy={y! + 5} rx="21" ry="10" fill="#f0b94f" /><ellipse cx={x} cy={y} rx="21" ry="10" fill="#ffe39a" /><ellipse cx={x! - 5} cy={y! - 3} rx="8" ry="3" fill="#fff8df" /></g>)}
+    <g stroke="#e2621b" stroke-width="2.4" stroke-linecap="round">{strands.map(([x, y, r]) => <path d="M-6 0q6-4 12 0" fill="none" transform={`translate(${x} ${y! - 6}) rotate(${r})`} />)}</g>
+    <g fill="#e2637c"><path d="M110 60c-10-3-9-13 0-14 9 1 10 11 0 14z" /><path d="M62 82c-8 0-9-8-3-11 7-1 10 7 3 11z" /><path d="M160 82c8 0 9-8 3-11-7-1-10 7-3 11z" /></g>
+  </>}
+  {kind === 'truffle' && [[74, 66], [146, 66], [92, 76], [128, 76], [110, 58]].map(([x, y], i) => <g><circle cx={x} cy={y} r="14" fill={i % 2 ? '#6b2a1c' : '#8a4a32'} /><path d={`M${x! - 8} ${y! - 6}q7-7 14-2`} fill="none" stroke="#ffd98a" stroke-width="2.6" stroke-linecap="round" /></g>)}
+  {kind === 'fruit' && <>
+    <g><circle cx="78" cy="66" r="16" fill="#8a5a2b" /><circle cx="78" cy="66" r="14" fill="#9ccc4a" /><circle cx="78" cy="66" r="5" fill="#f4f7d4" />{[0, 60, 120, 180, 240, 300].map((r) => <circle cx="78" cy="57.5" r="1.4" fill="#2a2010" transform={`rotate(${r} 78 66)`} />)}</g>
+    <g><circle cx="142" cy="66" r="16" fill="#f28a1c" /><circle cx="142" cy="66" r="13.5" fill="#ffb84d" /><path d="M142 53v26M130.7 59.500l22.6 13M130.7 72.500l22.6-13" stroke="#fff0cf" stroke-width="2" /></g>
+    <g fill="#c4183c"><circle cx="103" cy="74" r="9.5" /><circle cx="119" cy="76" r="9.5" /></g><path d="M103 66q3-20 14-24 3 14 2 26" fill="none" stroke="#5d7a2c" stroke-width="2.4" stroke-linecap="round" /><path d="M117 42q12-6 17 3-10 6-17-3z" fill="#6ba03a" />
+    <g fill="#fff" opacity=".7"><circle cx="100" cy="71" r="2.4" /><circle cx="116" cy="73" r="2.4" /></g>
+  </>}
+  {kind === 'any' && <><path d="M110 78V52" stroke="#d9a441" stroke-width="4" stroke-linecap="round" /><path d="M110 58C84 42 90 20 103 22q5 1 7 6 2-5 7-6c13-2 19 20-7 36z" fill="#c4284c" /><g fill="#e2637c"><circle cx="70" cy="76" r="7" /><circle cx="150" cy="76" r="7" /><circle cx="90" cy="86" r="7" /><circle cx="130" cy="86" r="7" /></g></>}
+</svg>

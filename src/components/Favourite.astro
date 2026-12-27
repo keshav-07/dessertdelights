@@ -1,32 +1,99 @@
 ---
-/** The flavour customers ask for most. The drawing is an illustration, not a photo of the product. */
+/** Flavours as a slideshow. It is a plain swipeable row first; the arrows, dots and slow movement are added on top.
+ *  Flavours the owner adds on her page get a card of their own, made from the last one (see live.ts). */
+import FlavourArt from './FlavourArt.astro';
 import { business as b } from '../config/business.ts';
 import { whatsappLink } from '../lib/order.ts';
 import { linker, translator, type Lang } from '../lib/i18n.ts';
 interface Props { lang: Lang }
 const { lang } = Astro.props;
 const t = translator(lang), to = linker(lang);
-const strands = [[78, 74, 24], [104, 66, -30], [128, 78, 12], [150, 68, -18], [92, 86, -8], [140, 88, 34]];
+const ask = (en: string, hi: string) => whatsappLink(b.whatsapp, t(`Hello Dessert Delights, I would like to order ${en}. What is the price?`, `नमस्ते Dessert Delights, मुझे ${hi} चाहिए। क़ीमत क्या है?`));
+const order = (flavour: string) => `${to('/custom-cakes/')}?flavour=${encodeURIComponent(flavour)}`;
+const pastries = t('Ask for pastries', 'पेस्ट्री के लिए पूछें');
+const cards = [
+  { kind: 'rasmalai', flavour: 'Rasmalai', title: t('Everyone asks for rasmalai', 'सबकी पसंद, रसमलाई'), text: t('It is one of our most requested flavours, as a cake or as pastries.', 'यह हमारे सबसे ज़्यादा माँगे जाने वाले फ़्लेवर में से है, केक में भी और पेस्ट्री में भी।'),
+    links: [[t('Order rasmalai cake', 'रसमलाई केक मँगाएँ'), order('Rasmalai')], [pastries, ask('rasmalai pastries', 'रसमलाई पेस्ट्री')]] },
+  { kind: 'truffle', flavour: 'Chocolate truffle', title: t('Chocolate truffle', 'चॉकलेट ट्रफ़ल'), text: t('For the one who always picks chocolate. Have it as a cake or as pastries.', 'उनके लिए जो हमेशा चॉकलेट चुनते हैं। केक में भी, पेस्ट्री में भी।'),
+    links: [[t('Order truffle cake', 'ट्रफ़ल केक मँगाएँ'), order('Chocolate truffle')], [pastries, ask('chocolate truffle pastries', 'चॉकलेट ट्रफ़ल पेस्ट्री')]] },
+  { kind: 'fruit', title: t('Fresh fruit cake', 'ताज़े फलों वाला केक'), text: t('A colourful cake with fruit on top.', 'ऊपर फलों से सजा रंग-बिरंगा केक।'),
+    links: [[t('Ask for a fruit cake', 'फलों वाला केक मँगाएँ'), ask('a fresh fruit cake', 'ताज़े फलों वाला केक')], [t('See our cakes', 'हमारे केक देखें'), to('/cakes/')]] },
+  { kind: 'brownie', title: t('Triple chocolate brownies', 'ट्रिपल चॉकलेट ब्राउनी'), text: t('Homemade brownies, to share or to keep for yourself.', 'घर की बनी ब्राउनी, बाँटने के लिए या सिर्फ़ अपने लिए।'),
+    links: [[t('Ask for brownies', 'ब्राउनी मँगाएँ'), ask('triple chocolate brownies', 'ट्रिपल चॉकलेट ब्राउनी')], [t('See the menu', 'मेन्यू देखें'), to('/menu/')]] },
+  { kind: 'any', title: t('Another flavour in mind?', 'कोई और फ़्लेवर चाहिए?'), text: t('Tell us the flavour you love, and we will tell you if we can make it.', 'अपना पसंदीदा फ़्लेवर बताएँ, हम बताएँगे कि बना सकते हैं या नहीं।'),
+    links: [[t('Design your cake', 'अपना केक डिज़ाइन करें'), to('/custom-cakes/')], [t('Ask on WhatsApp', 'WhatsApp पर पूछें'), ask('a cake in another flavour', 'किसी और फ़्लेवर का केक')]] },
+] as const;
 ---
-<div class="fav">
-  <svg viewBox="0 0 220 190" aria-hidden="true">
-    <defs><linearGradient id="milk" x2="0" y2="1"><stop stop-color="#fff6d8" /><stop offset="1" stop-color="#fbd98a" /></linearGradient></defs>
-    <ellipse cx="110" cy="168" rx="98" ry="13" fill="#600919" /><ellipse cx="110" cy="163" rx="98" ry="13" fill="#fff" />
-    <path d="M36 78v74q74 24 148 0V78z" fill="url(#milk)" /><path d="M36 106q74 24 148 0v12q-74 24-148 0z" fill="#fff" />
-    <ellipse cx="110" cy="78" rx="74" ry="22" fill="#fffaf0" />
-    <path d="M36 78q2 24 13 23t12-11q7 27 18 18t13-9q9 21 20 7t15 2q10 11 17-6t12-4q14 7 16-7t12-13q-74 26-148 0z" fill="#fffaf0" />
-    {[[78, 62], [142, 62], [110, 72]].map(([x, y]) => <g><ellipse cx={x} cy={y! + 5} rx="21" ry="10" fill="#f0b94f" /><ellipse cx={x} cy={y} rx="21" ry="10" fill="#ffe39a" /><ellipse cx={x! - 5} cy={y! - 3} rx="8" ry="3" fill="#fff8df" /></g>)}
-    <g stroke="#e2621b" stroke-width="2.4" stroke-linecap="round">{strands.map(([x, y, r]) => <path d="M-6 0q6-4 12 0" fill="none" transform={`translate(${x} ${y! - 6}) rotate(${r})`} />)}</g>
-    <g fill="#e2637c"><path d="M110 60c-10-3-9-13 0-14 9 1 10 11 0 14z" /><path d="M62 82c-8 0-9-8-3-11 7-1 10 7 3 11z" /><path d="M160 82c8 0 9-8 3-11-7-1-10 7-3 11z" /></g>
-  </svg>
-  <div>
-    <h2>{t('Everyone asks for rasmalai', 'सबकी पसंद, रसमलाई')}</h2>
-    <p>{t('It is one of our most requested flavours, as a cake or as pastries. Homemade, like everything here.', 'यह हमारे सबसे ज़्यादा माँगे जाने वाले फ़्लेवर में से है, केक में भी और पेस्ट्री में भी। घर का बना, हमारी हर चीज़ की तरह।')}</p>
-    <div class="btns"><a class="btn" href={`${to('/custom-cakes/')}?flavour=Rasmalai`}>{t('Order rasmalai cake', 'रसमलाई केक मँगाएँ')}</a>{b.whatsapp && <a class="btn second" href={whatsappLink(b.whatsapp, t('Hello Dessert Delights, I would like to order rasmalai pastries. What is the price?', 'नमस्ते Dessert Delights, मुझे रसमलाई पेस्ट्री चाहिए। क़ीमत क्या है?'))}>{t('Ask for pastries', 'पेस्ट्री के लिए पूछें')}</a>}</div>
+<div class="flavours" data-flavours role="region" aria-roledescription={t('slideshow', 'स्लाइड शो')} aria-labelledby="flavours-title">
+  <div class="top"><h2 id="flavours-title">{t('Pick a flavour', 'फ़्लेवर चुनें')}</h2>
+    <div class="arrows" hidden><button type="button" data-go="-1" aria-label={t('Previous flavour', 'पिछला फ़्लेवर')}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg></button><button type="button" data-go="1" aria-label={t('Next flavour', 'अगला फ़्लेवर')}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg></button></div>
   </div>
+  <ul class="track" tabindex="0" aria-label={t('Flavours', 'फ़्लेवर')}>
+    {cards.map((c) => <li class={c.kind} data-flavour={'flavour' in c ? c.flavour : undefined}><div class="art"><FlavourArt kind={c.kind} /></div>
+      <div><h3>{c.title}</h3><p>{c.text}</p><div class="btns">{c.links.map(([name, href], i) => <a class={i ? 'btn second' : 'btn'} href={href}>{name}</a>)}</div></div></li>)}
+  </ul>
+  <div class="under" hidden><div class="dots"></div><button type="button" class="pause" data-play={t('Play', 'चलाएँ')} data-pause={t('Pause', 'रोकें')}>{t('Pause', 'रोकें')}</button></div>
 </div>
 <style>
-  .fav { display: grid; gap: 10px; padding: 22px 20px 24px; border-radius: 32px 32px 32px 8px; background: radial-gradient(80% 90% at 88% 0, #ffd3d6 0, transparent 70%), linear-gradient(150deg, #fff6d9, #ffdf9f); box-shadow: var(--shadow); }
-  svg { width: min(58vw, 220px); margin-inline: auto; } .fav h2 { margin-bottom: 8px; } .btns { margin-top: 18px; } .fav p { max-width: 50ch; }
-  @media (min-width: 700px) { .fav { grid-template-columns: 270px 1fr; gap: 48px; align-items: center; padding: 36px 48px; } svg { width: 100%; } }
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 18px; } .top h2 { margin: 0; } [hidden] { display: none !important; }
+  .arrows { display: none; gap: 10px; } .arrows button { display: grid; place-items: center; width: 50px; height: 50px; padding: 0; border: 2px solid var(--maroon); border-radius: 50%; background: #fffc; color: var(--maroon); cursor: pointer; } .arrows button:hover { background: var(--btn) border-box; color: var(--cream); }
+  .arrows svg { width: 24px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+  .track { position: relative; display: flex; gap: 14px; margin-inline: calc(var(--edge) * -1); padding: 4px var(--edge) 34px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: var(--edge); scrollbar-width: none; overscroll-behavior-x: contain; } .track::-webkit-scrollbar { display: none; }
+  .track li { flex: 0 0 88%; display: grid; grid-template-rows: auto 1fr; gap: 10px; padding: 22px 20px 24px; border-radius: 32px 32px 32px 8px; box-shadow: var(--shadow); scroll-snap-align: start; }
+  .rasmalai { background: radial-gradient(80% 90% at 88% 0, #ffd3d6 0, transparent 70%), linear-gradient(150deg, #fff6d9, #ffdf9f); }
+  .truffle { background: radial-gradient(80% 90% at 88% 0, #ffe0cf 0, transparent 70%), linear-gradient(150deg, #fbeee4, #e6bfa6); }
+  .fruit { background: radial-gradient(80% 90% at 88% 0, #ffe2b8 0, transparent 70%), linear-gradient(150deg, #f6fbe4, #d6eab0); }
+  .brownie { background: radial-gradient(80% 90% at 88% 0, #ffd9d0 0, transparent 70%), linear-gradient(150deg, #fff1e4, #f3c9ae); }
+  .any { background: radial-gradient(80% 90% at 88% 0, #ffe6c9 0, transparent 70%), linear-gradient(150deg, #fff0f2, #fbc0cc); }
+  .art :global(svg) { display: block; width: min(52vw, 210px); margin-inline: auto; }
+  h3 { margin-bottom: 8px; font: 400 clamp(25px, 7vw, 30px)/1.15 var(--display); color: var(--maroon); } p { max-width: 50ch; } .btns { margin-top: 18px; }
+  .track li > div:last-child { display: flex; flex-direction: column; } .track .btns { margin-top: auto; padding-top: 18px; }
+  .under { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: -14px; }
+  .dots { display: flex; } .dots :global(button) { display: grid; place-items: center; width: 34px; height: 44px; padding: 0; border: 0; background: none; cursor: pointer; } .dots :global(button::before) { content: ''; width: 11px; height: 11px; border: 2px solid var(--maroon); border-radius: 99px; box-sizing: border-box; transition: width .25s, background .25s; } .dots :global([aria-current]::before) { width: 28px; background: var(--maroon); }
+  .pause { min-height: 44px; padding: 0 12px; border: 0; background: none; color: var(--maroon); font: 700 15px/1 var(--text); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+  @media (min-width: 700px) {
+    .arrows { display: flex; } .track { gap: 22px; } .track li { flex-basis: calc(100% - 110px); grid-template: none / 270px 1fr; gap: 48px; align-items: center; padding: 36px 48px; } .art :global(svg) { width: 100%; }
+    h3 { font-size: clamp(30px, 3.6vw, 44px); } .track .btns { margin-top: 0; }
+  }
 </style>
+<script>
+  import { site } from '../lib/live.ts';
+  const box = document.querySelector<HTMLElement>('[data-flavours]')!, track = box.querySelector<HTMLElement>('.track')!, dots = box.querySelector<HTMLElement>('.dots')!, pause = box.querySelector<HTMLButtonElement>('.pause')!;
+  const hi = document.documentElement.lang === 'hi', calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const cards = () => [...track.children] as HTMLElement[];
+  const now = () => { const all = cards(); if (track.scrollLeft >= track.scrollWidth - track.clientWidth - 4) return all.length - 1; const from = track.scrollLeft + all[0]!.offsetLeft; return all.reduce((best, c, i) => (Math.abs(c.offsetLeft - from) < Math.abs(all[best]!.offsetLeft - from) ? i : best), 0); };
+  // Only the row moves, never the page.
+  const go = (n: number) => { const all = cards(), i = (n + all.length) % all.length; track.scrollTo({ left: all[i]!.offsetLeft - all[0]!.offsetLeft, behavior: calm.matches ? 'auto' : 'smooth' }); };
+  const mark = () => { const n = now(); [...dots.children].forEach((d, i) => (i === n ? d.setAttribute('aria-current', 'true') : d.removeAttribute('aria-current'))); };
+  let playing = !calm.matches, seen = false, held = false;
+  const show = () => { pause.textContent = playing ? pause.dataset.pause! : pause.dataset.play!; };
+  const stop = () => { playing = false; show(); };
+  const build = () => { dots.replaceChildren(...cards().map((c, i) => { const d = document.createElement('button'); d.type = 'button'; d.setAttribute('aria-label', c.querySelector('h3')!.textContent!); d.addEventListener('click', () => { stop(); go(i); }); return d; })); mark(); };
+  build(); show();
+  for (const part of box.querySelectorAll<HTMLElement>('.arrows, .under')) part.hidden = false;
+  track.addEventListener('scroll', mark, { passive: true });
+  box.querySelectorAll<HTMLElement>('[data-go]').forEach((b) => b.addEventListener('click', () => { stop(); go(now() + Number(b.dataset.go)); }));
+  pause.addEventListener('click', () => { playing = !playing; show(); });
+  // Once someone swipes, taps or uses the keyboard, the slideshow is theirs.
+  for (const kind of ['pointerdown', 'wheel', 'keydown'] as const) track.addEventListener(kind, stop, { passive: true });
+  box.addEventListener('pointerenter', (e) => { held = e.pointerType === 'mouse'; }); box.addEventListener('pointerleave', () => { held = false; });
+  new IntersectionObserver(([e]) => { seen = e!.isIntersecting; }, { threshold: 0.6 }).observe(track);
+  setInterval(() => { if (playing && seen && !held && !document.hidden && !box.contains(document.activeElement)) go(now() + 1); }, 6000);
+  // The owner's own list of flavours: new ones get a card, ones she removed lose theirs.
+  void site.then((s) => {
+    const mine = s?.flavours; if (!mine?.length) return;
+    const model = track.querySelector<HTMLElement>('.any')!, same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+    for (const c of track.querySelectorAll<HTMLElement>('[data-flavour]')) if (!mine.some((f) => same(f.en, c.dataset.flavour!))) c.remove();
+    const shades = [['#ffe9b0', '#f6b94a'], ['#e6dcfb', '#b79ce6'], ['#d8f3e2', '#8fcfa9'], ['#ffd9e0', '#f29bb0'], ['#dcecfb', '#93bfe8']] as const;
+    mine.filter((f) => ![...track.querySelectorAll<HTMLElement>('[data-flavour]')].some((c) => same(f.en, c.dataset.flavour!))).slice(0, 6).forEach((f, i) => {
+      const c = model.cloneNode(true) as HTMLElement, name = (hi && f.hi) || f.en, [a, b] = shades[i % shades.length]!, link = c.querySelector('a')!, chat = c.querySelectorAll('a')[1]!, u = new URL(chat.href);
+      c.dataset.flavour = f.en; c.style.setProperty('--cake-a', a); c.style.setProperty('--cake-b', b);
+      const grad = c.querySelector('linearGradient')!; grad.id = `art-own-${i}`; c.querySelector('[fill^="url("]')!.setAttribute('fill', `url(#art-own-${i})`);
+      c.querySelector('h3')!.textContent = name; c.querySelector('p')!.textContent = hi ? 'अपने मनचाहे आकार और रंग में मँगाएँ।' : 'Order it in any shape and colour you like.';
+      link.href = `${link.pathname}?flavour=${encodeURIComponent(f.en)}`; link.textContent = hi ? 'यह फ़्लेवर मँगाएँ' : 'Order this flavour';
+      u.searchParams.set('text', hi ? `नमस्ते Dessert Delights, मुझे ${name} केक चाहिए। क़ीमत क्या है?` : `Hello Dessert Delights, I would like to order a ${name} cake. What is the price?`); chat.href = u.href;
+      model.before(c);
+    });
+    build();
+  });
+</script>

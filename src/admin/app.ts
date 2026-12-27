@@ -59,18 +59,30 @@ const what = (o: Order) => [o.details.what, word(o.details.occasion ?? ''), o.de
 const trackLink = (o: Order) => `${location.origin}${o.lang === 'hi' ? '/hi' : ''}/order/#${o.token}`;
 const tell = (o: Order) => { location.href = whatsappLink(o.phone, stepMessage(o, trackLink(o), o.lang, niceDate(o.due, o.lang))); };
 
-/** Makes any phone photo small and upright before it is sent. */
+/** Makes any phone photo upright and light, about 90 KB, before it is sent. It tries a good quality first and goes lower only for busy photos. */
+const lightEnough = 90_000;
 async function shrink(file: File): Promise<Blob> {
   const pic = await createImageBitmap(file).catch(() => { throw new Error(T('This photo could not be opened. Try another one.', 'यह फ़ोटो नहीं खुली। दूसरी चुनें।')); });
-  const k = Math.min(1, 1100 / Math.max(pic.width, pic.height)), c = h('canvas', { width: Math.round(pic.width * k), height: Math.round(pic.height * k) }), g = c.getContext('2d')!;
-  g.fillStyle = '#fff6ea'; g.fillRect(0, 0, c.width, c.height); g.drawImage(pic, 0, 0, c.width, c.height);
-  return new Promise((ok, no) => c.toBlob((b) => (b ? ok(b) : no(new Error('photo'))), 'image/jpeg', 0.8));
+  let best: Blob | null = null;
+  for (const [side, quality] of [[900, 0.8], [900, 0.65], [760, 0.65], [760, 0.5]] as const) {
+    const k = Math.min(1, side / Math.max(pic.width, pic.height)), c = h('canvas', { width: Math.max(1, Math.round(pic.width * k)), height: Math.max(1, Math.round(pic.height * k)) }), g = c.getContext('2d')!;
+    g.imageSmoothingQuality = 'high'; g.fillStyle = '#fff6ea'; g.fillRect(0, 0, c.width, c.height); g.drawImage(pic, 0, 0, c.width, c.height);
+    const as = (type: string) => new Promise<Blob | null>((ok) => c.toBlob(ok, type, quality));
+    // iPhones cannot make WebP and hand back a large PNG instead, so they use JPEG.
+    let made = await as('image/webp'); if (made?.type !== 'image/webp') made = await as('image/jpeg');
+    if (made && (!best || made.size < best.size)) best = made;
+    if (best && best.size <= lightEnough) break;
+  }
+  pic.close();
+  if (!best) throw new Error(T('This photo could not be opened. Try another one.', 'यह फ़ोटो नहीं खुली। दूसरी चुनें।'));
+  return best;
 }
+const weight = (bytes: number) => (bytes < 1_000_000 ? `${Math.max(1, Math.round(bytes / 1000))} KB` : `${(bytes / 1_000_000).toFixed(1)} MB`);
 function photoPicker(now: string) {
   let picked: Blob | null = null;
   const view = h('div', {}), file = h('input', { type: 'file', accept: 'image/*', ariaLabel: T('Choose a photo', 'फ़ोटो चुनें') });
   const paint = (src: string) => view.replaceChildren(src ? h('img', { src, alt: '' }) : h('span', { textContent: T('📷 Tap to add a photo', '📷 फ़ोटो जोड़ने के लिए दबाएँ') }));
-  file.addEventListener('change', async () => { const f = file.files?.[0]; if (!f) return; try { picked = await shrink(f); paint(URL.createObjectURL(picked)); } catch (e) { toast((e as Error).message, true); } });
+  file.addEventListener('change', async () => { const f = file.files?.[0]; if (!f) return; try { picked = await shrink(f); paint(URL.createObjectURL(picked)); if (picked.size < f.size) view.append(h('small', { className: 'soft', textContent: T(`✓ Made lighter: ${weight(f.size)} → ${weight(picked.size)}`, `✓ फ़ोटो हल्की की गई: ${weight(f.size)} → ${weight(picked.size)}`) })); } catch (e) { toast((e as Error).message, true); } });
   paint(now);
   return { row: h('label', { className: 'photo-pick' }, view, file), upload: async (old: string): Promise<string> => { if (!picked) return old; const { id } = await send('photo', picked); picked = null; return id; } };
 }
