@@ -1,6 +1,6 @@
 ---
 import { Image } from 'astro:assets';
-import wordmark from '../assets/wordmark.webp';
+import wordmark from '../assets/wordmark-light.webp';
 import { business } from '../config/business.ts';
 import { whatsappLink } from '../lib/order.ts';
 import InstagramLink from './InstagramLink.astro';
@@ -18,19 +18,19 @@ const other = !translated ? '/hi/' : lang === 'hi' ? here.replace(/^\/hi\//, '/'
     <p>{t('100% vegetarian', '100% शाकाहारी')}<br />{t('100% eggless', 'सब बिना अंडे का')}</p>
     <nav aria-label={t('Main', 'मुख्य')}>
       {links.map(([name, href]) => <a href={href} aria-current={here === href ? 'page' : undefined}>{name}</a>)}
-      {business.whatsapp && <a class="btn" href={whatsappLink(business.whatsapp, t('Hello Dessert Delights, I have a question.', 'नमस्ते Dessert Delights, मुझे कुछ पूछना है।'))}>{t('Message us', 'मैसेज करें')}</a>}
+      {business.whatsapp && <a class="btn light" href={whatsappLink(business.whatsapp, t('Hello Dessert Delights, I have a question.', 'नमस्ते Dessert Delights, मुझे कुछ पूछना है।'))}>{t('Message us', 'मैसेज करें')}</a>}
     </nav>
     <InstagramLink lang={lang} iconOnly class="head-insta" />
     <a class="language" href={other} lang={t('hi', 'en')} hreflang={t('hi', 'en')}>{t('हिन्दी', 'English')}</a>
   </div>
 </header>
 <style>
-  header { background: var(--cream); }
+  header { background: var(--foot); color: var(--cream); } header :focus-visible { outline-color: var(--cream); }
   @media (min-width: 1040px) { header { position: sticky; top: 0; z-index: 4; box-shadow: 0 1px 0 #6009191f; } }
   .wrap { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-block: 8px; }
   .logo img { width: 78px; height: auto; }
-  p { font-weight: 700; font-size: 14px; line-height: 1.35; color: var(--leaf); text-align: left; margin-right: auto; }
-  .language { display: grid; place-items: center; min-height: 48px; padding: 0 12px; border: 2px solid var(--control); border-radius: 999px; background: var(--white); color: var(--maroon); font-weight: 700; font-size: 15px; text-decoration: none; }
+  p { font-weight: 700; font-size: 14px; line-height: 1.35; color: #bfe6c4; text-align: left; margin-right: auto; }
+  .language { display: grid; place-items: center; min-height: 48px; padding: 0 12px; border: 2px solid var(--ring); border-radius: 999px; background: var(--white); color: var(--maroon); font-weight: 700; font-size: 15px; text-decoration: none; }
   .wrap :global(.head-insta) { padding: 0; min-height: 48px; }
   @media (max-width: 349px) { p { display: none; } .logo { margin-right: auto; } }
   nav { display: none; }
@@ -38,7 +38,7 @@ const other = !translated ? '/hi/' : lang === 'hi' ? here.replace(/^\/hi\//, '/'
     .logo img { width: 90px; }
     p { margin-right: auto; margin-left: 12px; text-align: left; }
     nav { display: flex; align-items: center; gap: 6px; }
-    nav a:not(.btn) { padding: 14px; color: var(--maroon); font-weight: 700; text-decoration: none; }
+    nav a:not(.btn) { padding: 14px; color: var(--cream); font-weight: 700; text-decoration: none; }
     nav a:not(.btn):hover, nav a[aria-current] { text-decoration: underline; text-decoration-thickness: 2px; }
   }
 </style>

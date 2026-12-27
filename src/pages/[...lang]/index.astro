@@ -1,6 +1,6 @@
 ---
 import Base from '../../layouts/Base.astro';
-import { Picture } from 'astro:assets';
+import heroCake from '../../assets/hero-cake.svg';
 import Tile from '../../components/Tile.astro';
 import Gallery from '../../components/Gallery.astro';
 import InstagramLink from '../../components/InstagramLink.astro';
@@ -13,10 +13,6 @@ import Steps from '../../components/Steps.astro';
 import { categories } from '../../data/categories.ts';
 import { business as b } from '../../config/business.ts';
 import { designToHash, drawCake } from '../../lib/cake.ts';
-import { work } from '../../data/portfolio.ts';
-/** The one photo at the top of the site. Any cut-out cake from portfolio.ts works here. */
-const heroCake = work('anniv-ombre');
-const hearts = [[7, 14, 1.1], [92, 9, .9], [1, 54, .8], [99, 40, 1.1], [95, 78, .7]];
 const ideas = [
   { en: 'Heart, one tier', hi: 'दिल, एक मंज़िल', occasion: 'Anniversary', shape: 'Heart', tiers: 1, colour: '#e2637c' },
   { en: 'Square, two tiers', hi: 'चौकोर, दो मंज़िल', occasion: 'Birthday', shape: 'Square', tiers: 2, colour: '#9cc9e8' },
@@ -31,10 +27,7 @@ const lang = toLang(Astro.params.lang), t = translator(lang), to = linker(lang);
 <Base lang={lang} title={t('Dessert Delights | Homemade eggless cakes in Naugachhia', 'Dessert Delights | नवगछिया में घर के बने बिना अंडे के केक')} description={t('Homemade, eggless birthday, wedding and custom cakes in Naugachhia, Bihar. See the name on your cake, then order on WhatsApp.', 'नवगछिया, बिहार में जन्मदिन, शादी और हर मौक़े के लिए बिना अंडे के केक। केक पर नाम देखें और WhatsApp पर ऑर्डर करें।')}>
   <section class="hero">
     <div class="wrap">
-      <div class="show">
-        <div class="arch"><Picture src={heroCake.photo} formats={['avif']} fallbackFormat="webp" alt={t(heroCake.alt, heroCake.altHi)} widths={[280, 420, 560, 820]} sizes="(min-width: 700px) 440px, 66vw" quality={60} loading="eager" fetchpriority="high" /></div>
-        {hearts.map(([x, y, z]) => <svg viewBox="-12 -9 24 20" aria-hidden="true" style={`left:${x}%;top:${y}%;width:${z! * 6}%`}><path d="M0 9C-14-1-7-10 0-3 7-10 14-1 0 9z" /></svg>)}
-      </div>
+      <img class="show" src={heroCake.src} width="600" height="640" fetchpriority="high" alt={t('Drawing of a three tier pink cake with strawberries, roses, macarons and a heart on top', 'स्ट्रॉबेरी, गुलाब, मैकरॉन और ऊपर दिल से सजे तीन मंज़िला गुलाबी केक का चित्र')} />
       <div class="say">
         <h1>{t('Homemade cakes, boxed for your day', 'आपके ख़ास दिन के लिए घर का बना केक')}</h1>
         <p class="lead">{t('Eggless, and made in any shape or colour you ask for.', 'बिना अंडे का, आपके मनचाहे आकार और रंग में।')}</p>
@@ -89,11 +82,7 @@ const lang = toLang(Astro.params.lang), t = translator(lang), to = linker(lang);
 <style>
   .hero { overflow: hidden; }
   .hero .wrap { display: grid; gap: 14px; padding-block: 18px 36px; }
-  .show { position: relative; width: min(66vw, 300px); margin-inline: auto; } .show svg { position: absolute; translate: -50% -50%; fill: #e2637c; }
-  .arch { display: flex; align-items: flex-end; aspect-ratio: 5 / 6; overflow: hidden; border: 5px solid #fff; border-radius: 50% 50% 22px 22px / 41.7% 41.7% 22px 22px; box-shadow: var(--shadow), 0 0 0 1px #f4b9c0; background:
-    radial-gradient(circle at 20% 34%, #fff9 0 6%, #fff0 6.6%), radial-gradient(circle at 82% 26%, #fff8 0 5%, #fff0 5.6%), radial-gradient(circle at 91% 46%, #ffe9c988 0 7%, #fff0 7.6%), radial-gradient(circle at 9% 54%, #ffe9c988 0 5%, #fff0 5.6%), radial-gradient(circle at 36% 9%, #fff7 0 4%, #fff0 4.6%),
-    linear-gradient(#fff0 80%, #fff3ea 80.2%, #fbd3d0), radial-gradient(75% 60% at 50% 45%, #fff8f0 0, #fcd0d3 62%, #f0a3b3 100%); }
-  .arch :global(img) { width: 100%; height: auto; }
+  .show { width: min(80vw, 340px); height: auto; margin-inline: auto; }
   .hero .lead { margin-block: 14px 24px; } .go { display: grid; gap: 12px; max-width: 440px; }
   h2 { margin-bottom: 22px; }
   .after-fav { margin-top: 52px; }
@@ -111,6 +100,6 @@ const lang = toLang(Astro.params.lang), t = translator(lang), to = linker(lang);
     .promise .wrap { display: grid; grid-template-columns: 1.1fr 1fr; gap: 24px 64px; align-items: center; } .promise h2 { margin: 0; }
   }
   /* Phones: everything centred. Wider screens: words beside the cake. */
-  @media (max-width: 699px) { .hero .wrap { justify-items: center; text-align: center; padding-top: 22px; } .say { width: 100%; max-width: 440px; } }
-  @media (min-width: 700px) { .show { max-width: 440px; margin-inline: auto; } .hero .wrap { padding-block: 32px 44px; } }
+  @media (max-width: 699px) { .hero .wrap { justify-items: center; text-align: center; padding-top: 10px; } .say { width: 100%; max-width: 440px; } }
+  @media (min-width: 700px) { .show { max-width: 500px; margin-inline: auto; } .hero .wrap { padding-block: 32px 44px; } }
 </style>
