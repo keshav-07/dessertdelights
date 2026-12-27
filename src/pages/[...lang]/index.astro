@@ -1,5 +1,6 @@
 ---
 import Base from '../../layouts/Base.astro';
+import { festivals, festivalDates } from '../../lib/festival.ts';
 import { texts } from '../../data/texts.ts';
 import heroCake from '../../assets/hero-cake.svg';
 import Tile from '../../components/Tile.astro';
@@ -25,6 +26,8 @@ const link = (c: { id: string }) => (c.id === 'custom-cakes' ? '/custom-cakes/' 
 import { langPaths, linker, toLang, translator } from '../../lib/i18n.ts';
 export const getStaticPaths = () => langPaths;
 const lang = toLang(Astro.params.lang), t = translator(lang), to = linker(lang);
+/** Today's festival is picked while the page is still being read, so the greeting never pushes the page down. */
+const thisYear = new Date().getFullYear(), looks = festivals.map((f) => ({ id: f.id, name: t(f.en, f.hi), line: t(f.line, f.lineHi), dates: [0, 1].flatMap((y) => festivalDates(f, thisYear + y)) }));
 ---
 <Base lang={lang} title={t('Dessert Delights | Homemade eggless cakes in Naugachhia', 'Dessert Delights | नवगछिया में घर के बने बिना अंडे के केक')} description={t('Homemade, eggless birthday, wedding and custom cakes in Naugachhia, Bihar. See the name on your cake, then order on WhatsApp.', 'नवगछिया, बिहार में जन्मदिन, शादी और हर मौक़े के लिए बिना अंडे के केक। केक पर नाम देखें और WhatsApp पर ऑर्डर करें।')}>
   <section class="hero">
@@ -38,6 +41,17 @@ const lang = toLang(Astro.params.lang), t = translator(lang), to = linker(lang);
       </div>
     </div>
   </section>
+<script is:inline define:vars={{ looks }}>
+  (() => {
+    const d = new Date(), day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`, hero = document.querySelector('.hero'), wish = hero.querySelector('.wish');
+    let c = null; try { c = JSON.parse(localStorage.getItem('dd-look')); } catch { /* Only a memory aid. */ }
+    if (c === 'off') return;
+    const f = c && c.until >= day ? looks.find((x) => x.id === c.id) : looks.find((x) => x.dates.some(([a, b]) => day >= a && day <= b));
+    if (!f) return;
+    wish.querySelector('b').textContent = f.name; wish.querySelector('span').textContent = f.line; wish.hidden = false; hero.classList.add('festive');
+  })();
+</script>
+
 
   <section class="band cream">
     <div class="wrap">
@@ -93,7 +107,7 @@ const lang = toLang(Astro.params.lang), t = translator(lang), to = linker(lang);
   const hi = document.documentElement.lang === 'hi', hero = document.querySelector<HTMLElement>('.hero')!, wish = hero.querySelector<HTMLElement>('.wish')!;
   function dress(choice?: Choice) {
     const f = festivalFor(isoDate(new Date()), choice);
-    hero.querySelector('.garland')?.remove(); wish.hidden = !f; if (!f) return;
+    hero.querySelector('.garland')?.remove(); wish.hidden = !f; hero.classList.toggle('festive', Boolean(f)); if (!f) return;
     wish.querySelector('b')!.textContent = hi ? f.hi : f.en; wish.querySelector('span')!.textContent = hi ? f.lineHi : f.line;
     const top = document.createElement('div'); top.className = 'garland'; top.innerHTML = garland(f, Math.ceil(Math.max(innerWidth, 400) / 60) + 1); hero.prepend(top);
   }
@@ -116,7 +130,7 @@ const lang = toLang(Astro.params.lang), t = translator(lang), to = linker(lang);
 </script>
 <style>
   .hero { position: relative; } .hero :global(.garland) { position: absolute; z-index: 1; inset: 0 0 auto; overflow: hidden; pointer-events: none; } .hero :global(.garland svg) { display: block; max-width: none; }
-  .wish { justify-self: center; width: fit-content; margin: 0 auto 14px; padding: 9px 18px; border-radius: 22px; background: #fffb; box-shadow: var(--shadow-sm); font-size: 15px; line-height: 1.4; } .wish[hidden] { display: none; } .wish b { display: block; color: var(--cherry); } .hero:has(:global(.garland)) .wrap { padding-top: 50px; } @media (min-width: 900px) { .wish { margin-left: 0; } }
+  .wish { justify-self: center; width: fit-content; margin: 0 auto 14px; padding: 9px 18px; border-radius: 22px; background: #fffb; box-shadow: var(--shadow-sm); font-size: 15px; line-height: 1.4; } .wish[hidden] { display: none; } .wish b { display: block; color: var(--cherry); } .hero.festive .wrap { padding-top: 50px; } @media (min-width: 900px) { .wish { margin-left: 0; } }
   #stories .lead { margin: 8px 0 22px; } #stories ul { display: grid; gap: 26px; } #stories :global(li > div) { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } #stories :global(figure) { position: relative; margin: 0; } #stories :global(img) { width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; border-radius: 22px; background: var(--photo); } #stories :global(figcaption) { position: absolute; left: 8px; bottom: 8px; padding: 4px 12px; border-radius: 99px; background: #fffaf0ee; color: var(--maroon); font-weight: 700; font-size: 14px; } #stories :global(li > b) { display: block; margin-top: 10px; font: 400 21px/1.2 var(--display); color: var(--maroon); } @media (min-width: 800px) { #stories ul { grid-template-columns: 1fr 1fr; } }
   .hero { overflow: hidden; } .show.own { aspect-ratio: 5 / 6; object-fit: cover; border: 5px solid #fff; border-radius: 50% 50% 22px 22px / 41.7% 41.7% 22px 22px; box-shadow: var(--shadow); }
   .hero .wrap { display: grid; gap: 14px; padding-block: 18px 36px; }

@@ -246,7 +246,7 @@ function orders() {
     ...groups[show]!.slice(0, 100).map((o) => h('button', { type: 'button', className: 'card', onclick: () => go(() => order(o.id)) },
       h('div', { className: 'row' }, h('h3', { textContent: `${o.name} · ${near(o.due)}` }), h('span', { className: `tag ${o.claim || asks(o) ? 'claim' : o.status}`, textContent: o.claim ? T('Says paid', 'भुगतान बताया') : asks(o) ? T('Wants a change', 'बदलाव चाहिए') : stepName(o.status) })),
       h('div', { className: 'row soft' }, h('span', { textContent: `${orderNo(o.id)} · ${what(o)}` }), h('b', { textContent: o.price ? rupees(o.price) : '' })))),
-    !groups[show]!.length && h('p', { className: 'card soft', textContent: T('Nothing here right now. New orders appear by themselves.', 'अभी यहाँ कुछ नहीं है। नए ऑर्डर अपने आप दिखेंगे।') }));
+    !groups[show]!.length && h('p', { className: 'card soft', textContent: T('Nothing here right now. New orders appear by themselves.', 'अभी यहाँ कुछ नहीं है। नए ऑर्डर अपने आप दिखेंगे।') }), h('a', { className: 'quiet center', href: '/admin/guide/', textContent: T('How to use this page', 'यह पेज कैसे चलाएँ (English)') }));
 }
 function order(id: number) {
   const o = all.orders.find((x) => x.id === id);

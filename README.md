@@ -18,20 +18,23 @@ This list is kept up to date with every change: finished items move to Done, new
 - [ ] Should the house number be shown?
 - [ ] FSSAI number, if registered
 - [ ] Someone reads the Hindi pages once
-- [ ] Connect Google Search Console and submit the sitemap
+- [ ] Buy the domain, connect it, then connect Google Search Console and submit the sitemap
+- [ ] Put the new link on the Google listing, the Instagram bio and in `marketing/captions.md`, then post the launch posts
+- [ ] Shruti's OK for the "Meet Shruti" post
 - [ ] Scan one printed box card before printing a batch
 - [ ] Decide on the two cakes with cartoon characters (`castle`, `twotheme`): a copyright complaint is possible
 - [ ] Original logo files in full size (the repo has 480 px copies)
 
 ### Later
 - [ ] Wedding cakes page, once there are real wedding cake photos
-- [ ] Own domain name, before printing cards in number
+- [ ] Print QR cards in number, only after the domain is connected
 - [ ] Prices on the website, if the bakery decides to show them
 - [ ] Limit on orders per day (skipped for now: the owner marks full days herself)
 - [ ] Automatic WhatsApp messages, only if a free way appears
 - [ ] By December 2027: 2028 dates for the festivals that move (Holi, Eid, Rakhi, Janmashtami, Ganesh Chaturthi, Durga Puja, Diwali, Chhath) in `src/lib/festival.ts`
 
 ### Done
+- [x] One-page guide for the owner (`/admin/guide/`, PDF in `marketing/`), launch posts with captions, speed check on a slow phone
 - [x] Photos in the order form, calendar, weekly day off, finished cake photo, price helper, ready replies, customer notes, ingredient costs, box slip, date change requests
 - [x] Festival looks (automatic, or chosen by the owner), idea to cake, sales numbers, photo background clean-up
 - [x] Cake shortlist, size guide, same cake as last time, pages for birthdays, anniversaries and baby showers
