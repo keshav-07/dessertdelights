@@ -14,7 +14,11 @@ export const business = {
   hoursHi: 'सुबह 10 से रात 9 बजे तक',
   addressHi: 'गजाधर भगत रोड, वोडाफ़ोन टावर के पास, नवगछिया, बिहार\u00a0853204',
   instagram: 'https://www.instagram.com/dessertdelights_10/',
-  maps: 'https://www.google.com/maps/search/?api=1&query=Dessert+Delights+Gajadhar+Bhagat+Road+Naugachhia+853204',
+  /** Google's own ID for the bakery, so links open the exact place. */
+  maps: 'https://www.google.com/maps/search/?api=1&query=Dessert+Delights+Naugachhia&query_place_id=ChIJW5_O3iA78DkRHh8gqQXPhnE',
+  directions: 'https://www.google.com/maps/dir/?api=1&destination=Dessert+Delights+Naugachhia&destination_place_id=ChIJW5_O3iA78DkRHh8gqQXPhnE',
+  writeReview: 'https://search.google.com/local/writereview?placeid=ChIJW5_O3iA78DkRHh8gqQXPhnE',
+  geo: [25.3853847, 87.0998771],
   /** Fewest days between ordering and the celebration. */
   noticeDays: { cake: 1, custom: 2 },
   /** Dates that cannot take another cake, as 'YYYY-MM-DD'. */

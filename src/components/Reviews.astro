@@ -1,0 +1,33 @@
+---
+/** Review cards: a shelf to swipe on phones, three across on wider screens. */
+import type { Review } from '../data/reviews.ts';
+import { business as b } from '../config/business.ts';
+import { translator, type Lang } from '../lib/i18n.ts';
+interface Props { lang: Lang; items: Review[] }
+const { lang, items } = Astro.props;
+const t = translator(lang);
+const month = (date: string) => new Date(`${date}-15T00:00Z`).toLocaleDateString(lang === 'hi' ? 'hi-IN' : 'en-IN', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+---
+<ul class="reviews">
+  {items.map((r) => (
+    <li><figure>
+      <svg viewBox="0 0 120 24" role="img" aria-label={t('5 out of 5 stars', '5 में से 5 स्टार')}>{[0, 24, 48, 72, 96].map((x) => <path transform={`translate(${x})`} d="M12 2.5l2.9 6.2 6.6.8-4.9 4.6 1.3 6.7L12 17.5l-5.9 3.3 1.3-6.7L2.5 9.5l6.6-.8z" />)}</svg>
+      <blockquote lang="en">{r.text}</blockquote>
+      <figcaption><i aria-hidden="true">{r.name[0]}</i><span><b>{r.name}</b><small>Google, {month(r.date)}</small></span></figcaption>
+    </figure></li>
+  ))}
+</ul>
+<p class="all"><a href={b.maps} target="_blank" rel="noopener">{t('Read all our reviews on Google', 'Google पर सारे रिव्यू पढ़ें')}</a></p>
+<style>
+  .reviews { display: grid; grid-auto-flow: column; grid-auto-columns: min(80vw, 330px); gap: 14px; margin-inline: calc(var(--edge) * -1); padding: 6px var(--edge) 26px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: var(--edge); scrollbar-width: none; }
+  li { scroll-snap-align: start; }
+  figure { position: relative; display: flex; flex-direction: column; gap: 14px; height: 100%; margin: 0; padding: 24px 22px 20px; border-radius: 28px 28px 28px 6px; background: linear-gradient(160deg, #fff, #fff2ec); box-shadow: var(--shadow-sm); overflow: hidden; }
+  figure::after { content: '”'; position: absolute; top: 2px; right: 16px; font: 400 96px/1 var(--display); color: #f9c6cb; pointer-events: none; }
+  svg { width: 110px; height: 22px; fill: #d17a12; }
+  blockquote { margin: 0 0 auto; font-size: 17px; line-height: 1.55; }
+  figcaption { display: flex; align-items: center; gap: 12px; padding-top: 14px; border-top: 1px solid #f6d0cf; }
+  i { flex: none; width: 42px; height: 42px; border-radius: 50%; background: var(--insta); color: var(--maroon); font: 400 20px/42px var(--display); text-align: center; }
+  b, small { display: block; } small { font-size: 14px; color: var(--ink-muted); }
+  .all { margin-top: 4px; } .all a { display: inline-block; padding-block: 10px; font-weight: 700; }
+  @media (min-width: 900px) { .reviews { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; margin: 0; padding: 0; overflow: visible; } .all { margin-top: 20px; } }
+</style>

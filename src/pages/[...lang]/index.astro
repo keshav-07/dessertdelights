@@ -4,6 +4,10 @@ import CakeStage from '../../components/CakeStage.astro';
 import Tile from '../../components/Tile.astro';
 import Gallery from '../../components/Gallery.astro';
 import InstagramLink from '../../components/InstagramLink.astro';
+import Reviews from '../../components/Reviews.astro';
+import Shruti from '../../components/Shruti.astro';
+import Visit from '../../components/Visit.astro';
+import { reviews } from '../../data/reviews.ts';
 import Steps from '../../components/Steps.astro';
 import { categories } from '../../data/categories.ts';
 import { business as b } from '../../config/business.ts';
@@ -48,6 +52,10 @@ const lang = toLang(Astro.params.lang), t = translator(lang), to = linker(lang);
   </section>
 
   <section class="band">
+    <div class="wrap"><h2>{t('What customers say', 'ग्राहक क्या कहते हैं')}</h2><Reviews lang={lang} items={reviews} /></div>
+  </section>
+
+  <section class="band cream">
     <div class="wrap">
       <h2>{t('Everything we make', 'हम क्या-क्या बनाते हैं')}</h2>
       <ul class="tiles" data-later>{categories.map((c) => <li><Tile id={c.id} name={t<string>(c.name, c.hi)} href={to(link(c))} /></li>)}</ul>
@@ -70,10 +78,9 @@ const lang = toLang(Astro.params.lang), t = translator(lang), to = linker(lang);
 
   <section class="band white">
     <div class="wrap two">
-      <div><h2>{t('What customers say', 'ग्राहक क्या कहते हैं')}</h2><p class="lead">{t('Our customers review us on Google. Our newest cakes are on Instagram.', 'ग्राहकों की राय Google पर है। हमारे नए केक इंस्टाग्राम पर हैं।')}</p>
-        <div class="btns"><a class="btn" href={b.maps}>{t('Read Google reviews', 'Google रिव्यू पढ़ें')}</a></div></div>
-      <div><h2>{t('Find us', 'हमारा पता')}</h2><p class="lead">{t(`${b.street}, ${b.landmark}, ${b.town} ${b.postcode}.`, b.addressHi)}<br />{t(`Open ${b.hours}.`, `समय: ${b.hoursHi}`)}</p>
-        <div class="btns"><a class="btn second" href={`tel:${b.phone}`}>{t('Call', 'कॉल करें')} {b.phoneDisplay}</a><a class="btn second" href={b.maps}>{t('Get directions', 'रास्ता देखें')}</a></div></div>
+      <div class="baker"><a class="face" href={to('/shruti/')} tabindex="-1" aria-hidden="true"><Shruti lang={lang} sizes="130px" /></a>
+        <div><h2>{t('Baked by Shruti', 'श्रुति के हाथों से')}</h2><p>{t('She started this bakery on her own, and bakes every cake herself.', 'उन्होंने यह बेकरी अपने दम पर शुरू की, और हर केक ख़ुद बनाती हैं।')}</p><a class="meet" href={to('/shruti/')}>{t('Meet Shruti', 'श्रुति से मिलिए')}</a></div></div>
+      <Visit lang={lang} />
     </div>
   </section>
 </Base>
@@ -91,8 +98,9 @@ const lang = toLang(Astro.params.lang), t = translator(lang), to = linker(lang);
   .dots { display: flex; justify-content: center; margin-top: 6px; } .dots label { position: relative; width: 44px; height: 44px; } .dots input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
   .dots i { display: block; width: 28px; height: 28px; margin: 8px; border-radius: 50%; box-shadow: 0 0 0 2px #fff, 0 0 0 3px var(--control); } .dots input:checked + i { box-shadow: 0 0 0 3px #fff, 0 0 0 6px var(--maroon); } .dots input:focus-visible + i { outline: 3px solid var(--focus); outline-offset: 7px; }
   .promise { padding-block: clamp(56px, 9vw, 112px); } .promise .lead + .lead { margin-top: 14px; }
-  .two { display: grid; gap: 48px; } .two .btns { margin-top: 20px; } .two h2 { margin-bottom: 12px; }
-  @media (min-width: 700px) { .tiles { grid-auto-flow: row; grid-template: none / repeat(5, minmax(0, 1fr)); margin: 0; padding: 0; overflow: visible; } .ideas { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; } .two { grid-template-columns: 1fr 1fr; } }
+  .two { display: grid; gap: 40px; align-items: center; } .two h2 { margin-bottom: 8px; }
+  .baker { display: grid; grid-template-columns: 116px 1fr; gap: 18px; align-items: center; padding: 20px 18px; border-radius: var(--card-r); background: linear-gradient(160deg, #fff, #ffe9e3); box-shadow: var(--shadow-sm); } .meet { display: inline-block; padding-block: 10px; font-weight: 700; }
+  @media (min-width: 700px) { .tiles { grid-auto-flow: row; grid-template: none / repeat(5, minmax(0, 1fr)); margin: 0; padding: 0; overflow: visible; } .ideas { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; } .two { grid-template-columns: 1fr 1fr; gap: 56px; } .baker { grid-template-columns: 170px 1fr; gap: 26px; padding: 28px; } }
   @media (min-width: 700px) and (max-width: 1039px) { h1 { font-size: 40px; } }
   @media (min-width: 700px) {
     .hero .wrap { grid-template-columns: 1fr minmax(0, 44%); align-items: center; gap: clamp(32px, 5vw, 64px); padding-block: 48px 56px; } .stage-box { width: 100%; order: 2; }

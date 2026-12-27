@@ -48,6 +48,7 @@ const lang = toLang(Astro.params.lang), t = translator(lang), to = linker(lang);
       <InstagramLink lang={lang} class="wide" label={t('Ideas on Instagram', 'इंस्टाग्राम पर आइडिया')} />
       <Chips legend={t('Do you have a photo to show us?', 'दिखाने के लिए कोई फ़ोटो है?')} labels={t(undefined, ['नहीं', 'हाँ, चैट में भेजूँगा/भेजूँगी'])} name="photo" options={['No', 'Yes, I will add it in the chat']} />
       <Chips legend={t('Pickup or delivery', 'पिकअप या डिलीवरी')} labels={t(undefined, ['पिकअप', 'डिलीवरी', 'अभी तय नहीं'])} name="handover" options={['Pickup', 'Delivery', 'Not sure yet']} selected={2} />
+      <p class="small collect">{t(`Collect from ${b.street}, ${b.landmark}.`, 'गजाधर भगत रोड, वोडाफ़ोन टावर के पास से ले जाएँ।')} <a href={b.directions} target="_blank" rel="noopener">{t('Open location', 'लोकेशन खोलें')}</a></p>
       <button class="btn wide">{t('Check my order', 'मेरा ऑर्डर देखें')}</button>
       <div id="review" hidden>
         <h2 tabindex="-1" id="review-title">{t('Your message', 'आपका मैसेज')}</h2>

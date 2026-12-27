@@ -1,0 +1,18 @@
+---
+/** Shruti's photo in an arch. Save it as src/assets/shruti.jpg (or .png, .webp) and it replaces the drawn cake. */
+import { Picture } from 'astro:assets';
+import CakeStage from './CakeStage.astro';
+import { defaultCake } from '../lib/cake.ts';
+import { translator, type Lang } from '../lib/i18n.ts';
+interface Props { lang: Lang; sizes: string }
+const { lang, sizes } = Astro.props;
+const t = translator(lang);
+const photo = Object.values(import.meta.glob<{ default: ImageMetadata }>('../assets/shruti.{jpg,jpeg,png,webp}', { eager: true }))[0]?.default;
+---
+{photo
+  ? <span class="arch"><Picture src={photo} formats={['avif']} fallbackFormat="webp" alt={t('Shruti, who bakes every cake at Dessert Delights', 'श्रुति, जो Dessert Delights का हर केक बनाती हैं')} widths={[240, 400, 560, 800].filter((w) => w <= photo.width)} sizes={sizes} quality={55} loading="lazy" /></span>
+  : <CakeStage lang={lang} design={{ ...defaultCake, name: t('Shruti', 'श्रुति') }} />}
+<style>
+  .arch { display: block; aspect-ratio: 4 / 5; overflow: hidden; border-radius: 50% 50% 22px 22px / 40% 40% 22px 22px; border: 5px solid #fff; box-shadow: var(--shadow); }
+  .arch :global(img) { width: 100%; height: 100%; object-fit: cover; }
+</style>

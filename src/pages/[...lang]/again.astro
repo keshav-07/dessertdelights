@@ -18,7 +18,7 @@ const lang = toLang(Astro.params.lang), t = translator(lang), to = linker(lang);
       <p class="btns">
         <a class="btn" href={to('/custom-cakes/')}>{t('Design another cake', 'नया केक डिज़ाइन करें')}</a>
         {b.whatsapp && <a class="btn second" href={whatsappLink(b.whatsapp, t('Hello Dessert Delights, I have ordered from you before and would like to order again.', 'नमस्ते Dessert Delights, मैंने पहले भी आपसे ऑर्डर किया है और फिर से ऑर्डर करना है।'))}>{t('Order on WhatsApp', 'WhatsApp पर ऑर्डर करें')}</a>}
-        <a class="btn second" href={b.maps}>{t('Review us on Google', 'Google पर रिव्यू दें')}</a>
+        <a class="btn second" href={b.writeReview}>{t('Review us on Google', 'Google पर रिव्यू दें')}</a>
       </p>
       <div class="pic"><Photo item={work('blueflowers')} lang={lang} sizes="(min-width: 900px) 360px, 1px" /></div>
     </div>

@@ -1,0 +1,31 @@
+---
+/** Only what the bakery has told us. Do not add dates, training or quotes Shruti has not given. */
+import Base from '../../layouts/Base.astro';
+import Shruti from '../../components/Shruti.astro';
+import Reviews from '../../components/Reviews.astro';
+import Visit from '../../components/Visit.astro';
+import { aboutShruti } from '../../data/reviews.ts';
+import { business as b } from '../../config/business.ts';
+import { whatsappLink } from '../../lib/order.ts';
+import { langPaths, linker, toLang, translator } from '../../lib/i18n.ts';
+export const getStaticPaths = () => langPaths;
+const lang = toLang(Astro.params.lang), t = translator(lang), to = linker(lang);
+---
+<Base lang={lang} title={t('Meet Shruti, the baker | Dessert Delights, Naugachhia', 'श्रुति से मिलिए | Dessert Delights, नवगछिया')} description={t('Shruti started Dessert Delights on her own and bakes every cake herself, at home in Naugachhia.', 'श्रुति ने Dessert Delights अपने दम पर शुरू किया और हर केक ख़ुद बनाती हैं, नवगछिया में अपने घर पर।')}>
+  <section class="hero"><div class="wrap">
+    <div class="face"><Shruti lang={lang} sizes="(min-width: 700px) 420px, 66vw" /></div>
+    <div>
+      <h1>{t('Meet Shruti', 'श्रुति से मिलिए')}</h1>
+      <p class="lead">{t('Shruti started Dessert Delights on her own, and she bakes every cake herself.', 'श्रुति ने Dessert Delights अपने दम पर शुरू किया, और हर केक वे ख़ुद बनाती हैं।')}</p>
+      <p>{t('Each one is made for the person who ordered it. She wants every customer to go home happy, so she puts her love into every cake.', 'हर केक उसी के लिए बनता है जिसने उसे मँगाया है। वे चाहती हैं कि हर ग्राहक ख़ुश होकर जाए, इसलिए हर केक में अपना प्यार मिलाती हैं।')}</p>
+      <div class="btns"><a class="btn" href={to('/custom-cakes/')}>{t('Design your cake', 'अपना केक डिज़ाइन करें')}</a>{b.whatsapp && <a class="btn second" href={whatsappLink(b.whatsapp, t('Hello Shruti, I would like to talk about a cake.', 'नमस्ते श्रुति जी, मुझे एक केक के बारे में बात करनी है।'))}>{t('Message Shruti', 'श्रुति को मैसेज करें')}</a>}</div>
+    </div>
+  </div></section>
+  <section class="band cream"><div class="wrap"><h2>{t('What customers say about her', 'ग्राहक उनके बारे में क्या कहते हैं')}</h2><Reviews lang={lang} items={aboutShruti} /></div></section>
+  <section class="band"><div class="wrap"><Visit lang={lang} /></div></section>
+</Base>
+<style>
+  .hero .wrap { display: grid; gap: 26px; padding-block: 26px 40px; } .face { width: min(66vw, 300px); margin-inline: auto; }
+  h1 { margin-bottom: 12px; } .lead + p { margin-top: 14px; max-width: 52ch; } .btns { margin-top: 24px; } h2 { margin-bottom: 22px; }
+  @media (min-width: 700px) { .hero .wrap { grid-template-columns: minmax(0, 42%) 1fr; gap: clamp(32px, 6vw, 80px); align-items: center; padding-block: 48px 64px; } .face { width: 100%; max-width: 420px; } }
+</style>

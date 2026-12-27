@@ -12,14 +12,14 @@ const lang = toLang(Astro.params.lang), t = translator(lang), to = linker(lang);
 <Base lang={lang} title={t('Contact and directions | Dessert Delights, Naugachhia', 'संपर्क और रास्ता | Dessert Delights, नवगछिया')} description={t(`Call or message Dessert Delights on ${b.phoneDisplay}. ${b.street}, ${b.town}. Open ${b.hours}.`, `Dessert Delights को ${b.phoneDisplay} पर कॉल या मैसेज करें। ${b.addressHi}। समय: ${b.hoursHi}।`)}>
   <section class="band"><div class="wrap grid"><div class="card">
     <h1>{t('Contact', 'संपर्क')}</h1>
-    <div class="btns top">{b.whatsapp && <a class="btn" href={whatsappLink(b.whatsapp, t('Hello Dessert Delights, I have a question.', 'नमस्ते Dessert Delights, मुझे कुछ पूछना है।'))}>{t('Message on WhatsApp', 'WhatsApp पर मैसेज करें')}</a>}<a class="btn second" href={`tel:${b.phone}`}>{t('Call', 'कॉल करें')}</a><a class="btn second" href={b.maps}>{t('Directions', 'रास्ता देखें')}</a><InstagramLink lang={lang} /></div>
+    <div class="btns top">{b.whatsapp && <a class="btn" href={whatsappLink(b.whatsapp, t('Hello Dessert Delights, I have a question.', 'नमस्ते Dessert Delights, मुझे कुछ पूछना है।'))}>{t('Message on WhatsApp', 'WhatsApp पर मैसेज करें')}</a>}<a class="btn second" href={`tel:${b.phone}`}>{t('Call', 'कॉल करें')}</a><a class="btn second" href={b.directions}>{t('Location', 'लोकेशन')}</a><InstagramLink lang={lang} /></div>
     <dl>
       <div><dt>{t('WhatsApp and phone', 'WhatsApp और फ़ोन')}</dt><dd><a href={`tel:${b.phone}`}>{b.phoneDisplay}</a></dd></div>
       <div><dt>{t('Open', 'समय')}</dt><dd>{t(b.hours, b.hoursHi)}</dd></div>
       <div><dt>{t('Address', 'पता')}</dt><dd>{t(`${b.street}, ${b.landmark}, ${b.town}, ${b.state} ${b.postcode}`, b.addressHi)}</dd></div>
       <div><dt>{t('Area we serve', 'सेवा क्षेत्र')}</dt><dd>{t(`${b.town} (also written Naugachia)`, 'नवगछिया')}</dd></div>
       <div><dt>{t('Order ahead', 'कब ऑर्डर करें')}</dt><dd>{t(`${dayCount(b.noticeDays.cake)} for regular cakes, ${dayCount(b.noticeDays.custom)} for custom cakes`, `सामान्य केक ${dayCount(b.noticeDays.cake, 'hi')} पहले, कस्टम केक ${dayCount(b.noticeDays.custom, 'hi')} पहले`)}</dd></div>
-      <div><dt>{t('Pickup and delivery', 'पिकअप और डिलीवरी')}</dt><dd>{t('We agree this with you when we confirm your order.', 'ऑर्डर पक्का करते समय आपसे बात करके तय करते हैं।')}</dd></div>
+      <div><dt>{t('Pickup and delivery', 'पिकअप और डिलीवरी')}</dt><dd>{t('Most customers collect from us. If you need delivery, ask when you order.', 'ज़्यादातर ग्राहक हमारे यहाँ से ले जाते हैं। डिलीवरी चाहिए तो ऑर्डर करते समय पूछें।')}</dd></div>
     </dl>
     <p class="faq"><a href={to('/questions/')}>{t('Common questions about ordering', 'ऑर्डर से जुड़े आम सवाल')}</a></p>
   </div><div class="pic"><Photo item={work('heartrose')} lang={lang} sizes="(min-width: 1000px) 440px, 1px" /></div></div></section>

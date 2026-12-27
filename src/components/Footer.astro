@@ -9,7 +9,7 @@ const t = translator(lang), to = linker(lang);
   <div class="wrap">
     <div><h2>Dessert Delights</h2><p>{t('Homemade, 100% vegetarian, with eggless cakes.', 'घर का बना, 100% शाकाहारी, और बिना अंडे के केक।')}</p></div>
     <address>{t(`${b.street}, ${b.landmark}, ${b.town}, ${b.state}\u00a0${b.postcode}`, b.addressHi)}<br />{t(b.hours, b.hoursHi)}<br /><a href={`tel:${b.phone}`}>{b.phoneDisplay}</a></address>
-    <ul><li><a href={to('/menu/')}>{t('Menu', 'मेन्यू')}</a></li><li><a href={to('/cakes/')}>{t('Our cakes', 'हमारे केक')}</a></li><li><a href={to('/questions/')}>{t('Questions', 'सवाल-जवाब')}</a></li><li><a href={b.maps}>{t('Directions', 'रास्ता')}</a></li><li><a href={b.instagram} target="_blank" rel="noopener">{t('Instagram', 'इंस्टाग्राम')}</a></li><li><a href={to('/contact/')}>{t('Contact', 'संपर्क')}</a></li><li><a href={to('/privacy/')}>{t('Privacy', 'गोपनीयता')}</a></li><li><a href={to('/again/')}>{t('Order again', 'फिर से मँगाएँ')}</a></li></ul>
+    <ul><li><a href={to('/')}>{t('Home', 'होम')}</a></li><li><a href={to('/menu/')}>{t('Menu', 'मेन्यू')}</a></li><li><a href={to('/cakes/')}>{t('Our cakes', 'हमारे केक')}</a></li><li><a href={to('/shruti/')}>{t('Meet Shruti', 'श्रुति से मिलिए')}</a></li><li><a href={to('/questions/')}>{t('Questions', 'सवाल-जवाब')}</a></li><li><a href={b.directions}>{t('Location', 'लोकेशन')}</a></li><li><a href={b.instagram} target="_blank" rel="noopener">{t('Instagram', 'इंस्टाग्राम')}</a></li><li><a href={to('/contact/')}>{t('Contact', 'संपर्क')}</a></li><li><a href={to('/privacy/')}>{t('Privacy', 'गोपनीयता')}</a></li><li><a href={to('/again/')}>{t('Order again', 'फिर से मँगाएँ')}</a></li></ul>
   </div>
 </footer>
 <div class="pad-bar"></div>

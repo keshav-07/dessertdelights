@@ -4,7 +4,7 @@
 - [ ] Reconsider the two photos with cartoon characters (`castle`, `twotheme`): possible copyright complaint
 - [ ] Confirm days off, notice for items other than cakes, and pickup or delivery charges
 - [ ] Confirm whether the house number should be shown
-- [ ] Prices, flavours and allergens: add to `src/data/products.ts`
+- [ ] Flavours and allergens. No prices for now: the owner quotes each design (decided 27 December 2026)
 - [ ] A Hindi speaker at the bakery reads the Hindi pages once
 - [ ] Scan one printed box card before printing a batch
 - [ ] FSSAI number, if registered
@@ -12,12 +12,12 @@
 
 ## Next
 - [ ] Product pages, if the price list is long enough to need them
-- [ ] Our Story, once the owner's story is supplied
-- [ ] Real reviews, with permission
+- [ ] Shruti's photo: save as `src/assets/shruti.jpg` and it appears on her page and the homepage
 - [ ] Larger original photos (current files are about 460 to 770 px wide)
 - [ ] Original logo files
 
 ## Done
+- [x] Meet Shruti page, real Google reviews, location button on every phone screen
 - [x] Our cakes and Questions pages
 - [x] Strawberry cream look, occasion and menu tabs, two-step order form, photo viewer, quick dates
 - [x] Order notice: 1 day for regular cakes, 2 days for custom cakes
