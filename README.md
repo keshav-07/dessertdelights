@@ -31,12 +31,15 @@ Every page exists in English and Hindi. Wording sits side by side as `t('English
 Photos must be the bakery's own work. Backgrounds may be removed; the cake itself is never retouched.
 Do not publish a customer's name without permission.
 
-## Publish on Cloudflare
+## Publish
 
-1. In Cloudflare, create a Worker from this repository.
-2. Build command: `npm run build`. Deploy command: `npx wrangler deploy`.
-3. Add the build variable `SITE_URL` with the live address, for example `https://dessertdelights.example.workers.dev`.
+Every push to `homepage-live-cake` runs `.github/workflows/deploy.yml`: test, build, deploy, then check the live pages.
+If a test or the build fails, the live site stays as it was.
 
-Without `SITE_URL` the site works but asks search engines not to list it. That is right for previews.
+- Live address: <https://dessertdelights.dessertdelights100.workers.dev>
+- Cloudflare: the Worker `dessertdelights` in the account used only for this bakery.
+- GitHub Actions secrets: `CLOUDFLARE_API_TOKEN` (Workers Scripts: Edit, this account only) and `CLOUDFLARE_ACCOUNT_ID`.
+- At launch, add the repository variable `SITE_URL` with the live address and run the workflow again. Until then the site asks search engines not to list it.
+
 Once `SITE_URL` is set, `/box-card/` is a print-ready sheet of QR cards for cake boxes.
 Fully booked dates and the content are baked in at build time, so push a change to update them.

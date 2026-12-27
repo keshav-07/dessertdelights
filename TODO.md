@@ -9,7 +9,7 @@
 - [ ] A Hindi speaker at the bakery reads the Hindi pages once
 - [ ] Scan one printed box card before printing a batch
 - [ ] FSSAI number, if registered
-- [ ] Connect Cloudflare and set `SITE_URL`
+- [ ] Set the `SITE_URL` variable at launch
 
 ## Next
 - [ ] Product pages, if the price list is long enough to need them
@@ -19,6 +19,7 @@
 - [ ] Original logo files
 
 ## Done
+- [x] Automatic deployment to Cloudflare from GitHub Actions
 - [x] Order message carries a link to the exact cake sketch, which can also be shared with family
 - [x] Hindi version of every page and of the WhatsApp order
 - [x] Menu ready for prices
