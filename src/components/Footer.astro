@@ -1,0 +1,18 @@
+---
+import { business as b } from '../config/business.ts';
+---
+<footer class="dark">
+  <div class="wrap">
+    <div><h2>Dessert Delights</h2><p>Homemade, 100% vegetarian, with eggless cakes.</p></div>
+    <address>{b.street}, {b.landmark}<br />{b.town}, {b.state} {b.postcode}<br />{b.hours}<br /><a href={`tel:${b.phone}`}>{b.phoneDisplay}</a></address>
+    <ul><li><a href={b.maps}>Directions</a></li><li><a href={b.instagram}>Instagram</a></li><li><a href="/contact/">Contact</a></li><li><a href="/privacy/">Privacy</a></li></ul>
+  </div>
+</footer>
+<div class="pad-bar"></div>
+<style>
+  footer { background: var(--maroon-deep); padding-block: 40px; }
+  .wrap { display: grid; gap: 24px; } h2 { font-size: 26px; margin-bottom: 6px; } address { font-style: normal; }
+  li a, address a { display: inline-block; padding-block: 10px; }
+  ul { display: flex; flex-wrap: wrap; gap: 0 22px; }
+  @media (min-width: 700px) { .wrap { grid-template-columns: 1.4fr 1.4fr auto; } ul { display: block; } }
+</style>

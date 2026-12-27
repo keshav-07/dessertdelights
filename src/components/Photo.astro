@@ -1,0 +1,12 @@
+---
+import { Image } from 'astro:assets';
+import type { Work } from '../data/portfolio.ts';
+interface Props { item: Work; sizes: string; alt?: string }
+const { item, sizes, alt = item.alt } = Astro.props;
+const widths = [240, 360, 480, 720].filter((w) => w <= item.photo.width);
+---
+<span class:list={['photo', { full: !item.cutout }]}><Image src={item.photo} alt={alt} widths={widths} sizes={sizes} quality={76} /></span>
+<style>
+  .photo { display: block; aspect-ratio: 1; overflow: hidden; border-radius: 10px; background: var(--blush); }
+  .photo :global(img) { width: 100%; height: 100%; object-fit: contain; } .full :global(img) { object-fit: cover; }
+</style>

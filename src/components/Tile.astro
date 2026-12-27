@@ -1,0 +1,11 @@
+---
+import type { CategoryId } from '../data/categories.ts';
+import { art } from '../lib/art.ts';
+interface Props { id: CategoryId; name: string; href: string }
+const { id, name, href } = Astro.props;
+---
+<a href={href}><svg viewBox="0 0 100 100" aria-hidden="true" set:html={art[id]} /><span>{name}</span></a>
+<style>
+  a { display: block; height: 100%; padding: 10px 8px 14px; background: var(--white); border-radius: 10px; color: var(--maroon); font-weight: 700; line-height: 1.25; text-align: center; text-decoration: none; }
+  svg { width: min(100%, 132px); margin: 0 auto 6px; } a:hover span { text-decoration: underline; }
+</style>

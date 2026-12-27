@@ -1,0 +1,24 @@
+---
+import Photo from './Photo.astro';
+import { portfolio } from '../data/portfolio.ts';
+import { business as b } from '../config/business.ts';
+import { whatsappLink } from '../lib/order.ts';
+interface Props { ids?: string[] }
+const { ids } = Astro.props;
+const items = ids ? ids.map((id) => portfolio.find((p) => p.id === id)!) : portfolio;
+const isCake = (name: string) => name.endsWith('cake');
+const href = (p: (typeof portfolio)[number]) => isCake(p.name) || !b.whatsapp
+  ? `/custom-cakes/?${new URLSearchParams({ ...(p.occasion && { occasion: p.occasion }), idea: `Like your ${p.name}` })}`
+  : whatsappLink(b.whatsapp, `Hello Dessert Delights, I would like something like your ${p.name}. What are the price and options?`);
+---
+<ul class="gallery">
+  {items.map((p) => (
+    <li><a href={href(p)}><Photo item={p} sizes="(min-width: 1200px) 370px, (min-width: 700px) 31vw, 46vw" /><b>{p.name}</b><span>{isCake(p.name) ? 'Make one like this' : 'Ask about these'}</span></a></li>
+  ))}
+</ul>
+<style>
+  .gallery { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 12px; }
+  a { display: block; color: var(--maroon); text-decoration: none; } b { display: block; margin-top: 10px; font: 400 clamp(17px, 4.6vw, 23px)/1.2 var(--display); }
+  a > span:last-child { font-size: 15px; color: var(--cherry); text-decoration: underline; text-underline-offset: 3px; }
+  @media (min-width: 700px) { .gallery { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px 24px; } }
+</style>

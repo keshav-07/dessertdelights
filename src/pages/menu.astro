@@ -1,0 +1,35 @@
+---
+import Base from '../layouts/Base.astro';
+import { categories } from '../data/categories.ts';
+import { business as b } from '../config/business.ts';
+import Photo from '../components/Photo.astro';
+import { work } from '../data/portfolio.ts';
+import { art } from '../lib/art.ts';
+import { whatsappLink } from '../lib/order.ts';
+const photos: Record<string, string> = { cakes: 'fruit', brownies: 'brownies', cupcakes: 'teacher', 'custom-cakes': 'heartrose' };
+---
+<Base title="Menu | Dessert Delights, Naugachhia" description="Cakes, brownies, cupcakes, cookies, cheesecakes, pastries, dessert jars, gift hampers and macarons, made at home in Naugachhia.">
+  <section class="band"><div class="wrap">
+    <h1>The menu</h1>
+    <p class="lead">All homemade and vegetarian. Pick something and ask us for flavours and prices.</p>
+    <ul>
+      {categories.map((c) => (
+        <li id={c.id}>
+          {photos[c.id] ? <Photo item={work(photos[c.id]!)} sizes="160px" /> : <svg viewBox="0 0 100 100" aria-hidden="true" set:html={art[c.id]} />}
+          <div><h2>{c.name}</h2>
+          {c.id === 'custom-cakes' || c.id === 'cakes'
+            ? <a class="btn" href="/custom-cakes/">Design your cake</a>
+            : b.whatsapp
+              ? <a class="btn second" href={whatsappLink(b.whatsapp, `Hello Dessert Delights, I would like to order ${c.ask}. What flavours and prices do you have?`)}>Ask about {c.ask}</a>
+              : <a class="btn second" href={`tel:${b.phone}`}>Call about {c.ask}</a>}</div>
+        </li>
+      ))}
+    </ul>
+  </div></section>
+</Base>
+<style>
+  h1 { margin-bottom: 10px; } ul { display: grid; gap: 12px; margin-top: 28px; }
+  li { display: grid; grid-template-columns: 104px 1fr; gap: 14px; align-items: center; background: var(--white); border-radius: 10px; padding: 14px; } li:target { outline: 3px solid var(--maroon); }
+  h2 { font-size: 24px; margin-bottom: 10px; } .btn { padding-inline: 16px; }
+  @media (min-width: 800px) { ul { grid-template-columns: 1fr 1fr; gap: 20px; } li { grid-template-columns: 160px 1fr; gap: 24px; padding: 20px; } h2 { font-size: 30px; } }
+</style>

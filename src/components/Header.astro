@@ -1,0 +1,32 @@
+---
+import { Image } from 'astro:assets';
+import wordmark from '../assets/wordmark.webp';
+import { business } from '../config/business.ts';
+import { whatsappLink } from '../lib/order.ts';
+const links = [['Menu', '/menu/'], ['Custom cakes', '/custom-cakes/'], ['Contact', '/contact/']] as const;
+const here = Astro.url.pathname;
+---
+<header>
+  <div class="wrap">
+    <a class="logo" href="/"><Image src={wordmark} alt="Dessert Delights Bakery, home" width={90} densities={[1, 2, 3]} loading="eager" /></a>
+    <p>100% vegetarian<br />Eggless cakes</p>
+    <nav aria-label="Main">
+      {links.map(([name, href]) => <a href={href} aria-current={here === href ? 'page' : undefined}>{name}</a>)}
+      {business.whatsapp && <a class="btn" href={whatsappLink(business.whatsapp, 'Hello Dessert Delights, I have a question.')}>Message us</a>}
+    </nav>
+  </div>
+</header>
+<style>
+  header { background: var(--cream); }
+  .wrap { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-block: 8px; }
+  .logo img { width: 78px; height: auto; }
+  p { font-weight: 700; font-size: 14px; line-height: 1.35; color: var(--leaf); text-align: right; }
+  nav { display: none; }
+  @media (min-width: 1040px) {
+    .logo img { width: 90px; }
+    p { margin-right: auto; margin-left: 12px; text-align: left; }
+    nav { display: flex; align-items: center; gap: 6px; }
+    nav a:not(.btn) { padding: 14px; color: var(--maroon); font-weight: 700; text-decoration: none; }
+    nav a:not(.btn):hover, nav a[aria-current] { text-decoration: underline; text-decoration-thickness: 2px; }
+  }
+</style>

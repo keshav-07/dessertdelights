@@ -1,0 +1,104 @@
+---
+import Base from '../layouts/Base.astro';
+import CakeStage from '../components/CakeStage.astro';
+import Tile from '../components/Tile.astro';
+import Gallery from '../components/Gallery.astro';
+import Photo from '../components/Photo.astro';
+import Steps from '../components/Steps.astro';
+import { categories } from '../data/categories.ts';
+import { work } from '../data/portfolio.ts';
+import { business as b } from '../config/business.ts';
+import { defaultCake } from '../lib/cake.ts';
+const occasions = [['Birthday', 'blueflowers'], ['Anniversary', 'anniv-ombre'], ['Baby shower', 'babyshower'], ['Annaprashan', 'annaprashan']] as const;
+const link = (c: { id: string }) => (c.id === 'custom-cakes' ? '/custom-cakes/' : `/menu/#${c.id}`);
+---
+<Base title="Dessert Delights | Homemade eggless cakes in Naugachhia" description="Homemade, eggless birthday, wedding and custom cakes in Naugachhia, Bihar. See the name on your cake, then order on WhatsApp.">
+  <section class="hero dark">
+    <div class="wrap">
+      <div class="stage-box"><CakeStage design={{ ...defaultCake, name: 'Your name' }} /></div>
+      <div class="say">
+        <h1>Homemade cakes, boxed for your day</h1>
+        <form action="/custom-cakes/" method="get" id="hero-form">
+          <label class="field"><b>Whose cake is it?</b><input name="name" id="hero-name" maxlength="18" autocomplete="off" enterkeyhint="go" /></label>
+          <button class="btn light wide">Design this cake</button>
+        </form>
+        <p>Eggless, and made in any shape or colour you ask for.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="band cream">
+    <div class="wrap">
+      <h2>Real cakes from our kitchen</h2>
+      <Gallery ids={['heartrose', 'anniv-tier', 'chocolate', 'fruit', 'teacher', 'brownies']} />
+      <p class="more"><a class="btn second" href="/custom-cakes/#gallery">See all our cakes</a></p>
+    </div>
+  </section>
+
+  <section class="band white">
+    <div class="wrap">
+      <h2>What are you celebrating?</h2>
+      <ul class="occasions">
+        {occasions.map(([name, id]) => (
+          <li><a href={`/custom-cakes/?${new URLSearchParams({ occasion: name })}`}><Photo item={work(id)} alt="" sizes="(min-width: 1200px) 270px, (min-width: 700px) 23vw, 46vw" /><span>{name}</span></a></li>
+        ))}
+      </ul>
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="wrap">
+      <h2>More than cakes</h2>
+      <ul class="tiles">{categories.map((c) => <li><Tile id={c.id} name={c.name} href={link(c)} /></li>)}</ul>
+    </div>
+  </section>
+
+  <section class="promise dark">
+    <div class="wrap">
+      <h2>Eggless cakes, in any shape and any colour</h2>
+      <div><p class="lead">Every cake is eggless and everything we make is vegetarian. It is all homemade in {b.town}.</p>
+      <p class="lead">Bring us a drawing, a photo or half an idea. If you can describe it, we can start sketching it.</p></div>
+    </div>
+  </section>
+
+  <section class="band cream">
+    <div class="wrap"><h2>How ordering works</h2><Steps /></div>
+  </section>
+
+  <section class="band white">
+    <div class="wrap two">
+      <div><h2>See what is new</h2><p class="lead">Our latest cakes are on Instagram, and customers review us on Google.</p>
+        <div class="btns"><a class="btn" href={b.instagram}>See cakes on Instagram</a><a class="btn second" href={b.maps}>Read Google reviews</a></div></div>
+      <div><h2>Find us</h2><p class="lead">{b.street}, {b.landmark}, {b.town} {b.postcode}.<br />Open {b.hours}.</p>
+        <div class="btns"><a class="btn second" href={`tel:${b.phone}`}>Call {b.phoneDisplay}</a><a class="btn second" href={b.maps}>Get directions</a></div></div>
+    </div>
+  </section>
+</Base>
+<style>
+  .hero { overflow: hidden; }
+  .hero .wrap { display: grid; gap: 14px; padding-block: 18px 36px; }
+  .stage-box { width: min(76vw, 330px); margin-inline: auto; }
+  form { display: grid; gap: 12px; margin-block: 18px 14px; } h1 + form { max-width: 440px; }
+  h2 { margin-bottom: 22px; }
+  .occasions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 12px; }
+  .occasions a { display: block; color: var(--maroon); font: 400 clamp(19px, 5vw, 26px)/1.2 var(--display); text-align: center; text-decoration: none; }
+  .occasions a > span:last-child { display: block; margin-top: 10px; } .occasions a:hover > span:last-child { text-decoration: underline; }
+  .more { margin-top: 32px; }
+  .tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .promise { padding-block: clamp(56px, 9vw, 112px); } .promise .lead + .lead { margin-top: 14px; }
+  .two { display: grid; gap: 48px; } .two .btns { margin-top: 20px; } .two h2 { margin-bottom: 12px; }
+  @media (min-width: 700px) { .tiles { grid-template-columns: repeat(5, minmax(0, 1fr)); } .occasions { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; } .two { grid-template-columns: 1fr 1fr; } }
+  @media (min-width: 900px) {
+    .hero .wrap { grid-template-columns: 1fr minmax(0, 520px); align-items: center; gap: 64px; padding-block: 48px 56px; } .stage-box { width: 100%; order: 2; }
+    .promise .wrap { display: grid; grid-template-columns: 1.1fr 1fr; gap: 64px; align-items: center; } .promise h2 { margin: 0; }
+  }
+</style>
+<script>
+  import { paint } from '../lib/stage.ts';
+  import { defaultCake } from '../lib/cake.ts';
+  const stage = document.querySelector('[data-cake-stage]')!;
+  const input = document.querySelector<HTMLInputElement>('#hero-name')!;
+  const draw = () => paint(stage, { ...defaultCake, name: input.value || 'Your name' });
+  input.addEventListener('input', draw);
+  if (input.value) draw();
+</script>
