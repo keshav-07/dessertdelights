@@ -11,20 +11,20 @@ import { langPaths, linker, toLang, translator } from '../../lib/i18n.ts';
 export const getStaticPaths = () => langPaths;
 const lang = toLang(Astro.params.lang), t = translator(lang), to = linker(lang);
 ---
-<Base lang={lang} title={t('Meet Shruti, the baker | Dessert Delights, Naugachhia', 'श्रुति से मिलिए | Dessert Delights, नवगछिया')} description={t('Shruti built Dessert Delights on her own, at home in Naugachhia, and bakes every cake herself.', 'श्रुति ने Dessert Delights अपने दम पर शुरू किया और हर केक ख़ुद बनाती हैं, नवगछिया में अपने घर पर।')}>
+<Base lang={lang} title={t('Meet Shruti, the baker | Dessert Delights, Naugachhia', 'श्रुति से मिलिए | Dessert Delights, नवगछिया')} description={t('Shruti started Dessert Delights at home in Naugachhia, and she bakes every cake herself.', 'श्रुति ने नवगछिया में अपने घर से Dessert Delights की शुरुआत की, और हर केक ख़ुद बनाती हैं।')}>
   <section class="hero"><div class="wrap">
     <div class="face"><Shruti lang={lang} sizes="(min-width: 700px) 420px, 66vw" /></div>
     <div>
       <h1>{t('Shruti, the hands behind every cake', 'श्रुति, हर केक के पीछे के हाथ')}</h1>
-      <p class="lead">{t('She built Dessert Delights on her own, at home in Naugachhia. Every cake that leaves this bakery is baked by her.', 'उन्होंने Dessert Delights को अपने दम पर खड़ा किया, नवगछिया में अपने घर से। यहाँ से निकलने वाला हर केक उन्हीं का बनाया होता है।')}</p>
+      <p class="lead">{t('She is the one who started Dessert Delights, at home in Naugachhia. Every cake that leaves this bakery is baked by her.', 'Dessert Delights की शुरुआत उन्होंने ही की, नवगछिया में अपने घर से। यहाँ से निकलने वाला हर केक उन्हीं का बनाया होता है।')}</p>
       <p>{t('She begins with your idea: the shape you want, the colour you love, the name that goes on top. Then she bakes and decorates it herself, for you and nobody else.', 'शुरुआत आपके ख़याल से होती है: आपका मनचाहा आकार, आपका पसंदीदा रंग, और ऊपर लिखा जाने वाला नाम। फिर वे उसे ख़ुद बनाती और सजाती हैं, सिर्फ़ आपके लिए।')}</p>
       <div class="btns"><a class="btn" href={to('/custom-cakes/')}>{t('Design your cake', 'अपना केक डिज़ाइन करें')}</a>{b.whatsapp && <a class="btn second" href={whatsappLink(b.whatsapp, t('Hello Shruti, I would like to talk about a cake.', 'नमस्ते श्रुति जी, मुझे एक केक के बारे में बात करनी है।'))}>{t('Message Shruti', 'श्रुति को मैसेज करें')}</a>}</div>
     </div>
   </div></section>
   <section class="promise dark"><div class="wrap">
-    <h2>{t('It takes courage to start alone, and love to bake every cake yourself', 'अकेले शुरुआत करने में हिम्मत लगती है, और हर केक ख़ुद बनाने में प्यार')}</h2>
+    <h2>{t('It takes courage to begin, and love to bake every cake yourself', 'शुरुआत करने में हिम्मत लगती है, और हर केक ख़ुद बनाने में प्यार')}</h2>
     <ul>
-      <li><h3>{t('She started it alone', 'अकेले शुरुआत की')}</h3><p>{t('This bakery exists because one woman decided to begin.', 'यह बेकरी इसलिए है क्योंकि एक महिला ने शुरू करने की ठानी।')}</p></li>
+      <li><h3>{t('She took the first step', 'पहला क़दम उठाया')}</h3><p>{t('This bakery began with her, and with a wish to make people happy.', 'यह बेकरी उन्हीं से शुरू हुई, लोगों को ख़ुश करने की चाह के साथ।')}</p></li>
       <li><h3>{t('She bakes them all', 'हर केक ख़ुद बनाती हैं')}</h3><p>{t('Birthday or wedding, one tier or three, it is her work.', 'जन्मदिन हो या शादी, एक मंज़िल हो या तीन, मेहनत उन्हीं की है।')}</p></li>
       <li><h3>{t('She bakes for your smile', 'आपकी मुस्कान के लिए')}</h3><p>{t('Her cake is finished when you are happy with it.', 'उनका केक तभी पूरा होता है जब आप ख़ुश हों।')}</p></li>
     </ul>
