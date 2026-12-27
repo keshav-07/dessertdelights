@@ -2,6 +2,8 @@ import type { Lang } from './i18n.ts';
 
 export interface CakeOrder {
   occasion: string; date: string; shape: string; tiers: string; colour: string;
+  /** Empty when the customer wants help choosing. */
+  flavour?: string;
   name: string; size: string; idea: string; photo: string; handover: string;
   /** Link that opens the designer showing this exact cake. */
   sketch?: string;
@@ -44,6 +46,7 @@ export function cakeMessage(o: CakeOrder, lang: Lang = 'en'): string {
     ['Date', 'तारीख़', niceDate(o.date, lang)],
     ['Shape', 'आकार', `${o.shape}${o.tiers ? `, ${o.tiers}` : ''}`],
     ['Colour', 'रंग', o.colour],
+    ['Flavour', 'फ़्लेवर', o.flavour || help],
     ['Name or message', 'नाम या संदेश', o.name.trim() || (hi ? 'कुछ नहीं' : 'None')],
     ['Size', 'साइज़', o.size.trim() || help],
     ['Idea', 'आइडिया', o.idea.trim()],

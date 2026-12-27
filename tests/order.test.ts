@@ -8,7 +8,8 @@ const order = { occasion: 'Birthday', date: '2027-02-14', shape: 'Heart', tiers:
 test('message keeps every answer and fills the gaps', () => {
   const text = cakeMessage(order);
   assert.match(text, /Date: Sunday,? 14 February,? 2027/);
-  assert.match(text, /Shape: Heart\nColour: Mint\nName or message: Aarav\nSize: Help me choose/);
+  assert.match(text, /Shape: Heart\nColour: Mint\nFlavour: Help me choose\nName or message: Aarav\nSize: Help me choose/);
+  assert.match(cakeMessage({ ...order, flavour: 'Rasmalai' }), /Flavour: Rasmalai\n/);
   assert.doesNotMatch(cakeMessage({ ...order, idea: '', photo: '' }), /Idea|Photo/);
 });
 test('WhatsApp link survives special characters', () => {

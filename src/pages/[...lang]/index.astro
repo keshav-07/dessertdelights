@@ -4,6 +4,7 @@ import CakeStage from '../../components/CakeStage.astro';
 import Tile from '../../components/Tile.astro';
 import Gallery from '../../components/Gallery.astro';
 import InstagramLink from '../../components/InstagramLink.astro';
+import Favourite from '../../components/Favourite.astro';
 import Reviews from '../../components/Reviews.astro';
 import Visit from '../../components/Visit.astro';
 import { reviews } from '../../data/reviews.ts';
@@ -56,7 +57,8 @@ const lang = toLang(Astro.params.lang), t = translator(lang), to = linker(lang);
 
   <section class="band cream">
     <div class="wrap">
-      <h2>{t('Everything we make', 'हम क्या-क्या बनाते हैं')}</h2>
+      <Favourite lang={lang} />
+      <h2 class="after-fav">{t('Everything we make', 'हम क्या-क्या बनाते हैं')}</h2>
       <ul class="tiles" data-later>{categories.map((c) => <li><Tile id={c.id} name={t<string>(c.name, c.hi)} href={to(link(c))} /></li>)}</ul>
       <p class="more"><a class="btn second" href={to('/menu/')}>{t('See the menu', 'मेन्यू देखें')}</a></p>
     </div>
@@ -89,6 +91,7 @@ const lang = toLang(Astro.params.lang), t = translator(lang), to = linker(lang);
   .stage-box { width: min(76vw, 330px); margin-inline: auto; }
   form { display: grid; gap: 12px; margin-block: 24px 12px; } .say :global(.hero-insta) { max-width: 440px; } .after { margin-top: 14px; } h1 + form { max-width: 440px; }
   h2 { margin-bottom: 22px; }
+  .after-fav { margin-top: 52px; }
   .more { margin-top: 32px; }
   /* A two-row shelf to swipe on phones, a plain grid above that. */
   .tiles { display: grid; grid-auto-flow: column; grid-template-rows: repeat(2, auto); grid-auto-columns: min(38vw, 190px); gap: 12px; margin-inline: calc(var(--edge) * -1); padding: 4px var(--edge) 20px; overflow-x: auto; scroll-snap-type: x proximity; scroll-padding-inline: var(--edge); } .tiles li { scroll-snap-align: start; }

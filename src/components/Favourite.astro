@@ -1,0 +1,32 @@
+---
+/** The flavour customers ask for most. The drawing is an illustration, not a photo of the product. */
+import { business as b } from '../config/business.ts';
+import { whatsappLink } from '../lib/order.ts';
+import { linker, translator, type Lang } from '../lib/i18n.ts';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = translator(lang), to = linker(lang);
+const strands = [[78, 74, 24], [104, 66, -30], [128, 78, 12], [150, 68, -18], [92, 86, -8], [140, 88, 34]];
+---
+<div class="fav">
+  <svg viewBox="0 0 220 190" aria-hidden="true">
+    <defs><linearGradient id="milk" x2="0" y2="1"><stop stop-color="#fff6d8" /><stop offset="1" stop-color="#fbd98a" /></linearGradient></defs>
+    <ellipse cx="110" cy="168" rx="98" ry="13" fill="#600919" /><ellipse cx="110" cy="163" rx="98" ry="13" fill="#fff" />
+    <path d="M36 78v74q74 24 148 0V78z" fill="url(#milk)" /><path d="M36 106q74 24 148 0v12q-74 24-148 0z" fill="#fff" />
+    <ellipse cx="110" cy="78" rx="74" ry="22" fill="#fffaf0" />
+    <path d="M36 78q2 24 13 23t12-11q7 27 18 18t13-9q9 21 20 7t15 2q10 11 17-6t12-4q14 7 16-7t12-13q-74 26-148 0z" fill="#fffaf0" />
+    {[[78, 62], [142, 62], [110, 72]].map(([x, y]) => <g><ellipse cx={x} cy={y! + 5} rx="21" ry="10" fill="#f0b94f" /><ellipse cx={x} cy={y} rx="21" ry="10" fill="#ffe39a" /><ellipse cx={x! - 5} cy={y! - 3} rx="8" ry="3" fill="#fff8df" /></g>)}
+    <g stroke="#e2621b" stroke-width="2.4" stroke-linecap="round">{strands.map(([x, y, r]) => <path d="M-6 0q6-4 12 0" fill="none" transform={`translate(${x} ${y! - 6}) rotate(${r})`} />)}</g>
+    <g fill="#e2637c"><path d="M110 60c-10-3-9-13 0-14 9 1 10 11 0 14z" /><path d="M62 82c-8 0-9-8-3-11 7-1 10 7 3 11z" /><path d="M160 82c8 0 9-8 3-11-7-1-10 7-3 11z" /></g>
+  </svg>
+  <div>
+    <h2>{t('Everyone asks for rasmalai', 'सबकी पसंद, रसमलाई')}</h2>
+    <p>{t('It is one of our most requested flavours, as a cake or as pastries. Homemade and eggless, like everything here.', 'यह हमारे सबसे ज़्यादा माँगे जाने वाले फ़्लेवर में से है, केक में भी और पेस्ट्री में भी। घर का बना और बिना अंडे का।')}</p>
+    <div class="btns"><a class="btn" href={`${to('/custom-cakes/')}?flavour=Rasmalai`}>{t('Order rasmalai cake', 'रसमलाई केक मँगाएँ')}</a>{b.whatsapp && <a class="btn second" href={whatsappLink(b.whatsapp, t('Hello Dessert Delights, I would like to order rasmalai pastries. What is the price?', 'नमस्ते Dessert Delights, मुझे रसमलाई पेस्ट्री चाहिए। क़ीमत क्या है?'))}>{t('Ask for pastries', 'पेस्ट्री के लिए पूछें')}</a>}</div>
+  </div>
+</div>
+<style>
+  .fav { display: grid; gap: 10px; padding: 22px 20px 24px; border-radius: 32px 32px 32px 8px; background: radial-gradient(80% 90% at 88% 0, #ffd3d6 0, transparent 70%), linear-gradient(150deg, #fff6d9, #ffdf9f); box-shadow: var(--shadow); }
+  svg { width: min(58vw, 220px); margin-inline: auto; } .fav h2 { margin-bottom: 8px; } .btns { margin-top: 18px; } .fav p { max-width: 50ch; }
+  @media (min-width: 700px) { .fav { grid-template-columns: 270px 1fr; gap: 48px; align-items: center; padding: 36px 48px; } svg { width: 100%; } }
+</style>
