@@ -1,6 +1,6 @@
 ---
 import Base from '../../layouts/Base.astro';
-import CakeStage from '../../components/CakeStage.astro';
+import { Picture } from 'astro:assets';
 import Tile from '../../components/Tile.astro';
 import Gallery from '../../components/Gallery.astro';
 import InstagramLink from '../../components/InstagramLink.astro';
@@ -12,8 +12,11 @@ import { reviews } from '../../data/reviews.ts';
 import Steps from '../../components/Steps.astro';
 import { categories } from '../../data/categories.ts';
 import { business as b } from '../../config/business.ts';
-import { colours, defaultCake, designToHash, drawCake, hindi } from '../../lib/cake.ts';
-const tryColours = ['Blush', 'Strawberry', 'Chocolate', 'Sky', 'Lavender', 'Sunshine'].map((name) => colours.find((c) => c.name === name)!);
+import { designToHash, drawCake } from '../../lib/cake.ts';
+import { work } from '../../data/portfolio.ts';
+/** The one photo at the top of the site. Any cut-out cake from portfolio.ts works here. */
+const heroCake = work('anniv-ombre');
+const hearts = [[7, 14, 1.1], [92, 9, .9], [1, 54, .8], [99, 40, 1.1], [95, 78, .7]];
 const ideas = [
   { en: 'Heart, one tier', hi: 'दिल, एक मंज़िल', occasion: 'Anniversary', shape: 'Heart', tiers: 1, colour: '#e2637c' },
   { en: 'Square, two tiers', hi: 'चौकोर, दो मंज़िल', occasion: 'Birthday', shape: 'Square', tiers: 2, colour: '#9cc9e8' },
@@ -28,18 +31,15 @@ const lang = toLang(Astro.params.lang), t = translator(lang), to = linker(lang);
 <Base lang={lang} title={t('Dessert Delights | Homemade eggless cakes in Naugachhia', 'Dessert Delights | नवगछिया में घर के बने बिना अंडे के केक')} description={t('Homemade, eggless birthday, wedding and custom cakes in Naugachhia, Bihar. See the name on your cake, then order on WhatsApp.', 'नवगछिया, बिहार में जन्मदिन, शादी और हर मौक़े के लिए बिना अंडे के केक। केक पर नाम देखें और WhatsApp पर ऑर्डर करें।')}>
   <section class="hero">
     <div class="wrap">
-      <div class="stage-box"><CakeStage lang={lang} design={{ ...defaultCake, name: t('Your name', 'आपका नाम') }} />
-        <fieldset class="dots"><legend class="hide">{t('Try a colour', 'रंग आज़माएँ')}</legend>
-          {tryColours.map((c, i) => <label title={t<string>(c.name, hindi[c.name]!)}><input type="radio" form="hero-form" name="colour" value={c.hex} checked={i === 0} aria-label={t<string>(c.name, hindi[c.name]!)} /><i style={`background:${c.hex}`}></i></label>)}
-        </fieldset></div>
+      <div class="show">
+        <div class="arch"><Picture src={heroCake.photo} formats={['avif']} fallbackFormat="webp" alt={t(heroCake.alt, heroCake.altHi)} widths={[280, 420, 560, 820]} sizes="(min-width: 700px) 440px, 66vw" quality={60} loading="eager" fetchpriority="high" /></div>
+        {hearts.map(([x, y, z]) => <svg viewBox="-12 -9 24 20" aria-hidden="true" style={`left:${x}%;top:${y}%;width:${z! * 6}%`}><path d="M0 9C-14-1-7-10 0-3 7-10 14-1 0 9z" /></svg>)}
+      </div>
       <div class="say">
         <h1>{t('Homemade cakes, boxed for your day', 'आपके ख़ास दिन के लिए घर का बना केक')}</h1>
-        <form action={to('/custom-cakes/')} method="get" id="hero-form">
-          <label class="field"><b>{t('Whose cake is it?', 'केक किसके लिए है?')}</b><input name="name" id="hero-name" maxlength="18" autocomplete="off" enterkeyhint="go" /></label>
-          <button class="btn wide">{t('Design this cake', 'यह केक डिज़ाइन करें')}</button>
-        </form>
-        <InstagramLink lang={lang} class="wide hero-insta" label={t('Get ideas on Instagram', 'इंस्टाग्राम पर आइडिया देखें')} />
-        <p class="after">{t('Eggless, and made in any shape or colour you ask for.', 'बिना अंडे का, आपके मनचाहे आकार और रंग में।')}</p>
+        <p class="lead">{t('Eggless, and made in any shape or colour you ask for.', 'बिना अंडे का, आपके मनचाहे आकार और रंग में।')}</p>
+        <div class="go"><a class="btn wide" href={to('/custom-cakes/')}>{t('Design your cake', 'अपना केक डिज़ाइन करें')}</a>
+        <InstagramLink lang={lang} class="wide" label={t('Get ideas on Instagram', 'इंस्टाग्राम पर आइडिया देखें')} /></div>
       </div>
     </div>
   </section>
@@ -89,45 +89,28 @@ const lang = toLang(Astro.params.lang), t = translator(lang), to = linker(lang);
 <style>
   .hero { overflow: hidden; }
   .hero .wrap { display: grid; gap: 14px; padding-block: 18px 36px; }
-  .stage-box { width: min(76vw, 330px); margin-inline: auto; }
-  form { display: grid; gap: 12px; margin-block: 24px 12px; } .say :global(.hero-insta) { max-width: 440px; } .after { margin-top: 14px; } h1 + form { max-width: 440px; }
+  .show { position: relative; width: min(66vw, 300px); margin-inline: auto; } .show svg { position: absolute; translate: -50% -50%; fill: #e2637c; }
+  .arch { display: flex; align-items: flex-end; aspect-ratio: 5 / 6; overflow: hidden; border: 5px solid #fff; border-radius: 50% 50% 22px 22px / 41.7% 41.7% 22px 22px; box-shadow: var(--shadow), 0 0 0 1px #f4b9c0; background:
+    radial-gradient(circle at 20% 34%, #fff9 0 6%, #fff0 6.6%), radial-gradient(circle at 82% 26%, #fff8 0 5%, #fff0 5.6%), radial-gradient(circle at 91% 46%, #ffe9c988 0 7%, #fff0 7.6%), radial-gradient(circle at 9% 54%, #ffe9c988 0 5%, #fff0 5.6%), radial-gradient(circle at 36% 9%, #fff7 0 4%, #fff0 4.6%),
+    linear-gradient(#fff0 80%, #fff3ea 80.2%, #fbd3d0), radial-gradient(75% 60% at 50% 45%, #fff8f0 0, #fcd0d3 62%, #f0a3b3 100%); }
+  .arch :global(img) { width: 100%; height: auto; }
+  .hero .lead { margin-block: 14px 24px; } .go { display: grid; gap: 12px; max-width: 440px; }
   h2 { margin-bottom: 22px; }
   .after-fav { margin-top: 52px; }
   .more { margin-top: 32px; }
   /* A two-row shelf to swipe on phones, a plain grid above that. */
   .tiles { display: grid; grid-auto-flow: column; grid-template-rows: repeat(2, auto); grid-auto-columns: min(38vw, 190px); gap: 12px; margin-inline: calc(var(--edge) * -1); padding: 4px var(--edge) 20px; overflow-x: auto; scroll-snap-type: x proximity; scroll-padding-inline: var(--edge); } .tiles li { scroll-snap-align: start; }
   .ideas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 28px; grid-column: 1 / -1; } .ideas a { display: block; height: 100%; padding: 14px 10px 16px; border-radius: 50% 50% 22px 22px / 45% 45% 22px 22px; background: linear-gradient(170deg, #fff, #ffe3dc); color: var(--maroon) !important; font-weight: 700; text-align: center; text-decoration: none; } .ideas svg { width: 82%; margin: 8% auto 8px; } .ideas a:hover span { text-decoration: underline; }
-  .hide { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .dots { display: flex; justify-content: center; margin-top: 6px; } .dots label { position: relative; width: 44px; height: 44px; } .dots input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
-  .dots i { display: block; width: 28px; height: 28px; margin: 8px; border-radius: 50%; box-shadow: 0 0 0 2px #fff, 0 0 0 3px var(--control); } .dots input:checked + i { box-shadow: 0 0 0 3px #fff, 0 0 0 6px var(--maroon); } .dots input:focus-visible + i { outline: 3px solid var(--focus); outline-offset: 7px; }
   .promise { padding-block: clamp(56px, 9vw, 112px); } .promise .lead + .lead { margin-top: 14px; }
   .two { display: grid; gap: 40px; align-items: center; } .two h2 { margin-bottom: 8px; }
   .baker { display: grid; grid-template-columns: 116px 1fr; gap: 18px; align-items: center; padding: 20px 18px; border-radius: var(--card-r); background: linear-gradient(160deg, #fff, #ffe9e3); box-shadow: var(--shadow-sm); } .meet { display: inline-block; padding-block: 10px; font-weight: 700; }
   @media (min-width: 700px) { .tiles { grid-auto-flow: row; grid-template: none / repeat(5, minmax(0, 1fr)); margin: 0; padding: 0; overflow: visible; } .ideas { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; } .two { grid-template-columns: 1fr 1fr; gap: 56px; } .baker { grid-template-columns: 170px 1fr; gap: 26px; padding: 28px; } }
   @media (min-width: 700px) and (max-width: 1039px) { h1 { font-size: 40px; } }
   @media (min-width: 700px) {
-    .hero .wrap { grid-template-columns: 1fr minmax(0, 44%); align-items: center; gap: clamp(32px, 5vw, 64px); padding-block: 48px 56px; } .stage-box { width: 100%; order: 2; }
+    .hero .wrap { grid-template-columns: 1fr minmax(0, 44%); align-items: center; gap: clamp(32px, 5vw, 64px); padding-block: 48px 56px; } .show { width: 100%; order: 2; }
     .promise .wrap { display: grid; grid-template-columns: 1.1fr 1fr; gap: 24px 64px; align-items: center; } .promise h2 { margin: 0; }
   }
-  /* Phones: everything centred. Wider screens: words and name box beside the cake. */
-  @media (max-width: 699px) { .hero .wrap { justify-items: center; text-align: center; padding-top: 22px; } .hero .field { text-align: left; } .say { width: 100%; max-width: 440px; } .stage-box { width: min(66vw, 330px); } }
-  @media (min-width: 700px) { .stage-box { max-width: 470px; margin-inline: auto; } .hero .wrap { padding-block: 32px 44px; } }
+  /* Phones: everything centred. Wider screens: words beside the cake. */
+  @media (max-width: 699px) { .hero .wrap { justify-items: center; text-align: center; padding-top: 22px; } .say { width: 100%; max-width: 440px; } }
+  @media (min-width: 700px) { .show { max-width: 440px; margin-inline: auto; } .hero .wrap { padding-block: 32px 44px; } }
 </style>
-<script>
-  import { paint } from '../../lib/stage.ts';
-  import { defaultCake, designToHash } from '../../lib/cake.ts';
-  const stage = document.querySelector('[data-cake-stage]')!;
-  const placeholder = document.documentElement.lang === 'hi' ? 'आपका नाम' : 'Your name';
-  const input = document.querySelector<HTMLInputElement>('#hero-name')!;
-  const colour = () => document.querySelector<HTMLInputElement>('.dots input:checked')!.value;
-  const draw = () => paint(stage, { ...defaultCake, colour: colour(), name: input.value || placeholder });
-  document.querySelector('.dots')!.addEventListener('change', draw);
-  input.addEventListener('input', draw);
-  const form = document.querySelector<HTMLFormElement>('#hero-form')!;
-  form.addEventListener('submit', (event) => {
-    event.preventDefault();
-    location.href = form.action + designToHash({ ...defaultCake, colour: colour(), name: input.value.trim() });
-  });
-  draw();
-  document.fonts.addEventListener('loadingdone', draw);
-</script>

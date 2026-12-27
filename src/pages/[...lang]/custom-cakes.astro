@@ -131,7 +131,7 @@ const cakeFlavours = flavours.cakes ?? [];
   if (start.has('idea')) $<HTMLTextAreaElement>('c-idea').value = start.get('idea')!.slice(0, 300);
   check('occasion', start.get('occasion'));
 
-  // A design someone shared, or the name typed on the homepage.
+  // A design someone shared, or one of the ideas on the homepage.
   const load = () => {
     const shared = designFromHash(location.hash);
     if (shared.name) $<HTMLInputElement>('c-name').value = shared.name;
