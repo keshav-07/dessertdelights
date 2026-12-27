@@ -15,7 +15,7 @@ const other = !translated ? '/hi/' : lang === 'hi' ? here.replace(/^\/hi\//, '/'
 <header>
   <div class="wrap">
     <a class="logo" href={to('/')}><Image src={wordmark} alt={t('Dessert Delights Bakery, home', 'Dessert Delights Bakery, होम पेज')} width={90} densities={[1, 2, 3]} loading="eager" /></a>
-    <p>{t('100% vegetarian', '100% शाकाहारी')}<br />{t('Eggless cakes', 'बिना अंडे के केक')}</p>
+    <p>{t('100% vegetarian', '100% शाकाहारी')}<br />{t('100% eggless', 'सब बिना अंडे का')}</p>
     <nav aria-label={t('Main', 'मुख्य')}>
       {links.map(([name, href]) => <a href={href} aria-current={here === href ? 'page' : undefined}>{name}</a>)}
       {business.whatsapp && <a class="btn" href={whatsappLink(business.whatsapp, t('Hello Dessert Delights, I have a question.', 'नमस्ते Dessert Delights, मुझे कुछ पूछना है।'))}>{t('Message us', 'मैसेज करें')}</a>}
