@@ -12,7 +12,7 @@
 
 ## Next
 - [ ] Product pages, if the price list is long enough to need them
-- [ ] Shruti's photo: save as `src/assets/shruti.jpg` and it appears on her page and the homepage
+- [ ] A larger original of Shruti's photo (the current one is a small part of a WhatsApp-size picture)
 - [ ] Larger original photos (current files are about 460 to 770 px wide)
 - [ ] Original logo files
 

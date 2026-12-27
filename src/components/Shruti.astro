@@ -1,18 +1,20 @@
 ---
-/** Shruti's photo in an arch. Save it as src/assets/shruti.jpg (or .png, .webp) and it replaces the drawn cake. */
+/** Shruti in an arched window. The photo has a transparent background; the pink behind her is drawn here. */
 import { Picture } from 'astro:assets';
-import CakeStage from './CakeStage.astro';
-import { defaultCake } from '../lib/cake.ts';
+import photo from '../assets/shruti.webp';
 import { translator, type Lang } from '../lib/i18n.ts';
 interface Props { lang: Lang; sizes: string }
 const { lang, sizes } = Astro.props;
 const t = translator(lang);
-const photo = Object.values(import.meta.glob<{ default: ImageMetadata }>('../assets/shruti.{jpg,jpeg,png,webp}', { eager: true }))[0]?.default;
+const hearts = [[8, 13, 1.1], [90, 8, .9], [2, 50, .8], [97, 36, 1.1], [96, 74, .7]];
 ---
-{photo
-  ? <span class="arch"><Picture src={photo} formats={['avif']} fallbackFormat="webp" alt={t('Shruti, who bakes every cake at Dessert Delights', 'श्रुति, जो Dessert Delights का हर केक बनाती हैं')} widths={[240, 400, 560, 800].filter((w) => w <= photo.width)} sizes={sizes} quality={55} loading="lazy" /></span>
-  : <CakeStage lang={lang} design={{ ...defaultCake, name: t('Shruti', 'श्रुति') }} />}
+<div class="portrait">
+  <div class="arch"><Picture src={photo} formats={['avif']} fallbackFormat="webp" alt={t('Shruti smiling, with both thumbs up', 'मुस्कुराती हुई श्रुति, दोनों अँगूठे ऊपर किए')} widths={[318, 636]} sizes={sizes} quality={62} loading="eager" fetchpriority="high" /></div>
+  {hearts.map(([x, y, s]) => <svg viewBox="-12 -9 24 20" aria-hidden="true" style={`left:${x}%;top:${y}%;width:${s! * 7}%`}><path d="M0 9C-14-1-7-10 0-3 7-10 14-1 0 9z" /></svg>)}
+</div>
 <style>
-  .arch { display: block; aspect-ratio: 4 / 5; overflow: hidden; border-radius: 50% 50% 22px 22px / 40% 40% 22px 22px; border: 5px solid #fff; box-shadow: var(--shadow); }
-  .arch :global(img) { width: 100%; height: 100%; object-fit: cover; }
+  .portrait { position: relative; }
+  .arch { display: flex; align-items: flex-end; aspect-ratio: 5 / 6; overflow: hidden; border: 5px solid #fff; border-radius: 50% 50% 22px 22px / 41.7% 41.7% 22px 22px; background: radial-gradient(75% 55% at 50% 38%, #fff3ea 0, #fcc9cd 62%, #f0a0b1 100%); box-shadow: var(--shadow), 0 0 0 1px #f4b9c0; }
+  .arch :global(img) { width: 100%; height: auto; }
+  svg { position: absolute; translate: -50% -50%; fill: #e2637c; }
 </style>
