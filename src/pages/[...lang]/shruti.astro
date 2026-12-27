@@ -1,6 +1,7 @@
 ---
 /** Only what the bakery has told us. Do not add dates, training or quotes Shruti has not given. */
 import Base from '../../layouts/Base.astro';
+import { texts } from '../../data/texts.ts';
 import Shruti from '../../components/Shruti.astro';
 import Reviews from '../../components/Reviews.astro';
 import Visit from '../../components/Visit.astro';
@@ -16,8 +17,8 @@ const lang = toLang(Astro.params.lang), t = translator(lang), to = linker(lang);
     <div class="face"><Shruti lang={lang} sizes="(min-width: 700px) 420px, 66vw" /></div>
     <div>
       <h1>{t('Shruti, the hands behind every cake', 'श्रुति, हर केक के पीछे के हाथ')}</h1>
-      <p class="lead">{t('She is the one who started Dessert Delights, at home in Naugachhia. Every cake that leaves this bakery is baked by her.', 'Dessert Delights की शुरुआत उन्होंने ही की, नवगछिया में अपने घर से। यहाँ से निकलने वाला हर केक उन्हीं का बनाया होता है।')}</p>
-      <p>{t('She begins with your idea: the shape you want, the colour you love, the name that goes on top. Then she bakes and decorates it herself, for you and nobody else.', 'शुरुआत आपके ख़याल से होती है: आपका मनचाहा आकार, आपका पसंदीदा रंग, और ऊपर लिखा जाने वाला नाम। फिर वे उसे ख़ुद बनाती और सजाती हैं, सिर्फ़ आपके लिए।')}</p>
+      <p class="lead" data-text="shruti.lead">{t<string>(texts['shruti.lead'].en, texts['shruti.lead'].hi)}</p>
+      <p data-text="shruti.more">{t<string>(texts['shruti.more'].en, texts['shruti.more'].hi)}</p>
       <div class="btns"><a class="btn" href={to('/custom-cakes/')}>{t('Design your cake', 'अपना केक डिज़ाइन करें')}</a>{b.whatsapp && <a class="btn second" href={whatsappLink(b.whatsapp, t('Hello Shruti, I would like to talk about a cake.', 'नमस्ते श्रुति जी, मुझे एक केक के बारे में बात करनी है।'))}>{t('Message Shruti', 'श्रुति को मैसेज करें')}</a>}</div>
     </div>
   </div></section>

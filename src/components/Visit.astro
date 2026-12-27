@@ -8,7 +8,7 @@ const t = translator(Astro.props.lang);
 <div class="visit">
   <h2>{t('Collect your cake', 'अपना केक लेने आएँ')}</h2>
   <p class="lead">{t(`${b.street}, ${b.landmark}, ${b.town} ${b.postcode}.`, `${b.addressHi}।`)}</p>
-  <p>{t(`Open ${b.hours}. Most of our customers collect their order from here.`, `समय: ${b.hoursHi}। ज़्यादातर ग्राहक अपना ऑर्डर यहीं से ले जाते हैं।`)}</p>
+  <p>{t('Open', 'समय:')} <span data-text="hours">{t(b.hours, b.hoursHi)}</span>{t('. Most of our customers collect their order from here.', '। ज़्यादातर ग्राहक अपना ऑर्डर यहीं से ले जाते हैं।')}</p>
   <div class="btns"><a class="btn" href={b.directions} target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21c-4.5-4.7-7-8-7-11a7 7 0 0 1 14 0c0 3-2.5 6.3-7 11z" /><circle cx="12" cy="10" r="2.6" /></svg>{t('Open location', 'लोकेशन खोलें')}</a><a class="btn second" href={`tel:${b.phone}`}>{t('Call', 'कॉल करें')} {b.phoneDisplay}</a></div>
 </div>
 <style>

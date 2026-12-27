@@ -1,0 +1,117 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { DatabaseSync } from 'node:sqlite';
+import service, { today, type Database } from '../worker/index.ts';
+import { cleanPhone, dueNow, stepMessage, upiLink } from '../src/lib/shop.ts';
+
+/** The same database engine Cloudflare uses, in memory. */
+function database(): Database {
+  const db = new DatabaseSync(':memory:');
+  db.exec(readFileSync(new URL('../migrations/0001_start.sql', import.meta.url), 'utf8'));
+  const prepare = (sql: string, values: any[] = []): any => ({
+    bind: (...v: unknown[]) => prepare(sql, v.map((x) => (x instanceof ArrayBuffer ? new Uint8Array(x) : x))),
+    first: async () => db.prepare(sql).get(...values) ?? null, all: async () => ({ results: db.prepare(sql).all(...values) }), run: async () => db.prepare(sql).run(...values),
+  });
+  return { prepare, batch: async (list) => { for (const s of list) await s.run(); } };
+}
+const site = 'https://bakery.test', ADMIN_KEY = 'correct-horse-battery';
+function shop() {
+  const env = { DB: database(), ADMIN_KEY };
+  const call = async (path: string, body?: unknown, headers: Record<string, string> = {}) => {
+    const r = await service.fetch(new Request(site + path, body === undefined ? { headers } : { method: 'POST', headers: { Origin: site, 'Content-Type': 'application/json', ...headers }, body: body instanceof Uint8Array ? body as any : JSON.stringify(body) }), env);
+    const raw = await r.text();
+    return { status: r.status, headers: r.headers, raw, data: r.headers.get('Content-Type')?.includes('json') ? JSON.parse(raw) : null };
+  };
+  const signIn = async () => ({ Cookie: (await call('/api/owner/login', { key: ADMIN_KEY })).headers.get('Set-Cookie')!.split(';')[0]! });
+  return { env, call, signIn };
+}
+const soon = today(Date.now() + 5 * 86_400_000);
+const order = { customer: 'Asha', phone: '98765 43210', due: soon, lang: 'en', details: { occasion: 'Birthday', flavour: 'Rasmalai', evil: 'x', sketch: 'javascript:alert(1)' } };
+
+test('an order goes from website to handed over, with payment and a review', async () => {
+  const { call, signIn } = shop();
+  const placed = await call('/api/orders', order);
+  assert.equal(placed.status, 201); assert.equal(placed.data.no, 'DD-1001');
+  const mine = { 'X-Order': placed.data.token };
+  assert.equal((await call('/api/order', undefined, mine)).data.status, 'new');
+  assert.equal((await call('/api/order/paid', { ref: '1' }, mine)).status, 409);
+  const me = await signIn();
+  await call('/api/owner/settings', { upi: 'bakery@okaxis' }, me);
+  let all = (await call('/api/owner/order', { id: 1, price: 1200, advance: 500, status: 'quoted' }, me)).data;
+  assert.equal(all.orders[0].status, 'quoted'); assert.deepEqual(all.orders[0].details, { occasion: 'Birthday', flavour: 'Rasmalai' });
+  assert.equal((await call('/api/order/accept', {}, mine)).status, 409, 'the advance comes first');
+  assert.equal((await call('/api/order/paid', { ref: '412345678901' }, mine)).data.paid, 0, 'a claim is not a payment');
+  await call('/api/owner/order', { id: 1, received: 500, status: 'confirmed' }, me);
+  assert.equal((await call('/api/order/review', { stars: 5 }, mine)).status, 409);
+  await call('/api/owner/order', { id: 1, received: 700, status: 'done' }, me);
+  const seen = (await call('/api/order', undefined, mine)).data;
+  assert.equal(seen.paid, 1200); assert.equal(seen.claim, ''); assert.equal(seen.upi, 'bakery@okaxis');
+  assert.equal((await call('/api/order/review', { stars: 5, text: 'Lovely' }, mine)).data.reviewed, true);
+  assert.equal((await call('/api/site')).data.reviews.length, 0, 'the owner approves first');
+  await call('/api/owner/review', { id: 1, shown: true }, me);
+  assert.equal((await call('/api/site')).data.reviews[0].text, 'Lovely');
+});
+test('strangers cannot reach the owner side or read orders', async () => {
+  const { call, signIn, env } = shop();
+  await call('/api/orders', order);
+  for (const path of ['all', 'backup']) assert.equal((await call(`/api/owner/${path}`)).status, 401);
+  for (const path of ['order', 'item', 'settings', 'customer-delete', 'photo']) assert.equal((await call(`/api/owner/${path}`, { id: 1 })).status, 401);
+  assert.equal((await call('/api/owner/all', undefined, { Cookie: `__Host-dd=${'a'.repeat(64)}` })).status, 401);
+  assert.equal((await call('/api/order')).status, 404); assert.equal((await call('/api/order', undefined, { 'X-Order': '1' })).status, 404);
+  const nosy = await call('/api/orders', { ...order, customer: 'Nosy' });
+  assert.equal((await call('/api/order', undefined, { 'X-Order': nosy.data.token })).data.name, 'Nosy');
+  assert.equal((await call('/api/orders', order, { Origin: 'https://evil.test' })).status, 403);
+  const me = await signIn();
+  assert.equal((await call('/api/owner/all', undefined, me)).status, 200);
+  await call('/api/owner/settings', { upi: 'a@bank', texts: { a: { en: 'x' } } }, me);
+  assert.doesNotMatch((await call('/api/site')).raw, /a@bank|98765|Asha/);
+  env.ADMIN_KEY = 'a-new-password-here';
+  assert.equal((await call('/api/owner/all', undefined, me)).status, 401, 'a new password signs everyone out');
+});
+test('password guessing and order spam are slowed down', async () => {
+  const { call } = shop();
+  for (let i = 0; i < 8; i++) assert.equal((await call('/api/owner/login', { key: 'guess' })).status, 401);
+  assert.equal((await call('/api/owner/login', { key: ADMIN_KEY })).status, 429);
+  for (let i = 0; i < 6; i++) assert.equal((await call('/api/orders', order)).status, 201);
+  assert.equal((await call('/api/orders', order)).status, 429);
+});
+test('no owner password means nobody gets in', async () => {
+  const { call, env } = shop();
+  env.ADMIN_KEY = '';
+  assert.equal((await call('/api/owner/login', { key: '' })).status, 503);
+});
+test('bad orders are turned away, in the right language', async () => {
+  const { call, signIn } = shop();
+  assert.match((await call('/api/orders', { ...order, phone: '123' })).data.error, /10-digit/);
+  assert.match((await call('/api/orders', { ...order, customer: ' ', lang: 'hi' })).data.error, /नाम/);
+  assert.equal((await call('/api/orders', { ...order, due: '2020-01-01' })).status, 400);
+  assert.equal((await call('/api/orders', { ...order, due: '2027-02-31' })).status, 400);
+  await call('/api/owner/settings', { fullDates: [soon] }, await signIn());
+  assert.match((await call('/api/orders', order)).data.error, /fully booked/);
+});
+test('the owner adds a cake with a photo, edits it and removes a customer', async () => {
+  const { call, signIn } = shop(), me = await signIn();
+  const jpeg = new Uint8Array([0xff, 0xd8, 1, 2, 3]);
+  const { id } = (await call('/api/owner/photo', jpeg, me)).data;
+  const shown = await call(`/photo/${id}`);
+  assert.equal(shown.headers.get('Content-Type'), 'image/jpeg');
+  assert.equal((await call('/api/owner/photo', new TextEncoder().encode('<svg onload=x>') as Uint8Array, me)).status, 415);
+  await call('/api/owner/item', { id: 'new-one', kind: 'cake', name: 'Mango cake', photo: id, price: 650 }, me);
+  await call('/api/owner/item', { id: 'new-one', kind: 'cake', name: 'Mango dream', photo: id, price: 700 }, me);
+  const { items } = (await call('/api/site')).data;
+  assert.equal(items.length, 1); assert.equal(items[0].name, 'Mango dream');
+  assert.equal((await call('/api/owner/item', { name: 'x', price: -5 }, me)).status, 400);
+  await call('/api/orders', order);
+  const after = (await call('/api/owner/customer-delete', { id: 1 }, me)).data;
+  assert.equal(after.orders.length + after.customers.length, 0);
+});
+test('phone numbers, payments and messages', () => {
+  for (const p of ['98765 43210', '+91 98765-43210', '09876543210', '919876543210']) assert.equal(cleanPhone(p), '919876543210');
+  for (const p of ['12345', '5876543210', '']) assert.equal(cleanPhone(p), '');
+  assert.equal(dueNow({ price: 1000, advance: 300, paid: 0 }), 300); assert.equal(dueNow({ price: 1000, advance: 300, paid: 300 }), 700); assert.equal(dueNow({ price: null, advance: 0, paid: 0 }), 0);
+  assert.equal(upiLink({ upi: 'a@b', payee: 'D D', amount: 300, no: 'DD-1001' }), 'upi://pay?pa=a%40b&pn=D%20D&am=300.00&cu=INR&tn=DD-1001');
+  const o = { id: 1, name: 'Asha', status: 'quoted' as const, price: 1200, advance: 500, paid: 0, note: '' };
+  assert.match(stepMessage(o, 'https://x.test', 'en', '2 January'), /₹1,200.*₹500 in advance/);
+  assert.match(stepMessage({ ...o, status: 'ready', paid: 500 }, 'https://x.test', 'hi', '2 जनवरी'), /₹700 देना बाक़ी/);
+});

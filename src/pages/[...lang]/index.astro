@@ -1,5 +1,6 @@
 ---
 import Base from '../../layouts/Base.astro';
+import { texts } from '../../data/texts.ts';
 import heroCake from '../../assets/hero-cake.svg';
 import Tile from '../../components/Tile.astro';
 import Gallery from '../../components/Gallery.astro';
@@ -9,6 +10,7 @@ import Reviews from '../../components/Reviews.astro';
 import Shruti from '../../components/Shruti.astro';
 import Visit from '../../components/Visit.astro';
 import { reviews } from '../../data/reviews.ts';
+import { homePicks } from '../../data/portfolio.ts';
 import Steps from '../../components/Steps.astro';
 import { categories } from '../../data/categories.ts';
 import { business as b } from '../../config/business.ts';
@@ -27,10 +29,10 @@ const lang = toLang(Astro.params.lang), t = translator(lang), to = linker(lang);
 <Base lang={lang} title={t('Dessert Delights | Homemade eggless cakes in Naugachhia', 'Dessert Delights | नवगछिया में घर के बने बिना अंडे के केक')} description={t('Homemade, eggless birthday, wedding and custom cakes in Naugachhia, Bihar. See the name on your cake, then order on WhatsApp.', 'नवगछिया, बिहार में जन्मदिन, शादी और हर मौक़े के लिए बिना अंडे के केक। केक पर नाम देखें और WhatsApp पर ऑर्डर करें।')}>
   <section class="hero">
     <div class="wrap">
-      <img class="show" src={heroCake.src} width="600" height="640" fetchpriority="high" alt={t('Drawing of a three tier pink cake with strawberries, roses, macarons and a heart on top', 'स्ट्रॉबेरी, गुलाब, मैकरॉन और ऊपर दिल से सजे तीन मंज़िला गुलाबी केक का चित्र')} />
+      <img class="show" data-pic="hero" src={heroCake.src} width="600" height="640" fetchpriority="high" alt={t('Drawing of a three tier pink cake with strawberries, roses, macarons and a heart on top', 'स्ट्रॉबेरी, गुलाब, मैकरॉन और ऊपर दिल से सजे तीन मंज़िला गुलाबी केक का चित्र')} />
       <div class="say">
-        <h1>{t('Homemade cakes, boxed for your day', 'आपके ख़ास दिन के लिए घर का बना केक')}</h1>
-        <p class="lead">{t('Eggless, and made in any shape or colour you ask for.', 'बिना अंडे का, आपके मनचाहे आकार और रंग में।')}</p>
+        <h1 data-text="home.title">{t<string>(texts['home.title'].en, texts['home.title'].hi)}</h1>
+        <p class="lead" data-text="home.lead">{t<string>(texts['home.lead'].en, texts['home.lead'].hi)}</p>
         <div class="go"><a class="btn wide" href={to('/custom-cakes/')}>{t('Design your cake', 'अपना केक डिज़ाइन करें')}</a>
         <InstagramLink lang={lang} class="wide" label={t('Get ideas on Instagram', 'इंस्टाग्राम पर आइडिया देखें')} /></div>
       </div>
@@ -40,13 +42,13 @@ const lang = toLang(Astro.params.lang), t = translator(lang), to = linker(lang);
   <section class="band cream">
     <div class="wrap">
       <h2>{t('Real cakes from our kitchen', 'हमारी रसोई के असली केक')}</h2>
-      <Gallery lang={lang} id="cakes" top={['heartrose', 'rainbow', 'anniv-tier', 'gym', 'teacher', 'brownies']} skip={['castle', 'twotheme']} />
+      <Gallery lang={lang} id="cakes" top={homePicks} skip={['castle', 'twotheme']} />
       <p class="more btns"><InstagramLink lang={lang} label={t('More cakes on Instagram', 'इंस्टाग्राम पर और केक')} /><a class="btn second" href={to('/cakes/')}>{t('See all our cakes', 'सारे केक देखें')}</a></p>
     </div>
   </section>
 
   <section class="band">
-    <div class="wrap"><h2>{t('What customers say', 'ग्राहक क्या कहते हैं')}</h2><Reviews lang={lang} items={reviews} /></div>
+    <div class="wrap"><h2>{t('What customers say', 'ग्राहक क्या कहते हैं')}</h2><Reviews lang={lang} items={reviews} own /></div>
   </section>
 
   <section class="band cream">
@@ -74,13 +76,13 @@ const lang = toLang(Astro.params.lang), t = translator(lang), to = linker(lang);
   <section class="band white">
     <div class="wrap two">
       <div class="baker"><a class="face" href={to('/shruti/')} tabindex="-1" aria-hidden="true"><Shruti lang={lang} sizes="(min-width: 700px) 170px, 116px" small /></a>
-        <div><h2>{t('Baked by Shruti', 'श्रुति के हाथों से')}</h2><p>{t('She is the one who started this bakery, and she still bakes every cake herself.', 'इस बेकरी की शुरुआत उन्होंने ही की, और आज भी हर केक ख़ुद बनाती हैं।')}</p><a class="meet" href={to('/shruti/')}>{t('Meet Shruti', 'श्रुति से मिलिए')}</a></div></div>
+        <div><h2>{t('Baked by Shruti', 'श्रुति के हाथों से')}</h2><p data-text="home.shruti">{t<string>(texts['home.shruti'].en, texts['home.shruti'].hi)}</p><a class="meet" href={to('/shruti/')}>{t('Meet Shruti', 'श्रुति से मिलिए')}</a></div></div>
       <Visit lang={lang} />
     </div>
   </section>
 </Base>
 <style>
-  .hero { overflow: hidden; }
+  .hero { overflow: hidden; } .show.own { aspect-ratio: 5 / 6; object-fit: cover; border: 5px solid #fff; border-radius: 50% 50% 22px 22px / 41.7% 41.7% 22px 22px; box-shadow: var(--shadow); }
   .hero .wrap { display: grid; gap: 14px; padding-block: 18px 36px; }
   .show { width: min(80vw, 340px); height: auto; margin-inline: auto; }
   .hero .lead { margin-block: 14px 24px; } .go { display: grid; gap: 12px; max-width: 440px; }

@@ -52,6 +52,7 @@ const data = Astro.site && {
     <Footer lang={lang} />
     <BottomBar lang={lang} />
     <script>
+      import '../lib/live.ts';
       const watch = new IntersectionObserver((seen) => {
         for (const { isIntersecting, target } of seen) if (isIntersecting) { target.classList.add('near'); watch.unobserve(target); }
       }, { rootMargin: '350px' });

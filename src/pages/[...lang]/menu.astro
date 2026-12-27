@@ -1,5 +1,6 @@
 ---
 import Base from '../../layouts/Base.astro';
+import { texts } from '../../data/texts.ts';
 import { categories } from '../../data/categories.ts';
 import { business as b } from '../../config/business.ts';
 import Filters from '../../components/Filters.astro';
@@ -15,7 +16,7 @@ const lang = toLang(Astro.params.lang), t = translator(lang), to = linker(lang);
 <Base lang={lang} title={t('Eggless menu | Dessert Delights, Naugachhia', 'बिना अंडे का मेन्यू | Dessert Delights, नवगछिया')} description={t('Eggless cakes, brownies, cupcakes, muffins, cake pops, cakesicles, cookies, cheesecakes, dessert jars and more, made at home in Naugachhia.', 'बिना अंडे के केक, ब्राउनी, कपकेक, मफ़िन, केक पॉप, केकसिकल, कुकीज़, चीज़केक, डेज़र्ट जार और भी बहुत कुछ, नवगछिया में घर पर बने।')}>
   <section class="band"><div class="wrap">
     <h1>{t('The menu', 'मेन्यू')}</h1>
-    <p class="lead">{t('All homemade, vegetarian and eggless. Tell us what you would like, and we will tell you the price.', 'सब कुछ घर का बना, शाकाहारी और बिना अंडे का। आपको क्या चाहिए, हमें बताएँ और हम क़ीमत बता देंगे।')}</p>
+    <p class="lead" data-text="menu.lead">{t<string>(texts['menu.lead'].en, texts['menu.lead'].hi)}</p>
     <div class="tabs"><Filters label={t('Show', 'दिखाएँ')} target="menu-list" options={[['all', t('Everything', 'सब कुछ')], ['cakes', t('Cakes', 'केक')], ['treats', t('Small treats', 'छोटी मिठाइयाँ')], ['gifts', t('Gifts', 'उपहार')]]} /></div>
     <ul id="menu-list" data-later>
       {categories.map((c) => (
@@ -41,7 +42,8 @@ const lang = toLang(Astro.params.lang), t = translator(lang), to = linker(lang);
   </div></section>
 </Base>
 <style>
-  dl { margin-bottom: 14px; } dl div { padding-block: 10px; border-top: 1px solid var(--line, #efbfc0); } dt { font-weight: 700; } small { display: block; font-weight: 400; font-size: 14px; color: var(--ink-muted); } dd { display: flex; justify-content: space-between; gap: 12px; }
+  li :global(dl div) { padding-block: 10px; border-top: 1px solid #efbfc0; overflow: hidden; } li :global(dl dt) { font-weight: 700; } li :global(dl small) { display: block; font-weight: 400; font-size: 14px; color: var(--ink-muted); } li :global(dl dd) { display: flex; justify-content: space-between; gap: 12px; } li :global(dl img) { float: left; margin-right: 12px; border-radius: 12px; object-fit: cover; }
+  li :global(dl) { margin-bottom: 14px; }
   li .btn { min-height: 46px; min-width: 132px; }
   .flavours { margin: -4px 0 12px; }
   .notice + .flavours { margin-top: -8px; }

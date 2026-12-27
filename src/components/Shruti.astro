@@ -10,7 +10,7 @@ const t = translator(lang);
 const hearts = [[8, 13, 1.1], [90, 8, .9], [2, 50, .8], [97, 36, 1.1], [96, 74, .7]];
 ---
 <div class:list={['portrait', { small }]}>
-  <div class="arch"><Picture src={photo} formats={['avif']} fallbackFormat="webp" alt={t('Shruti in her apron, smiling with both thumbs up', 'एप्रन पहने मुस्कुराती हुई श्रुति, दोनों अँगूठे ऊपर किए')} widths={[320, 560, 800]} sizes={sizes} quality={62} loading={small ? 'lazy' : 'eager'} fetchpriority={small ? undefined : 'high'} /></div>
+  <div class="arch" data-pic="shruti" data-alt={t('Shruti', 'श्रुति')}><Picture src={photo} formats={['avif']} fallbackFormat="webp" alt={t('Shruti in her apron, smiling with both thumbs up', 'एप्रन पहने मुस्कुराती हुई श्रुति, दोनों अँगूठे ऊपर किए')} widths={[320, 560, 800]} sizes={sizes} quality={62} loading={small ? 'lazy' : 'eager'} fetchpriority={small ? undefined : 'high'} /></div>
   {!small && hearts.map(([x, y, s]) => <svg viewBox="-12 -9 24 20" aria-hidden="true" style={`left:${x}%;top:${y}%;width:${s! * 7}%`}><path d="M0 9C-14-1-7-10 0-3 7-10 14-1 0 9z" /></svg>)}
   {!small && <p class="ribbon"><span>{t('Freshly baked with love', 'प्यार से बना, एकदम ताज़ा')}</span></p>}
 </div>
@@ -20,7 +20,7 @@ const hearts = [[8, 13, 1.1], [90, 8, .9], [2, 50, .8], [97, 36, 1.1], [96, 74, 
     radial-gradient(circle at 17% 40%, #fff9 0 5%, #fff0 5.6%), radial-gradient(circle at 26% 24%, #fff6 0 7%, #fff0 7.6%), radial-gradient(circle at 84% 30%, #fff8 0 6%, #fff0 6.6%),
     radial-gradient(circle at 74% 14%, #ffe9c988 0 4%, #fff0 4.6%), radial-gradient(circle at 92% 47%, #ffe9c977 0 7%, #fff0 7.6%), radial-gradient(circle at 9% 56%, #ffe9c988 0 6%, #fff0 6.6%), radial-gradient(circle at 42% 8%, #fff7 0 3%, #fff0 3.6%),
     radial-gradient(70% 50% at 50% 40%, #fff6ec 0, #fbc3c9 60%, #e98ea3 100%); box-shadow: var(--shadow), 0 0 0 1px #f4b9c0; }
-  .arch :global(img) { width: 100%; height: auto; }
+  .arch :global(img) { width: 100%; height: auto; } .arch:global(.own) :global(img) { height: 100%; object-fit: cover; }
   .small { margin: 0; } .small .arch { border-width: 3px; border-radius: 50% 50% 14px 14px / 41.7% 41.7% 14px 14px; }
   svg { position: absolute; translate: -50% -50%; fill: #e2637c; }
   .ribbon { position: absolute; left: -5%; right: -5%; bottom: -28px; display: grid; }

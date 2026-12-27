@@ -1,0 +1,95 @@
+---
+/** The customer's own order: status, price, payment and review. The private code sits after '#', so it never reaches server logs. */
+import Base from '../../layouts/Base.astro';
+import { business as b } from '../../config/business.ts';
+import { langPaths, toLang, translator } from '../../lib/i18n.ts';
+export const getStaticPaths = () => langPaths;
+const lang = toLang(Astro.params.lang), t = translator(lang);
+---
+<Base lang={lang} noindex title={t('Your order | Dessert Delights', 'आपका ऑर्डर | Dessert Delights')} description={t('See the status of your order.', 'अपने ऑर्डर की स्थिति देखें।')}>
+  <section class="band"><div class="wrap" id="order-page" data-whatsapp={b.whatsapp} data-directions={b.directions} data-review={b.writeReview} aria-live="polite"><h1>{t('Your order', 'आपका ऑर्डर')}</h1><p class="lead">{t('Opening…', 'खुल रहा है…')}</p></div></section>
+</Base>
+<style is:global>
+  #order-page { display: grid; gap: 18px; max-width: 680px; }
+  #order-page .card { display: grid; gap: 14px; padding: 20px 18px; border-radius: var(--card-r); background: #fffcf5; box-shadow: var(--shadow-sm); } #order-page h2 { font-size: 25px; }
+  #order-page .track { display: grid; } #order-page .track li { position: relative; display: grid; grid-template-columns: 30px 1fr; gap: 12px; padding-bottom: 20px; color: var(--ink-muted); } #order-page .track li:last-child { padding: 0; }
+  #order-page .track li::before { content: ''; z-index: 1; width: 26px; height: 26px; border: 2px solid var(--control); border-radius: 50%; background: #fff; box-sizing: border-box; } #order-page .track li:not(:last-child)::after { content: ''; position: absolute; left: 12px; top: 24px; bottom: -2px; width: 2px; background: #f0c3c6; }
+  #order-page .track .past { color: var(--ink); } #order-page .track .past::before { border-color: transparent; background: var(--btn) border-box; } #order-page .track .now { font-weight: 700; color: var(--maroon); } #order-page .track .now::before { box-shadow: 0 0 0 5px #fda7a877; } #order-page .track small { display: block; font-weight: 400; color: var(--ink-muted); }
+  #order-page dl { display: grid; gap: 8px; } #order-page dl div { display: flex; justify-content: space-between; gap: 16px; } #order-page dt { color: var(--ink-muted); } #order-page dd { font-weight: 700; text-align: right; overflow-wrap: anywhere; }
+  #order-page .sum { font: 400 38px/1.1 var(--display); color: var(--maroon); } #order-page .qr { width: 210px; margin: auto; padding: 12px; border-radius: 18px; background: #fff; } #order-page .upi { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; padding: 10px 14px; border: 1px dashed var(--control); border-radius: 14px; font-weight: 700; overflow-wrap: anywhere; }
+  #order-page .mini { min-height: 44px; padding: 6px 16px; border: 2px solid var(--control); border-radius: 999px; background: #fff; color: var(--maroon); font: 700 15px/1 var(--text); cursor: pointer; } #order-page .good { padding: 14px 16px; border-radius: 16px; background: #e4f3e4; color: #174f2a; font-weight: 700; }
+  #order-page .stars { display: flex; gap: 4px; } #order-page .stars button { width: 48px; height: 48px; border: 0; background: none; font-size: 34px; line-height: 1; color: #e3bfae; cursor: pointer; } #order-page .stars .on { color: #d17a12; } #order-page .list a { display: block; padding: 14px 0; font-weight: 700; }
+</style>
+<script>
+  import { h } from '../../lib/dom.ts';
+  import { toLang, translator } from '../../lib/i18n.ts';
+  import { hindi } from '../../lib/cake.ts';
+  import { niceDate, whatsappLink } from '../../lib/order.ts';
+  import { dueNow, rupees, stepNames, steps, upiLink, type Status } from '../../lib/shop.ts';
+  interface View { no: string; name: string; status: Status; due: string; details: Record<string, string>; price: number | null; advance: number; paid: number; claim: string; note: string; events: { at: string; what: Status }[]; reviewed: boolean; upi: string; payee: string }
+  const page = document.getElementById('order-page')!, lang = toLang(document.documentElement.lang), t = translator(lang), hi = lang === 'hi';
+  const saved = (): { no: string; token: string }[] => { try { return JSON.parse(localStorage.getItem('dd-orders') ?? '[]'); } catch { return []; } };
+  const token = () => location.hash.match(/^#([0-9a-f]{32})$/)?.[1] ?? '';
+  const word = (v: string) => (hi ? hindi[v] ?? v : v);
+  const ask = async (path: string, body?: unknown): Promise<View> => {
+    const r = await fetch(`/api/order${path}`, { method: body ? 'POST' : 'GET', headers: { 'X-Order': token(), ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined });
+    const got = await r.json(); if (!r.ok) throw Object.assign(new Error(got.error), { status: r.status }); return got;
+  };
+  /** Sends something, then redraws. Problems appear next to the button. */
+  const act = (button: HTMLElement, note: HTMLElement, path: string, body: () => unknown) => button.addEventListener('click', async () => { (button as HTMLButtonElement).disabled = true; note.textContent = ''; try { draw(await ask(path, body())); } catch (e) { note.textContent = (e as Error).message; (button as HTMLButtonElement).disabled = false; } });
+  const chat = (o: View) => h('a', { className: 'btn second wide', href: whatsappLink(page.dataset.whatsapp!, t(`Hello Dessert Delights, about my order ${o.no}: `, `नमस्ते Dessert Delights, मेरे ऑर्डर ${o.no} के बारे में: `)), textContent: t('Ask on WhatsApp', 'WhatsApp पर पूछें') });
+
+  function pay(o: View): HTMLElement | null {
+    const amount = dueNow(o), problem = h('p', { className: 'error', role: 'alert' });
+    if (!amount || ['new', 'cancelled'].includes(o.status)) return null;
+    if (o.claim) return h('div', { className: 'card' }, h('p', { className: 'good', textContent: t('Thank you. We will check your payment and update this page.', 'धन्यवाद। हम आपका भुगतान देखकर यह पेज अपडेट करेंगे।') }));
+    const box = h('div', { className: 'card' }, h('h2', { textContent: o.paid < o.advance ? t('Pay the advance', 'एडवांस दें') : t('Pay', 'भुगतान करें') }), h('p', { className: 'sum', textContent: rupees(amount) }));
+    const canWait = o.status === 'quoted' && o.advance <= o.paid;
+    if (canWait) { const yes = h('button', { className: 'btn wide', type: 'button', textContent: t('Confirm, I will pay at pickup', 'पक्का करें, केक लेते समय दूँगा/दूँगी') }); act(yes, problem, '/accept', () => ({})); box.append(yes); }
+    if (o.upi) {
+      const link = upiLink({ upi: o.upi, payee: o.payee, amount, no: o.no }), qr = h('div', { className: 'qr' }), copy = h('button', { className: 'mini', type: 'button', textContent: t('Copy', 'कॉपी') });
+      copy.addEventListener('click', async () => { await navigator.clipboard.writeText(o.upi); copy.textContent = t('Copied', 'कॉपी हो गया'); });
+      void import('qrcode').then(async (q) => { const img = h('img', { alt: t('UPI QR code', 'UPI QR कोड'), src: await q.toDataURL(link, { width: 420, margin: 1, color: { dark: '#450e14' } }) }); qr.append(img); });
+      const ref = h('input', { inputMode: 'numeric', maxLength: 40, autocomplete: 'off' }), paid = h('button', { className: `btn wide${canWait ? ' second' : ''}`, type: 'button', textContent: t('I have paid', 'मैंने भुगतान कर दिया') });
+      act(paid, problem, '/paid', () => ({ ref: ref.value }));
+      box.append(h('a', { className: 'btn second wide', href: link, textContent: t('Open my UPI app', 'मेरा UPI ऐप खोलें') }), h('p', { className: 'small', textContent: t('Or scan this from another phone, or copy the UPI ID. Check that the name is right before you pay.', 'या दूसरे फ़ोन से इसे स्कैन करें, या UPI ID कॉपी करें। भुगतान से पहले नाम जाँच लें।') }), qr, h('div', { className: 'upi' }, h('span', { textContent: o.upi }), copy),
+        h('label', { className: 'field' }, h('b', { textContent: t('UPI payment number (optional)', 'UPI पेमेंट नंबर (ज़रूरी नहीं)') }), ref), paid);
+    } else if (!canWait) box.append(h('p', { textContent: t('Message us on WhatsApp to pay.', 'भुगतान के लिए हमें WhatsApp पर मैसेज करें।') }));
+    box.append(problem);
+    return box;
+  }
+  function review(o: View): HTMLElement | null {
+    if (o.status !== 'done') return null;
+    const google = h('a', { className: 'btn second wide', href: page.dataset.review, target: '_blank', rel: 'noopener', textContent: t('Review us on Google too', 'Google पर भी रिव्यू दें') });
+    if (o.reviewed) return h('div', { className: 'card' }, h('p', { className: 'good', textContent: t('Thank you for your review.', 'आपके रिव्यू के लिए धन्यवाद।') }), google);
+    let stars = 5; const row = h('div', { className: 'stars', role: 'group', ariaLabel: t('Stars', 'स्टार') }), words = h('textarea', { rows: 4, maxLength: 600 }), name = h('input', { value: o.name, maxLength: 40 }), problem = h('p', { className: 'error', role: 'alert' }), send = h('button', { className: 'btn wide', type: 'button', textContent: t('Send review', 'रिव्यू भेजें') });
+    const light = () => [...row.children].forEach((s, i) => { s.classList.toggle('on', i < stars); s.setAttribute('aria-pressed', String(i + 1 === stars)); });
+    for (let i = 1; i <= 5; i++) { const s = h('button', { type: 'button', textContent: '★', ariaLabel: t(`${i} stars`, `${i} स्टार`) }); s.addEventListener('click', () => { stars = i; light(); }); row.append(s); }
+    light(); act(send, problem, '/review', () => ({ stars, text: words.value, name: name.value }));
+    return h('div', { className: 'card' }, h('h2', { textContent: t('How was it?', 'कैसा लगा?') }), row, h('label', { className: 'field' }, h('b', { textContent: t('Your words', 'आपके शब्द') }), words), h('label', { className: 'field' }, h('b', { textContent: t('Name to show', 'दिखाने के लिए नाम') }), name), h('p', { className: 'small', textContent: t('We may show your review on our website.', 'हम आपका रिव्यू अपनी वेबसाइट पर दिखा सकते हैं।') }), send, problem, google);
+  }
+  function draw(o: View) {
+    const at = steps.indexOf(o.status as (typeof steps)[number]), when = (s: string) => { const e = o.events.findLast((x) => x.what === s); return e ? new Date(e.at).toLocaleString(hi ? 'hi-IN' : 'en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : ''; };
+    const track = o.status === 'cancelled' ? h('p', { textContent: t('This order was cancelled.', 'यह ऑर्डर रद्द हो गया।') }) : h('ol', { className: 'track' }, ...steps.map((s, i) => { const li = h('li', { className: `${i <= at ? 'past' : ''} ${i === at ? 'now' : ''}` }, h('span', {}, t(...stepNames[s]), i <= at && when(s) && h('small', { textContent: when(s) }))); if (i === at) li.setAttribute('aria-current', 'step'); return li; }));
+    const d = o.details, rows: [string, string][] = [[t('Date', 'तारीख़'), niceDate(o.due, lang)], [t('Order', 'ऑर्डर'), d.what ?? ''], [t('Occasion', 'अवसर'), word(d.occasion ?? '')], [t('Shape', 'आकार'), [d.shape, d.tiers].filter((x): x is string => Boolean(x)).map(word).join(', ')], [t('Colour', 'रंग'), d.colour ?? ''], [t('Flavour', 'फ़्लेवर'), d.flavour ?? ''], [t('Name on cake', 'केक पर नाम'), d.name ?? ''], [t('Size', 'साइज़'), d.size ?? ''], [t('Idea', 'आइडिया'), d.idea ?? ''], [t('Price', 'क़ीमत'), o.price ? rupees(o.price) : ''], [t('Paid', 'भुगतान'), o.paid ? rupees(o.paid) : '']];
+    const waiting = o.status === 'new' && h('p', { className: 'good', textContent: t('We have your order. We will send the price on WhatsApp.', 'आपका ऑर्डर मिल गया। हम WhatsApp पर क़ीमत भेजेंगे।') });
+    page.replaceChildren(h('h1', { textContent: t(`Order ${o.no}`, `ऑर्डर ${o.no}`) }), ...[waiting, o.note && h('p', { className: 'good', textContent: o.note }), review(o), pay(o), h('div', { className: 'card' }, h('h2', { textContent: t('Status', 'स्थिति') }), track),
+      h('div', { className: 'card' }, h('h2', { textContent: t('Details', 'जानकारी') }), h('dl', {}, ...rows.filter(([, v]) => v).map(([k, v]) => h('div', {}, h('dt', { textContent: k }), h('dd', { textContent: v })))), d.sketch && d.sketch.startsWith(location.origin) && h('a', { href: d.sketch, textContent: t('See the cake sketch', 'केक का स्केच देखें') })),
+      o.status === 'ready' && h('a', { className: 'btn wide', href: page.dataset.directions, target: '_blank', rel: 'noopener', textContent: t('Open location', 'लोकेशन खोलें') }), chat(o)].filter((x): x is HTMLElement => Boolean(x)));
+  }
+  async function open() {
+    const mine = saved();
+    if (!token()) {
+      page.replaceChildren(h('h1', { textContent: t('Your orders', 'आपके ऑर्डर') }), mine.length ? h('div', { className: 'card list' }, ...mine.map((o) => h('a', { href: `#${o.token}`, textContent: t(`Order ${o.no}`, `ऑर्डर ${o.no}`) }))) : h('p', { className: 'lead', textContent: t('Open the link in your WhatsApp chat with us to see your order.', 'अपना ऑर्डर देखने के लिए हमारी WhatsApp चैट में भेजा लिंक खोलें।') }));
+      return;
+    }
+    try { draw(await ask('')); } catch (e) {
+      const gone = (e as { status?: number }).status === 404;
+      page.replaceChildren(h('h1', { textContent: gone ? t('We could not find that order', 'वह ऑर्डर नहीं मिला') : t('This page did not open', 'पेज नहीं खुला') }), h('p', { className: 'lead', textContent: gone ? t('Check the link in your WhatsApp chat.', 'अपनी WhatsApp चैट का लिंक जाँचें।') : t('Check your internet and open it again.', 'इंटरनेट देखकर फिर खोलें।') }));
+    }
+  }
+  addEventListener('hashchange', open);
+  // Fresh news when the customer comes back to the page, unless they are in the middle of typing.
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && token() && ![...page.querySelectorAll('input, textarea')].some((x) => (x as HTMLInputElement).value !== (x as HTMLInputElement).defaultValue)) void open(); });
+  void open();
+</script>

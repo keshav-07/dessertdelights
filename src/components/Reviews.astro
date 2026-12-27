@@ -3,12 +3,12 @@
 import type { Review } from '../data/reviews.ts';
 import { business as b } from '../config/business.ts';
 import { translator, type Lang } from '../lib/i18n.ts';
-interface Props { lang: Lang; items: Review[] }
-const { lang, items } = Astro.props;
+interface Props { lang: Lang; items: Review[]; /** Also shows reviews the owner has approved from website orders. */ own?: boolean }
+const { lang, items, own } = Astro.props;
 const t = translator(lang);
 const month = (date: string) => new Date(`${date}-15T00:00Z`).toLocaleDateString(lang === 'hi' ? 'hi-IN' : 'en-IN', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 ---
-<ul class="reviews">
+<ul class="reviews" data-own={own}>
   {items.map((r) => (
     <li><figure>
       <svg viewBox="0 0 120 24" role="img" aria-label={t('5 out of 5 stars', '5 में से 5 स्टार')}>{[0, 24, 48, 72, 96].map((x) => <path transform={`translate(${x})`} d="M12 2.5l2.9 6.2 6.6.8-4.9 4.6 1.3 6.7L12 17.5l-5.9 3.3 1.3-6.7L2.5 9.5l6.6-.8z" />)}</svg>

@@ -1,0 +1,260 @@
+/** The bakery's service: orders, status, payments, reviews and the owner's page. Every other address is a plain static file. */
+import { cleanPhone, isStatus, orderNo, rupees } from '../src/lib/shop.ts';
+
+interface Statement { bind(...v: unknown[]): Statement; first<T = Row>(): Promise<T | null>; all<T = Row>(): Promise<{ results: T[] }>; run(): Promise<unknown> }
+export interface Database { prepare(sql: string): Statement; batch(s: Statement[]): Promise<unknown> }
+export interface Env { DB: Database; ADMIN_KEY?: string; ASSETS?: { fetch(r: Request): Promise<Response> } }
+type Row = Record<string, any>;
+type Body = Record<string, unknown>;
+
+class Problem extends Error { status: number; constructor(status: number, message: string) { super(message); this.status = status; } }
+const reply = (data: unknown, status = 200, extra: Record<string, string> = {}) =>
+  new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', ...extra } });
+const text = (v: unknown, max: number) => (typeof v === 'string' ? v.replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, ' ').trim().slice(0, max) : '');
+const money = (v: unknown): number | null => {
+  if (v === null || v === undefined || v === '') return null;
+  const n = Number(v);
+  if (!Number.isInteger(n) || n < 0 || n > 1_000_000) throw new Problem(400, 'Write the amount as a whole number of rupees.');
+  return n;
+};
+const flag = (v: unknown) => (v ? 1 : 0);
+const stamp = () => new Date().toISOString();
+/** Today in India, whatever the server's clock is set to. */
+export const today = (now = Date.now()) => new Date(now + 5.5 * 3600_000).toISOString().slice(0, 10);
+const isDate = (s: string) => /^\d{4}-\d\d-\d\d$/.test(s) && !Number.isNaN(Date.parse(s)) && new Date(`${s}T00:00Z`).toISOString().startsWith(s);
+const random = (bytes = 16) => [...crypto.getRandomValues(new Uint8Array(bytes))].map((b) => b.toString(16).padStart(2, '0')).join('');
+const hash = async (s: string) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map((b) => b.toString(16).padStart(2, '0')).join('');
+
+/** Settings visitors may see. Everything else in the table stays on the owner's page. */
+const openSettings = ['texts', 'fullDates', 'flavours', 'news', 'newsHi', 'pictures'];
+const allSettings = [...openSettings, 'upi', 'payee', 'advance'];
+
+async function settings(db: Database): Promise<Row> {
+  const { results } = await db.prepare('SELECT key, value FROM settings').all();
+  return Object.fromEntries(results.map((r) => [r.key, JSON.parse(r.value)]));
+}
+async function readBody(request: Request): Promise<Body> {
+  if (!request.headers.get('Content-Type')?.startsWith('application/json')) throw new Problem(415, 'Wrong format.');
+  const raw = await request.text();
+  if (raw.length > 60_000) throw new Problem(413, 'That is too long.');
+  try { const body = JSON.parse(raw); if (body && typeof body === 'object' && !Array.isArray(body)) return body; } catch { /* falls through */ }
+  throw new Problem(400, 'Wrong format.');
+}
+/** Allows `max` tries per person in `minutes`. */
+async function limit(db: Database, request: Request, what: string, max: number, minutes: number) {
+  const now = Date.now(), who = `${what}:${await hash(`${what}|${today()}|${request.headers.get('CF-Connecting-IP') ?? ''}`)}`;
+  const row = await db.prepare('SELECT COUNT(*) AS n FROM tries WHERE who = ? AND at > ?').bind(who, now - minutes * 60_000).first();
+  if (row!.n >= max) throw new Problem(429, 'Too many tries. Please wait a while, or message us on WhatsApp.');
+  await db.batch([db.prepare('INSERT INTO tries (who, at) VALUES (?, ?)').bind(who, now), db.prepare('DELETE FROM tries WHERE at < ?').bind(now - 86_400_000)]);
+}
+const log = (db: Database, id: number, what: string) => db.prepare('INSERT INTO events (order_id, at, what) VALUES (?, ?, ?)').bind(id, stamp(), what);
+
+/* ---------- What visitors use ---------- */
+
+async function site(db: Database) {
+  const [all, items, reviews] = await Promise.all([settings(db),
+    db.prepare('SELECT id, kind, category, name, name_hi, about, about_hi, price, unit, photo, home, hidden FROM items ORDER BY created DESC').all(),
+    db.prepare('SELECT name, stars, text, substr(created, 1, 7) AS month FROM reviews WHERE shown = 1 ORDER BY id DESC LIMIT 12').all()]);
+  return reply({ ...Object.fromEntries(openSettings.filter((k) => k in all).map((k) => [k, all[k]])), items: items.results, reviews: reviews.results }, 200, { 'Cache-Control': 'public, max-age=30, stale-while-revalidate=600' });
+}
+
+const detailKeys = ['occasion', 'shape', 'tiers', 'colour', 'flavour', 'name', 'size', 'idea', 'photo', 'handover', 'sketch', 'what'];
+function readDetails(v: unknown): string {
+  const from = (v && typeof v === 'object' ? v : {}) as Body, out: Record<string, string> = {};
+  for (const key of detailKeys) { const t = text(from[key], key === 'idea' || key === 'what' || key === 'sketch' ? 500 : 80); if (t) out[key] = t; }
+  if (out.sketch && !/^https?:\/\//.test(out.sketch)) delete out.sketch;
+  return JSON.stringify(out);
+}
+async function addOrder(db: Database, body: Body, source: string, extra: { price?: number | null; advance?: number; note?: string } = {}) {
+  const hi = body.lang === 'hi', name = text(body.customer, 60), phone = cleanPhone(text(body.phone, 30)), due = text(body.due, 10);
+  if (!name) throw new Problem(400, hi ? 'अपना नाम लिखें।' : 'Write your name.');
+  if (!phone) throw new Problem(400, hi ? '10 अंकों का मोबाइल नंबर लिखें।' : 'Write a 10-digit mobile number.');
+  if (!isDate(due)) throw new Problem(400, hi ? 'तारीख़ चुनें।' : 'Choose a date.');
+  const now = stamp(), token = random();
+  // A returning customer keeps one record. The name already saved is kept, and never shown back, so typing someone's number reveals nothing.
+  const customer = await db.prepare('INSERT INTO customers (phone, name, created) VALUES (?, ?, ?) ON CONFLICT(phone) DO UPDATE SET phone = excluded.phone RETURNING id').bind(phone, name, now).first();
+  const price = extra.price ?? null;
+  const order = await db.prepare('INSERT INTO orders (token, customer, name, source, status, due, details, lang, price, advance, private_note, remind, created, updated) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id')
+    .bind(token, customer!.id, name, source, price ? 'quoted' : 'new', due, readDetails(body.details), hi ? 'hi' : 'en', price, extra.advance ?? 0, extra.note ?? '', flag(body.remind), now, now).first();
+  await log(db, order!.id, 'new').run();
+  return { id: order!.id as number, no: orderNo(order!.id), token };
+}
+async function placeOrder(db: Database, request: Request) {
+  const body = await readBody(request);
+  if (text(body.website, 50)) return reply({ no: 'DD-1000', token: random() }); // Only robots fill this hidden box.
+  const due = text(body.due, 10), hi = body.lang === 'hi', now = today();
+  if (isDate(due) && (due < now || due > `${Number(now.slice(0, 4)) + 1}${now.slice(4)}`)) throw new Problem(400, hi ? 'दूसरी तारीख़ चुनें।' : 'Choose another date.');
+  const full = (await settings(db)).fullDates;
+  if (Array.isArray(full) && full.includes(due)) throw new Problem(400, hi ? 'उस दिन की सारी बुकिंग हो चुकी है। दूसरी तारीख़ चुनें।' : 'We are fully booked that day. Choose another date.');
+  await limit(db, request, 'order', 6, 60);
+  const { no, token } = await addOrder(db, body, 'website');
+  return reply({ no, token }, 201);
+}
+async function findOrder(db: Database, request: Request): Promise<Row> {
+  const token = request.headers.get('X-Order') ?? '';
+  const order = /^[0-9a-f]{32}$/.test(token) ? await db.prepare('SELECT * FROM orders WHERE token = ?').bind(token).first() : null;
+  if (!order) throw new Problem(404, 'Order not found.');
+  return order;
+}
+async function showOrder(db: Database, request: Request) {
+  const o = await findOrder(db, request);
+  const [events, review, all] = await Promise.all([db.prepare('SELECT at, what FROM events WHERE order_id = ? ORDER BY id').bind(o.id).all(), db.prepare('SELECT stars FROM reviews WHERE order_id = ?').bind(o.id).first(), settings(db)]);
+  return reply({ no: orderNo(o.id), name: o.name, status: o.status, due: o.due, details: JSON.parse(o.details), price: o.price, advance: o.advance, paid: o.paid, claim: o.claim, note: o.note,
+    events: events.results.filter((e) => isStatus(e.what)), reviewed: Boolean(review), upi: all.upi ?? '', payee: all.payee || 'Dessert Delights' });
+}
+/** The customer agrees to the price, says they have paid, or leaves a review. */
+async function customerSays(db: Database, request: Request, what: string) {
+  const body = await readBody(request), o = await findOrder(db, request), now = stamp();
+  await limit(db, request, 'say', 20, 60);
+  if (what === 'accept') {
+    if (o.status !== 'quoted') throw new Problem(409, 'This order has moved on. Open the page again.');
+    if (o.advance > o.paid) throw new Problem(409, 'Please pay the advance to book this order.');
+    await db.batch([db.prepare("UPDATE orders SET status = 'confirmed', updated = ? WHERE id = ? AND status = 'quoted'").bind(now, o.id), log(db, o.id, 'confirmed')]);
+  } else if (what === 'paid') {
+    if (!o.price || ['new', 'cancelled'].includes(o.status)) throw new Problem(409, 'There is nothing to pay yet.');
+    const ref = text(body.ref, 40);
+    // Only a claim. The order counts as paid once the owner has seen the money.
+    await db.batch([db.prepare('UPDATE orders SET claim = ?, updated = ? WHERE id = ?').bind(ref || 'yes', now, o.id), log(db, o.id, `claim ${ref}`)]);
+  } else {
+    if (o.status !== 'done') throw new Problem(409, 'You can review after you receive the order.');
+    const stars = Number(body.stars), words = text(body.text, 600);
+    if (!(Number.isInteger(stars) && stars >= 1 && stars <= 5)) throw new Problem(400, 'Choose the stars.');
+    await db.prepare('INSERT INTO reviews (order_id, name, stars, text, created) VALUES (?, ?, ?, ?, ?) ON CONFLICT(order_id) DO UPDATE SET stars = excluded.stars, text = excluded.text, shown = 0').bind(o.id, text(body.name, 40) || o.name, stars, words, now).run();
+  }
+  return showOrder(db, request);
+}
+async function photo(db: Database, id: string) {
+  const row = /^[0-9a-f]{32}$/.test(id) ? await db.prepare('SELECT type, data FROM photos WHERE id = ?').bind(id).first() : null;
+  if (!row) return new Response('Not found', { status: 404 });
+  return new Response(new Uint8Array(row.data), { headers: { 'Content-Type': row.type, 'Cache-Control': 'public, max-age=31536000, immutable', 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "default-src 'none'" } });
+}
+
+/* ---------- The owner's page ---------- */
+
+const cookieName = '__Host-dd';
+const cookie = (value: string, seconds: number) => `${cookieName}=${value}; Path=/; Max-Age=${seconds}; HttpOnly; Secure; SameSite=Strict`;
+const sessionOf = (request: Request) => (request.headers.get('Cookie') ?? '').match(/(?:^|;\s*)__Host-dd=([0-9a-f]{64})(?:;|$)/)?.[1] ?? '';
+
+async function login(env: Env, request: Request) {
+  const body = await readBody(request);
+  if (!env.ADMIN_KEY || env.ADMIN_KEY.length < 12) throw new Problem(503, 'The owner password has not been set up yet.');
+  await limit(env.DB, request, 'login', 8, 30);
+  // Comparing scrambled values gives nothing away through timing.
+  if (await hash(text(body.key, 200)) !== await hash(env.ADMIN_KEY.trim())) throw new Problem(401, 'That password is not right.');
+  const token = random(32), days = 180, now = Date.now();
+  await env.DB.batch([env.DB.prepare('INSERT INTO sessions (hash, created, expires) VALUES (?, ?, ?)').bind(await hash(token + env.ADMIN_KEY), stamp(), new Date(now + days * 86_400_000).toISOString()), env.DB.prepare('DELETE FROM sessions WHERE expires < ?').bind(stamp())]);
+  return reply({ ok: true }, 200, { 'Set-Cookie': cookie(token, days * 86_400) });
+}
+/** Sessions are tied to the password, so changing the password signs every phone out. */
+async function mustBeOwner(env: Env, request: Request) {
+  const token = sessionOf(request);
+  const row = token && env.ADMIN_KEY && await env.DB.prepare('SELECT 1 AS ok FROM sessions WHERE hash = ? AND expires > ?').bind(await hash(token + env.ADMIN_KEY), stamp()).first();
+  if (!row) throw new Problem(401, 'Please sign in.');
+}
+async function everything(db: Database) {
+  const [orders, customers, items, reviews, all] = await Promise.all([
+    // Open orders always come; finished ones go back a little over a year, for reminders.
+    db.prepare("SELECT o.*, c.phone FROM orders o JOIN customers c ON c.id = o.customer WHERE o.status NOT IN ('done', 'cancelled') OR o.due > ? ORDER BY o.due, o.id LIMIT 2000").bind(today(Date.now() - 400 * 86_400_000)).all(),
+    db.prepare("SELECT c.*, COUNT(o.id) AS orders, SUM(o.paid) AS spent, MAX(o.due) AS last FROM customers c LEFT JOIN orders o ON o.customer = c.id AND o.status != 'cancelled' GROUP BY c.id ORDER BY c.id DESC LIMIT 2000").all(),
+    db.prepare('SELECT * FROM items ORDER BY created DESC').all(), db.prepare('SELECT * FROM reviews ORDER BY id DESC LIMIT 200').all(), settings(db)]);
+  return reply({ today: today(), orders: orders.results.map((o) => ({ ...o, details: JSON.parse(o.details) })), customers: customers.results, items: items.results, reviews: reviews.results, settings: all });
+}
+async function changeOrder(db: Database, body: Body) {
+  const o = await db.prepare('SELECT * FROM orders WHERE id = ?').bind(Number(body.id)).first();
+  if (!o) throw new Problem(404, 'Order not found.');
+  const next = { ...o } as Row, notes: string[] = [];
+  if ('price' in body) next.price = money(body.price);
+  if ('advance' in body) next.advance = money(body.advance) ?? 0;
+  if ('note' in body) next.note = text(body.note, 400);
+  if ('private_note' in body) next.private_note = text(body.private_note, 400);
+  if ('due' in body) { next.due = text(body.due, 10); if (!isDate(next.due)) throw new Problem(400, 'Choose a date.'); }
+  if ('received' in body) { const got = money(body.received) ?? 0; next.paid += got; next.claim = ''; notes.push(`paid ${rupees(got)}`); }
+  if ('paid' in body) { next.paid = money(body.paid) ?? 0; next.claim = ''; notes.push(`paid total ${rupees(next.paid)}`); }
+  if ('claim' in body) next.claim = '';
+  if (next.price !== null && next.advance > next.price) throw new Problem(400, 'The advance is more than the price.');
+  if ('status' in body) { if (!isStatus(body.status)) throw new Problem(400, 'Unknown step.'); next.status = body.status; }
+  if (next.status === 'quoted' && !next.price) throw new Problem(400, 'Write the price first.');
+  if (next.status !== o.status) notes.push(next.status);
+  await db.batch([db.prepare('UPDATE orders SET price = ?, advance = ?, note = ?, private_note = ?, due = ?, paid = ?, claim = ?, status = ?, updated = ? WHERE id = ?')
+    .bind(next.price, next.advance, next.note, next.private_note, next.due, next.paid, next.claim, next.status, stamp(), o.id), ...notes.map((n) => log(db, o.id, n))]);
+}
+async function saveItem(db: Database, body: Body) {
+  const id = text(body.id, 60) || random(8), kind = body.kind === 'menu' ? 'menu' : 'cake', name = text(body.name, 80);
+  if (!/^[a-z0-9-]+$/.test(id)) throw new Problem(400, 'Wrong name.');
+  if (!name) throw new Problem(400, 'Write a name.');
+  const values = [kind, text(body.category, 40), name, text(body.name_hi, 80), text(body.about, 400), text(body.about_hi, 400), money(body.price), text(body.unit, 40), text(body.photo, 32), flag(body.home), flag(body.hidden)];
+  await db.prepare(`INSERT INTO items (id, kind, category, name, name_hi, about, about_hi, price, unit, photo, home, hidden, created) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT(id) DO UPDATE SET kind = excluded.kind, category = excluded.category, name = excluded.name, name_hi = excluded.name_hi, about = excluded.about, about_hi = excluded.about_hi, price = excluded.price, unit = excluded.unit, photo = excluded.photo, home = excluded.home, hidden = excluded.hidden`).bind(id, ...values, stamp()).run();
+}
+async function savePhoto(db: Database, request: Request) {
+  const data = new Uint8Array(await request.arrayBuffer());
+  const type = data[0] === 0xff && data[1] === 0xd8 ? 'image/jpeg' : data[0] === 0x89 && data[1] === 0x50 ? 'image/png' : data[0] === 0x52 && data[8] === 0x57 ? 'image/webp' : '';
+  if (!type) throw new Problem(415, 'That file is not a photo.');
+  if (data.length > 1_500_000) throw new Problem(413, 'That photo is too large.');
+  const id = random();
+  await db.prepare('INSERT INTO photos (id, type, data, created) VALUES (?, ?, ?, ?)').bind(id, type, data.buffer, stamp()).run();
+  return reply({ id }, 201);
+}
+async function saveSettings(db: Database, body: Body) {
+  const changes = Object.entries(body);
+  for (const [key, value] of changes) {
+    if (!allSettings.includes(key)) throw new Problem(400, 'Unknown setting.');
+    if (key === 'upi' && value !== '' && !/^[\w.-]{2,}@[a-z][\w.-]+$/i.test(String(value))) throw new Problem(400, 'That UPI ID does not look right. It looks like name@bank.');
+    if (key === 'fullDates' && !(Array.isArray(value) && value.every((d) => typeof d === 'string' && isDate(d)))) throw new Problem(400, 'Choose dates from the calendar.');
+  }
+  if (changes.length) await db.batch(changes.map(([k, v]) => db.prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').bind(k, JSON.stringify(v))));
+}
+async function backup(db: Database) {
+  const out: Row = { saved: stamp() };
+  for (const table of ['settings', 'items', 'customers', 'orders', 'events', 'reviews']) out[table] = (await db.prepare(`SELECT * FROM ${table}`).all()).results;
+  return reply(out, 200, { 'Content-Disposition': `attachment; filename="dessert-delights-${today()}.json"` });
+}
+
+async function owner(env: Env, request: Request, what: string) {
+  const db = env.DB;
+  if (what === 'login') return login(env, request);
+  await mustBeOwner(env, request);
+  if (request.method === 'GET') {
+    if (what === 'all') return everything(db);
+    if (what === 'backup') return backup(db);
+    throw new Problem(404, 'Not found.');
+  }
+  if (what === 'photo') return savePhoto(db, request);
+  const body = await readBody(request);
+  if (what === 'logout') { await db.prepare('DELETE FROM sessions WHERE hash = ?').bind(await hash(sessionOf(request) + env.ADMIN_KEY)).run(); return reply({ ok: true }, 200, { 'Set-Cookie': cookie('', 0) }); }
+  if (what === 'order') await changeOrder(db, body);
+  else if (what === 'new-order') await addOrder(db, body, text(body.source, 20) || 'phone', { price: money(body.price), advance: money(body.advance) ?? 0, note: text(body.private_note, 400) });
+  else if (what === 'item') await saveItem(db, body);
+  else if (what === 'item-delete') await db.prepare('DELETE FROM items WHERE id = ?').bind(text(body.id, 60)).run();
+  else if (what === 'review') await db.prepare('UPDATE reviews SET shown = ? WHERE id = ?').bind(flag(body.shown), Number(body.id)).run();
+  else if (what === 'review-delete') await db.prepare('DELETE FROM reviews WHERE id = ?').bind(Number(body.id)).run();
+  else if (what === 'customer-delete') {
+    const mine = '(SELECT id FROM orders WHERE customer = ?)', id = Number(body.id);
+    await db.batch([`DELETE FROM reviews WHERE order_id IN ${mine}`, `DELETE FROM events WHERE order_id IN ${mine}`, 'DELETE FROM orders WHERE customer = ?', 'DELETE FROM customers WHERE id = ?'].map((sql) => db.prepare(sql).bind(id)));
+  } else if (what === 'settings') await saveSettings(db, body);
+  else throw new Problem(404, 'Not found.');
+  return everything(db);
+}
+
+export default {
+  async fetch(request: Request, env: Env): Promise<Response> {
+    const url = new URL(request.url), path = url.pathname, post = request.method === 'POST';
+    try {
+      if (!post && request.method !== 'GET') throw new Problem(405, 'Not allowed.');
+      // Other websites cannot send orders or changes on someone's behalf.
+      if (post && request.headers.get('Origin') !== url.origin) throw new Problem(403, 'Not allowed.');
+      if (!post && path.startsWith('/photo/')) return await photo(env.DB, path.slice(7));
+      if (path.startsWith('/api/owner/')) return await owner(env, request, path.slice(11));
+      if (!post && path === '/api/site') return await site(env.DB);
+      if (post && path === '/api/orders') return await placeOrder(env.DB, request);
+      if (!post && path === '/api/order') return await showOrder(env.DB, request);
+      const say = path.match(/^\/api\/order\/(accept|paid|review)$/)?.[1];
+      if (post && say) return await customerSays(env.DB, request, say);
+      throw new Problem(404, 'Not found.');
+    } catch (error) {
+      if (error instanceof Problem) return reply({ error: error.message }, error.status);
+      console.error(path, (error as Error).message);
+      return reply({ error: 'Something went wrong. Please try again.' }, 500);
+    }
+  },
+};

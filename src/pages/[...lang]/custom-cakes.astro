@@ -52,13 +52,21 @@ const cakeFlavours = flavours.cakes ?? [];
       <Chips legend={t('Do you have a photo to show us?', 'दिखाने के लिए कोई फ़ोटो है?')} labels={t(undefined, ['नहीं', 'हाँ, चैट में भेजूँगा/भेजूँगी'])} name="photo" options={['No', 'Yes, I will add it in the chat']} />
       <Chips legend={t('Pickup or delivery', 'पिकअप या डिलीवरी')} labels={t(undefined, ['पिकअप', 'डिलीवरी', 'अभी तय नहीं'])} name="handover" options={['Pickup', 'Delivery', 'Not sure yet']} selected={2} />
       <p class="small collect">{t(`Collect from ${b.street}, ${b.landmark}.`, 'गजाधर भगत रोड, वोडाफ़ोन टावर के पास से ले जाएँ।')} <a href={b.directions} target="_blank" rel="noopener">{t('Open location', 'लोकेशन खोलें')}</a></p>
+      <div class="you">
+        <label class="field"><b>{t('Your name', 'आपका नाम')}</b><input id="c-who" autocomplete="name" maxlength="60" /><span class="error" id="who-error" role="alert"></span></label>
+        <label class="field"><b>{t('Your WhatsApp number', 'आपका WhatsApp नंबर')}</b><input id="c-phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" aria-describedby="phone-why" /><span class="error" id="phone-error" role="alert"></span><span class="small" id="phone-why">{t('We use it only for your order.', 'सिर्फ़ आपके ऑर्डर के लिए।')} <a href={to('/privacy/')} target="_blank">{t('Privacy', 'गोपनीयता')}</a></span></label>
+        <label class="tick"><input type="checkbox" id="c-remind" /> <span>{t('Message me before this day next year', 'अगले साल इस दिन से पहले मुझे मैसेज करें')}</span></label>
+        <input id="c-website" class="trap" tabindex="-1" autocomplete="off" aria-hidden="true" />
+      </div>
       <button class="btn wide">{t('Check my order', 'मेरा ऑर्डर देखें')}</button>
       <div id="review" hidden>
         <h2 tabindex="-1" id="review-title">{t('Your message', 'आपका मैसेज')}</h2>
         <p class="message" id="message"></p>
         {b.whatsapp ? <a class="btn wide" id="send" href="#">{t('Send on WhatsApp', 'WhatsApp पर भेजें')}</a> : <a class="btn wide" href={`tel:${b.phone}`}>{t(`Call ${b.phoneDisplay} to order`, `ऑर्डर के लिए कॉल करें: ${b.phoneDisplay}`)}</a>}
+        <p class="error" id="send-error" role="alert"></p>
         <p class="small">{t('WhatsApp opens with this message ready. Press send there to reach us. Nothing is booked until we confirm the price and date.', 'WhatsApp में यह मैसेज तैयार मिलेगा। हम तक पहुँचाने के लिए वहाँ भेजें दबाएँ। क़ीमत और तारीख़ पक्की होने तक बुकिंग नहीं होती।')}</p>
         <p class="small">{t('Toppers, decorations and support sticks are not food.', 'टॉपर, सजावट और सहारे की स्टिक खाने की चीज़ें नहीं हैं।')} <a href={to('/before-you-cut/')} target="_blank">{t('Before you cut the cake', 'केक काटने से पहले')}</a></p>
+        <div class="saved" id="done" hidden><p><b>{t('Your order number is', 'आपका ऑर्डर नंबर:')} <span id="done-no"></span></b></p><a class="btn second wide" id="track" href="#">{t('See status and pay', 'स्थिति देखें और भुगतान करें')}</a></div>
         <button type="button" class="btn second wide" id="remind">{t('Remind me next year', 'अगले साल याद दिलाएँ')}</button>
         <p class="small">{t('Adds a yearly reminder to your own calendar, two weeks before. We never see it.', 'आपके अपने कैलेंडर में हर साल दो हफ़्ते पहले का रिमाइंडर। हम इसे नहीं देखते।')}</p>
       </div>
@@ -72,11 +80,13 @@ const cakeFlavours = flavours.cakes ?? [];
   @media (max-width: 899px) { form :is(input, textarea, button, a, h2, .steps) { scroll-margin-top: calc(max(170px, min(56vw, 31vh)) + 36px); } }
   .date-help { margin-top: -12px; } .date-help a { font-weight: 700; }
   .quick { display: flex; flex-wrap: wrap; gap: 8px; margin-top: -12px; } .quick :global(button) { min-height: 46px; padding: 0 16px; border: 2px solid var(--control); border-radius: 999px; background: var(--white); color: var(--maroon); font: 700 15px/1.2 var(--text); cursor: pointer; } .quick :global([aria-pressed='true']) { background: var(--btn) border-box; border-color: transparent; color: var(--cream); }
+  .you { display: grid; gap: 18px; padding: 18px 16px; border-radius: 18px; background: #ffeeea; } .tick { display: flex; gap: 12px; align-items: center; min-height: 44px; } .tick input { flex: none; width: 24px; height: 24px; accent-color: var(--maroon); } .trap { position: absolute; left: -9999px; width: 1px; height: 1px; }
   .step { display: grid; gap: 24px; }
   .steps { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 18px; background: #fbd9d8; scroll-margin-top: 110px; }
   .steps button { min-height: 50px; padding: 6px 8px; border: 0; border-radius: 14px; background: none; color: var(--maroon); font: 700 15px/1.25 var(--text); cursor: pointer; } .steps [aria-selected='true'] { background: var(--btn); color: var(--cream); }
   @media (max-height: 500px) and (max-width: 899px) { .preview { position: static; } }
   #share-note { margin-top: 6px; overflow-wrap: anywhere; }
+  .saved { display: grid; gap: 10px; padding: 16px; border-radius: 18px; background: #e4f3e4; } .saved[hidden] { display: none; }
   .gh { margin-bottom: 18px; } form { padding-bottom: 64px; }
   .preview { position: sticky; top: 0; z-index: 2; margin-inline: calc(var(--edge) * -1); padding: 10px; background: var(--hero); } .preview div { width: min(56vw, 31vh); min-width: 170px; margin: auto; }
   .label { background: #fffcf5; border-radius: var(--card-r); box-shadow: var(--shadow); padding: 4px; margin-top: 16px; } .inner { display: grid; gap: 24px; padding: 14px; }
@@ -93,6 +103,8 @@ const cakeFlavours = flavours.cakes ?? [];
 <script>
   import { paint } from '../../lib/stage.ts';
   import { defaultCake, designFromHash, designToHash } from '../../lib/cake.ts';
+  import { site } from '../../lib/live.ts';
+  import { cleanPhone } from '../../lib/shop.ts';
   import { toLang } from '../../lib/i18n.ts';
   import { addDays, cakeMessage, dateProblem, isoDate, saveReminder, whatsappLink } from '../../lib/order.ts';
 
@@ -155,12 +167,24 @@ const cakeFlavours = flavours.cakes ?? [];
   const days = [soonest];
   for (let i = 1; i < 8; i++) { const day = addDays(soonest, i); if ([0, 6].includes(new Date(`${day}T00:00`).getDay()) && free(day)) days.push(day); }
   const short = new Intl.DateTimeFormat(lang === 'hi' ? 'hi-IN' : 'en-IN', { weekday: 'short', day: 'numeric', month: lang === 'hi' ? 'long' : 'short' });
-  quick.append(...days.map((day, i) => {
+  const offerDays = () => quick.replaceChildren(...days.map((day, i) => {
     const button = Object.assign(document.createElement('button'), { type: 'button', textContent: `${i ? '' : `${quick.dataset.soonest}: `}${short.format(new Date(`${day}T00:00`))}` });
     button.dataset.day = day;
     button.addEventListener('click', () => { date.value = day; date.dispatchEvent(new Event('input', { bubbles: true })); date.dispatchEvent(new Event('change')); });
     return button;
   }));
+  offerDays();
+  // Days the owner has marked as full, and flavours she has added.
+  void site.then((s) => {
+    for (const day of s?.fullDates ?? []) { if (!full.includes(day)) full.push(day); const at = days.indexOf(day); if (at >= 0) days.splice(at, 1); }
+    offerDays(); markQuick();
+    const chips = form.querySelector('input[name="flavour"]')!.closest('.chips')!, last = chips.lastElementChild!;
+    if (!s?.flavours?.length) return;
+    const chosen = value('flavour');
+    for (const chip of [...chips.children].slice(1, -1)) chip.remove();
+    for (const f of s.flavours) { const chip = last.cloneNode(true) as HTMLElement; chip.querySelector('input')!.value = f.en; chip.querySelector('span')!.textContent = (lang === 'hi' && f.hi) || f.en; last.before(chip); }
+    check('flavour', chosen); check('flavour', start.get('flavour'));
+  });
   const markQuick = () => { for (const b of quick.children) b.setAttribute('aria-pressed', String((b as HTMLElement).dataset.day === date.value)); };
 
   const colour = () => {
@@ -189,16 +213,43 @@ const cakeFlavours = flavours.cakes ?? [];
     return problem;
   };
 
+  // The order is saved first, then WhatsApp opens. If saving fails for any reason, WhatsApp still opens, so no order is ever lost.
+  let message = '', details = {}, placed: { no: string; token: string } | null = null;
+  document.getElementById('send')?.addEventListener('click', async (event) => {
+    event.preventDefault();
+    const send = event.currentTarget as HTMLAnchorElement, words = send.textContent;
+    if (send.ariaBusy === 'true') return;
+    $('send-error').textContent = '';
+    if (!placed) {
+      send.ariaBusy = 'true'; send.textContent = lang === 'hi' ? 'सेव हो रहा है…' : 'Saving…';
+      try {
+        const r = await fetch('/api/orders', { method: 'POST', signal: AbortSignal.timeout(7000), headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ lang, due: date.value, details, customer: $<HTMLInputElement>('c-who').value, phone: $<HTMLInputElement>('c-phone').value, remind: $<HTMLInputElement>('c-remind').checked, website: $<HTMLInputElement>('c-website').value }) });
+        const got = await r.json();
+        if (r.status === 400) { $('send-error').textContent = got.error; return; }
+        if (r.ok) { placed = got; localStorage.setItem('dd-orders', JSON.stringify([got, ...JSON.parse(localStorage.getItem('dd-orders') ?? '[]')].slice(0, 10))); }
+      } catch { /* WhatsApp still carries the whole order. */ } finally { send.ariaBusy = null; send.textContent = words; }
+    }
+    const track = placed ? `${location.origin}${lang === 'hi' ? '/hi' : ''}/order/#${placed.token}` : '';
+    if (placed) { $('done').hidden = false; $('done-no').textContent = placed.no; $<HTMLAnchorElement>('track').href = track; }
+    location.href = whatsappLink(form.dataset.whatsapp!, message + (placed ? `\n\n${lang === 'hi' ? 'ऑर्डर नंबर' : 'Order number'}: ${placed.no}\n${track}` : ''));
+  });
+  for (const [box, note] of [['c-who', 'who-error'], ['c-phone', 'phone-error']] as const) $(box).addEventListener('input', () => { $(note).textContent = ''; $(box).setAttribute('aria-invalid', 'false'); });
   form.addEventListener('input', () => { review.hidden = true; draw(); });
   date.addEventListener('change', () => date.value && showProblem());
   form.addEventListener('submit', (event) => {
     event.preventDefault();
     if ($('step-2').hidden) return openDetails(); // Enter pressed in step 1
     if (showProblem()) return date.focus();
-    const message = cakeMessage({ occasion: label('occasion'), date: date.value, shape: label('shape'), tiers: label('tiers').toLowerCase(), colour: colour().label, flavour: value('flavour') && label('flavour'), name: value('name'), size: value('size'), idea: value('idea'), photo: value('photo') === 'No' ? '' : label('photo'), handover: label('handover'), sketch: designLink() }, lang);
+    const who = $<HTMLInputElement>('c-who'), phone = $<HTMLInputElement>('c-phone');
+    const wrong = [[who, 'who-error', !who.value.trim() && (lang === 'hi' ? 'अपना नाम लिखें।' : 'Write your name.')], [phone, 'phone-error', !cleanPhone(phone.value) && (lang === 'hi' ? '10 अंकों का मोबाइल नंबर लिखें।' : 'Write a 10-digit mobile number.')]] as const;
+    for (const [box, note, problem] of wrong) { $(note).textContent = problem || ''; box.setAttribute('aria-invalid', String(Boolean(problem))); }
+    const bad = wrong.find(([, , problem]) => problem);
+    if (bad) return bad[0].focus();
+    placed = null;
+    details = { occasion: value('occasion'), shape: value('shape'), tiers: value('shape') === 'Heart' ? '' : value('tiers'), colour: colour().label, flavour: value('flavour'), name: value('name'), size: value('size'), idea: value('idea'), photo: value('photo') === 'No' ? '' : value('photo'), handover: value('handover'), sketch: designLink() };
+    message = cakeMessage({ occasion: label('occasion'), date: date.value, shape: label('shape'), tiers: label('tiers').toLowerCase(), colour: colour().label, flavour: value('flavour') && label('flavour'), name: value('name'), size: value('size'), idea: value('idea'), photo: value('photo') === 'No' ? '' : label('photo'), handover: label('handover'), sketch: designLink() }, lang);
     $('message').textContent = message;
-    const send = document.getElementById('send') as HTMLAnchorElement | null;
-    if (send) send.href = whatsappLink(form.dataset.whatsapp!, message);
+    $('done').hidden = true;
     review.hidden = false;
     $('review-title').focus();
   });

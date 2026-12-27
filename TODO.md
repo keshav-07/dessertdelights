@@ -10,6 +10,12 @@
 - [ ] FSSAI number, if registered
 - [ ] Submit the sitemap in Google Search Console
 
+## Order system: before switching it on
+- [ ] Cloudflare token: add Account, D1, Edit
+- [ ] GitHub secret `ADMIN_KEY`: the owner's password, 12 letters or more
+- [ ] Merge `orders-system` into `main`
+- [ ] Owner adds her UPI ID on her page, then one real ₹1 test payment
+
 ## Next
 - [ ] Photos of muffins, cake pops, cakesicles, glass cakes, dora cakes, cookies, cheesecakes, pastries, jars, hampers and macarons (drawings for now)
 - [ ] Product pages, if the price list is long enough to need them

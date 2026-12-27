@@ -13,13 +13,13 @@
   },
   "dependencies": {
     "@astrojs/sitemap": "^3.7.8",
-    "astro": "^7.5.3"
+    "astro": "^7.5.3",
+    "qrcode": "1.5.4"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
     "@types/node": "^22.20.8",
     "@types/qrcode": "^1.5.6",
-    "qrcode": "^1.5.4",
     "typescript": "^5.9.3",
     "wrangler": "^4.177.0"
   }

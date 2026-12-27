@@ -41,3 +41,6 @@ picture{display:contents}
 /* Phones: stacked buttons share one width, and sections sit a little closer. */
 @media(max-width:699px){.btns>*{flex:1 1 auto}.band{padding-block:42px}}
 .pad-bar{background:#2f070d}
+
+/* The owner's announcement, across the top of every page. */
+.news{margin:0;padding:10px var(--edge);background:var(--insta);color:var(--maroon);font-weight:700;text-align:center}
