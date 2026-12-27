@@ -94,7 +94,7 @@ const lang = toLang(Astro.params.lang), t = translator(lang), to = linker(lang);
     :global([data-look='cream']) .flank { display: block; position: absolute; z-index: 1; width: min(27vw, 135px); height: auto; top: calc(22px + min(37vw, 185px)); filter: drop-shadow(0 10px 9px #a5304a4d); }
     .rainbow { right: calc(50% + min(22vw, 110px)); } .heartrose { left: calc(50% + min(22vw, 110px)); }
   }
-  @media (min-width: 1040px) { :global([data-look='cream']) .flank { display: block; position: absolute; width: 25%; height: auto; bottom: 90px; filter: drop-shadow(0 20px 18px #a5304a40); } .rainbow { left: 24px; } .heartrose { right: 24px; } :global([data-look='cream']) .hero form { grid-template-columns: 1fr auto; align-items: end; max-width: 560px; } :global([data-look='cream']) .hero form .wide { width: auto; } }
+  @media (min-width: 1040px) { :global([data-look='cream']) .flank { display: block; position: absolute; width: 27%; height: auto; top: 110px; filter: drop-shadow(0 20px 18px #a5304a40); } .rainbow { left: 32px; } .heartrose { right: 32px; } :global([data-look='cream']) .hero .wrap { gap: 20px; padding-top: 32px; } :global([data-look='cream']) .hero form { grid-template-columns: 1fr auto; align-items: end; max-width: 560px; } :global([data-look='cream']) .hero form .wide { width: auto; } }
   /* Evening gold: cake on the left. */
   @media (min-width: 700px) { :global([data-look='gold']) .hero .wrap { grid-template-columns: minmax(0, 44%) 1fr; } :global([data-look='gold']) .stage-box { order: 0; } }
 </style>
