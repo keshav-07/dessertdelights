@@ -1,0 +1,23 @@
+{
+  "name": "dessertdelights",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro check && astro build",
+    "preview": "astro preview",
+    "test": "node --test tests/*.test.ts"
+  },
+  "dependencies": {
+    "@astrojs/sitemap": "^3.7.8",
+    "astro": "^7.5.3"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@types/node": "^22.20.8",
+    "typescript": "^5.9.3"
+  }
+}

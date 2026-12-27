@@ -1,0 +1,33 @@
+@font-face{font-family:'Yeseva One';src:url(/fonts/YesevaOne-latin.woff2) format('woff2');font-display:swap}
+@font-face{font-family:Figtree;src:url(/fonts/Figtree-latin.woff2) format('woff2');font-weight:300 900;font-display:swap}
+/* Figtree has no rupee sign, so these one-character files supply it. */
+@font-face{font-family:Figtree;src:url(/fonts/Rupee-400.woff2) format('woff2');font-weight:300 599;unicode-range:U+20B9}
+@font-face{font-family:Figtree;src:url(/fonts/Rupee-700.woff2) format('woff2');font-weight:600 900;unicode-range:U+20B9}
+:root{
+  --maroon:#600919;--maroon-deep:#450e14;--cherry:#8a1230;--rose:#e2637c;--ring:#fda7a8;--blush:#fddfdd;--cream:#fff9e9;--white:#fff;
+  --ink:#3d0710;--ink-muted:#774149;--control:#a9596a;--leaf:#1f6b3a;--error:#b3201a;--focus:#1557c0;
+  --display:'Yeseva One',Georgia,serif;--text:Figtree,system-ui,sans-serif;--r:6px;--edge:16px;color-scheme:light
+}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html{scroll-padding-top:20px;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--blush);color:var(--ink);font:400 16px/1.56 var(--text);overflow-x:clip}
+h1,h2,h3,p,ul,ol,dl,dd,fieldset{margin:0;padding:0}ul,ol{list-style:none}img,svg{display:block;max-width:100%}
+h1,h2,h3{font-family:var(--display);font-weight:400;color:var(--maroon);text-wrap:balance}
+h1{font-size:clamp(35px,9.6vw,60px);line-height:1.07}h2{font-size:clamp(27px,6.4vw,42px);line-height:1.14}h3{font-size:21px;line-height:1.25}
+a{color:var(--cherry);text-underline-offset:3px}:focus-visible{outline:3px solid var(--focus);outline-offset:3px}.dark :focus-visible{outline-color:var(--cream)}
+.wrap{max-width:1200px;margin:auto;padding-inline:var(--edge)}.band{padding-block:clamp(48px,8vw,96px)}.white{background:var(--white)}.cream{background:var(--cream)}
+.lead{font-size:18px;line-height:1.5;max-width:56ch}.small{font-size:14px;line-height:1.45;color:var(--ink-muted)}
+.dark{background:var(--maroon);color:var(--cream)}.dark h1,.dark h2,.dark h3,.dark a:not(.btn){color:var(--cream)}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:50px;padding:10px 22px;border:2px solid var(--maroon);border-radius:var(--r);background:var(--maroon);color:var(--cream);font:700 16px/1.2 var(--text);text-align:center;text-decoration:none;cursor:pointer}
+.btn:hover{background:var(--maroon-deep)}.btn.second{background:var(--white);color:var(--maroon)}.btn.second:hover{background:var(--cream)}.btn.light{background:var(--cream);color:var(--maroon);border-color:var(--cream)}.btn.light:hover{background:var(--white)}.wide{width:100%}
+.btns{display:flex;flex-wrap:wrap;gap:12px}
+.field{display:block}.field>b,legend{display:block;font:700 15px/1.35 var(--text);margin-bottom:7px;padding:0}
+.field input:not([type=radio]),.field textarea{display:block;width:100%;min-width:0;min-height:50px;padding:11px 13px;border:2px solid var(--control);border-radius:var(--r);background:var(--white);color:var(--ink);font:400 16px/1.5 var(--text)}
+.field input[type=date]{appearance:none;-webkit-appearance:none}.error{display:block;margin-top:5px;color:var(--error);font-weight:700;font-size:14px}[aria-invalid=true]{border-color:var(--error)!important}
+fieldset{border:0;min-width:0}.chips{display:flex;flex-wrap:wrap;gap:8px}.chip{position:relative}.chip input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.chip span{display:flex;align-items:center;min-height:48px;padding:0 15px;border:2px solid var(--control);border-radius:var(--r);background:var(--white);color:var(--maroon);font-weight:700;font-size:15px}
+.chip input:checked+span{background:var(--maroon);border-color:var(--maroon);color:var(--cream)}.chip input:focus-visible+span{outline:3px solid var(--focus);outline-offset:3px}.chip input:disabled{cursor:not-allowed}.chip input:disabled+span{border-style:dashed;color:var(--ink-muted)}
+.skip{position:absolute;left:-999px;top:8px;z-index:9;background:var(--white);padding:12px}.skip:focus{left:8px}
+.pad-bar{height:76px;background:var(--maroon-deep)}
+@media(min-width:700px){:root{--edge:32px}}@media(min-width:1040px){.pad-bar{display:none}}
+@media(prefers-reduced-motion:no-preference){.btn,.chip span{transition:background-color .15s,color .15s}}
