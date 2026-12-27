@@ -6,13 +6,14 @@ import { business as b } from '../config/business.ts';
 import { whatsappLink } from '../lib/order.ts';
 import { linker, translator, type Lang } from '../lib/i18n.ts';
 import Filters from './Filters.astro';
-/** `top` picks what shows first; the tabs reveal the rest. */
-interface Props { top?: string[]; skip?: string[]; lang: Lang; id: string }
-const { top, skip = [], lang, id } = Astro.props;
+import Shortlist from './Shortlist.astro';
+/** `top` picks what shows first; the tabs reveal the rest. `only` keeps one kind of celebration and needs no tabs. */
+interface Props { only?: string; top?: string[]; skip?: string[]; lang: Lang; id: string }
+const { only, top, skip = [], lang, id } = Astro.props;
 const t = translator(lang), to = linker(lang);
 const rank = (p: { id: string }) => (top?.includes(p.id) ? top.indexOf(p.id) : 99);
-const items = portfolio.filter((p) => !skip.includes(p.id)).sort((a, b) => rank(a) - rank(b));
 const group = (p: (typeof portfolio)[number]) => (p.occasion === 'Birthday' ? 'birthday' : p.occasion === 'Anniversary' ? 'anniversary' : p.occasion ? 'baby' : 'treats');
+const items = portfolio.filter((p) => !skip.includes(p.id) && (!only || group(p) === only)).sort((a, b) => rank(a) - rank(b));
 const first = (p: (typeof portfolio)[number]) => !top || top.includes(p.id);
 const count = items.filter(first).length;
 const tabs = [['all', top ? t('Our picks', 'हमारी पसंद') : t('All', 'सभी')], ['birthday', t('Birthday', 'जन्मदिन')], ['anniversary', t('Anniversary', 'सालगिरह')], ['baby', t('Baby', 'शिशु')], ['treats', t('Everyday treats', 'रोज़ की मिठास')]] as const;
@@ -22,14 +23,15 @@ const href = (p: (typeof portfolio)[number]) => isCake(p.name) || !b.whatsapp
   : whatsappLink(b.whatsapp, t(`Hello Dessert Delights, I would like something like your ${p.name}. What are the price and options?`, `नमस्ते Dessert Delights, मुझे आपके ${p.nameHi} जैसा कुछ चाहिए। क़ीमत और विकल्प बताइए।`));
 const full = Object.fromEntries(await Promise.all(items.map(async (p) => [p.id, (await getImage({ src: p.photo, width: Math.min(720, p.photo.width), format: 'avif', quality: 55 })).src])));
 ---
-<Filters label={t('Choose an occasion', 'मौक़ा चुनें')} target={id} options={tabs} />
-<ul class="gallery" id={id} data-later data-gallery={top ? 'home' : 'all'}>
+{!only && <Filters label={t('Choose an occasion', 'मौक़ा चुनें')} target={id} options={tabs} />}
+<ul class="gallery" id={id} data-later data-gallery={top ? 'home' : 'all'} data-only={only}>
   {items.map((p) => (
-    <li data-id={p.id} data-groups={`${first(p) ? 'all ' : ''}${group(p)}`} hidden={!first(p)}><button type="button" class="view" data-full={full[p.id]} aria-label={t(`See larger: ${p.name}`, `बड़ा देखें: ${p.nameHi}`)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7" /></svg></button><a href={href(p)}><Photo item={p} lang={lang} sizes="(min-width: 1200px) 370px, (min-width: 700px) 31vw, 31vw" /><b>{t(p.name, p.nameHi)}</b><span>{isCake(p.name) ? t('Make one like this', 'ऐसा केक बनवाएँ') : p.name.endsWith('s') ? t('Ask about these', 'इनके बारे में पूछें') : t('Ask about this', 'इसके बारे में पूछें')}</span></a></li>
+    <li data-id={p.id} data-groups={`${first(p) ? 'all ' : ''}${group(p)}`} hidden={!first(p)}><button type="button" class="view" data-full={full[p.id]} aria-label={t(`See larger: ${p.name}`, `बड़ा देखें: ${p.nameHi}`)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7" /></svg></button><button type="button" class="heart" aria-pressed="false" aria-label={t(`Keep in my list: ${p.name}`, `पसंद में रखें: ${p.nameHi}`)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20C2 13 3 5 8 5q3 0 4 3 1-3 4-3c5 0 6 8-4 15z" /></svg></button><a href={href(p)}><Photo item={p} lang={lang} sizes="(min-width: 1200px) 370px, (min-width: 700px) 31vw, 31vw" /><b>{t(p.name, p.nameHi)}</b><span>{isCake(p.name) ? t('Make one like this', 'ऐसा केक बनवाएँ') : p.name.endsWith('s') ? t('Ask about these', 'इनके बारे में पूछें') : t('Ask about this', 'इसके बारे में पूछें')}</span></a></li>
   ))}
     <li class="yours" data-fill={`${count % 2 ? 'two' : ''} ${count % 3 === 2 ? 'three' : ''}`}><a href={to('/custom-cakes/')}><span class="blank"><b>{t('Your idea goes here', 'यहाँ आपका आइडिया')}</b><span class="btn light">{t('Design a cake', 'केक डिज़ाइन करें')}</span></span></a></li>
 </ul>
-<noscript><style>.view{display:none!important}</style></noscript>
+<noscript><style>.view,.heart{display:none!important}</style></noscript>
+<Shortlist lang={lang} list={id} />
 <dialog aria-label={t('Cake photo', 'केक की फ़ोटो')} data-viewer={id}>
   <img alt="" width="720" height="720" />
   <div class="info"><p data-name aria-live="polite"></p><a class="btn wide" data-order href="#"></a></div>
@@ -39,6 +41,7 @@ const full = Object.fromEntries(await Promise.all(items.map(async (p) => [p.id, 
   li { position: relative; }
   .view { position: absolute; z-index: 1; inset: 0 0 auto; width: 100%; aspect-ratio: 1; display: grid; place-items: end; padding: 10px; border: 0; border-radius: var(--photo-r); background: none; cursor: zoom-in; }
   .view svg { width: 30px; height: 30px; padding: 7px; border-radius: 50%; background: #fffc; } svg { fill: none; stroke: var(--maroon); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .heart { position: absolute; z-index: 2; top: 0; right: 0; display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 0; background: none; cursor: pointer; } .heart svg { width: 34px; height: 34px; padding: 7px; box-sizing: border-box; border-radius: 50%; background: #fffc; } .heart[aria-pressed='true'] svg { background: var(--maroon); stroke: #fda7a8; fill: #fda7a8; }
   dialog { width: min(94vw, 520px); max-height: 96dvh; margin: auto; padding: 14px; border: 0; border-radius: 26px; background: linear-gradient(#fffaf0, #fddfdd); color: var(--ink); box-shadow: 0 30px 80px #2a060c99; } dialog::backdrop { background: #2a060ccc; }
   dialog img { width: 100%; height: auto; max-height: 58dvh; aspect-ratio: 1; object-fit: contain; border-radius: 18px; }
   .info { display: grid; gap: 12px; padding: 12px 6px; text-align: center; } [data-name] { font: 400 25px/1.2 var(--display); color: var(--maroon); } :global([lang='hi']) [data-name] { font: 700 22px/1.3 var(--text); }

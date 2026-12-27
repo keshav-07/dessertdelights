@@ -1,0 +1,25 @@
+---
+import Base from '../../layouts/Base.astro';
+import Gallery from '../../components/Gallery.astro';
+import Reviews from '../../components/Reviews.astro';
+import Steps from '../../components/Steps.astro';
+import Visit from '../../components/Visit.astro';
+import { moments } from '../../data/moments.ts';
+import { reviews } from '../../data/reviews.ts';
+import { langPaths, linker, toLang, translator } from '../../lib/i18n.ts';
+export const getStaticPaths = () => langPaths.flatMap(({ params }) => moments.map((m) => ({ params: { ...params, moment: m.path } })));
+const lang = toLang(Astro.params.lang), t = translator(lang), to = linker(lang), m = moments.find((x) => x.path === Astro.params.moment)!;
+const say = (pair: readonly [string, string]) => t<string>(pair[0], pair[1]);
+---
+<Base lang={lang} title={say(m.title)} description={say(m.about)}>
+  <section class="band"><div class="wrap">
+    <h1>{say(m.h1)}</h1><p class="lead">{say(m.lead)}</p>
+    <p class="btns"><a class="btn" href={`${to('/custom-cakes/')}?occasion=${encodeURIComponent(m.occasion)}`}>{say(m.button)}</a></p>
+    <Gallery lang={lang} id="moment-cakes" only={m.group} />
+    <p class="btns more"><a class="btn second" href={to('/cakes/')}>{t('See all our cakes', 'सारे केक देखें')}</a></p>
+  </div></section>
+  <section class="band cream"><div class="wrap"><h2>{t('What customers say', 'ग्राहक क्या कहते हैं')}</h2><Reviews lang={lang} items={reviews.slice(0, 3)} /></div></section>
+  <section class="band"><div class="wrap"><h2>{t('How ordering works', 'ऑर्डर कैसे करें')}</h2><Steps lang={lang} /></div></section>
+  <section class="band white"><div class="wrap"><Visit lang={lang} /></div></section>
+</Base>
+<style>h1 { margin-bottom: 10px; } .lead { max-width: 52ch; } .btns { margin: 20px 0 30px; } .more { margin: 36px 0 0; } h2 { margin-bottom: 20px; }</style>

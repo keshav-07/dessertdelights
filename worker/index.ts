@@ -28,7 +28,7 @@ const random = (bytes = 16) => [...crypto.getRandomValues(new Uint8Array(bytes))
 const hash = async (s: string) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map((b) => b.toString(16).padStart(2, '0')).join('');
 
 /** Settings visitors may see. Everything else in the table stays on the owner's page. */
-const openSettings = ['texts', 'fullDates', 'flavours', 'news', 'newsHi', 'pictures', 'sections', 'questions'];
+const openSettings = ['texts', 'fullDates', 'flavours', 'news', 'newsHi', 'pictures', 'sections', 'questions', 'perKg'];
 const allSettings = [...openSettings, 'upi', 'payee', 'advance'];
 
 async function settings(db: Database): Promise<Row> {
@@ -209,6 +209,7 @@ async function saveSettings(db: Database, body: Body) {
   for (const [key, value] of changes) {
     if (!allSettings.includes(key)) throw new Problem(400, 'Unknown setting.');
     if (key === 'upi' && value !== '' && !/^[\w.-]{2,}@[a-z][\w.-]+$/i.test(String(value))) throw new Problem(400, 'That UPI ID does not look right. It looks like name@bank.');
+    if (key === 'perKg' && !(Number.isInteger(value) && (value as number) >= 4 && (value as number) <= 20)) throw new Problem(400, 'Write a number from 4 to 20.');
     if (key === 'fullDates' && !(Array.isArray(value) && value.every((d) => typeof d === 'string' && isDate(d)))) throw new Problem(400, 'Choose dates from the calendar.');
   }
   if (changes.length) await db.batch(changes.map(([k, v]) => db.prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').bind(k, JSON.stringify(v))));

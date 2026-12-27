@@ -23,6 +23,7 @@ const cakeFlavours = flavours.cakes ?? [];
         <button type="button" role="tab" id="tab-2" aria-controls="step-2" aria-selected="false" tabindex="-1">{t('2. Details', '2. जानकारी')}</button>
       </div>
       <div class="step" id="step-1" role="tabpanel" aria-labelledby="tab-1">
+      <div class="last" id="last" hidden><p><b>{t('Same cake as last time?', 'पिछली बार वाला केक?')}</b> <span id="last-what"></span></p><div class="btns"><button type="button" class="btn" id="last-use">{t('Yes, same again', 'हाँ, वही चाहिए')}</button><button type="button" class="btn second" id="last-forget">{t('No, forget it', 'नहीं, हटा दें')}</button></div></div>
       <label class="field"><b>{t('Name or message on the cake', 'केक पर नाम या संदेश')}</b><input id="c-name" name="name" maxlength="18" autocomplete="off" /></label>
       <Chips lang={lang} legend={t('What is it for?', 'किस मौक़े के लिए?')} name="occasion" options={[...occasions]} />
       <Chips lang={lang} legend={t('Shape', 'आकार')} name="shape" options={[...shapes, 'Another shape']} />
@@ -46,7 +47,12 @@ const cakeFlavours = flavours.cakes ?? [];
       <div class="quick" id="quick" role="group" aria-label={t('Quick dates', 'झटपट तारीख़ें')} data-soonest={t('Soonest', 'सबसे जल्दी')}></div>
       <p class="small date-help" id="date-help">{t(`Custom cakes need at least ${dayCount(b.noticeDays.custom)}. In a hurry? Regular cakes need ${dayCount(b.noticeDays.cake)}.`, `कस्टम केक के लिए कम से कम ${dayCount(b.noticeDays.custom, 'hi')} चाहिए। जल्दी है? सामान्य केक के लिए ${dayCount(b.noticeDays.cake, 'hi')} चाहिए।`)} {b.whatsapp && <a href={whatsappLink(b.whatsapp, t('Hello Dessert Delights, I need a regular cake soon. What can you make?', 'नमस्ते Dessert Delights, मुझे जल्दी एक सामान्य केक चाहिए। क्या मिल सकता है?'))}>{t('Ask for a regular cake', 'सामान्य केक के बारे में पूछें')}</a>}</p>
       <Chips legend={t('Flavour', 'फ़्लेवर')} name="flavour" options={['', ...cakeFlavours.map((f) => f.id), 'Another flavour']} labels={[t('Help me choose', 'चुनने में मदद करें'), ...cakeFlavours.map((f) => t(f.id, f.hi)), t('Another flavour', 'कोई और फ़्लेवर')]} />
-      <label class="field"><b>{t('How many people, or what weight?', 'कितने लोग, या कितना वज़न?')}</b><input id="c-size" name="size" maxlength="60" /><span class="small">{t('Leave empty and we will help you choose.', 'ख़ाली छोड़ दें, हम चुनने में मदद करेंगे।')}</span></label>
+      <div class="sizes"><label class="field"><b>{t('How many people, or what weight?', 'कितने लोग, या कितना वज़न?')}</b><input id="c-size" name="size" maxlength="60" /><span class="small">{t('Leave empty and we will help you choose.', 'ख़ाली छोड़ दें, हम चुनने में मदद करेंगे।')}</span></label>
+        <details id="guide"><summary>{t('Not sure? See what size you need', 'पक्का नहीं? देखें कितना बड़ा चाहिए')}</summary><div class="guide">
+          <svg viewBox="0 0 160 110" aria-hidden="true"><ellipse cx="80" cy="98" rx="62" ry="7" fill="#600919" /><g id="guide-cake"><path d="M44 58v32q36 14 72 0V58z" fill="#f9a9ba" /><ellipse cx="80" cy="58" rx="36" ry="10" fill="#fffaf4" /><path d="M44 58q2 14 8 11t7-3q5 14 11 8t9-2q6 8 11 2t8-1q7 5 9-3t9-12q-36 14-72 0z" fill="#fffaf4" /><path d="M80 52c-12-8-9-18-3-17q2 0 3 3 1-3 3-3c6-1 9 9-3 17z" fill="#a3122f" /></g></svg>
+          <label><span id="guide-people"></span><input type="range" id="guide-range" min="5" max="60" step="5" value="10" /></label>
+          <p aria-live="polite"><b id="guide-weight"></b></p><button type="button" class="btn second wide" id="guide-use">{t('Use this size', 'यही साइज़ चुनें')}</button>
+          <p class="small">{t('A rough guide. We confirm the right size with you.', 'यह मोटा अंदाज़ा है। सही साइज़ हम आपसे बात करके पक्का करेंगे।')}</p></div></details></div>
       <label class="field"><b>{t('Your idea', 'आपका आइडिया')}</b><textarea id="c-idea" name="idea" rows="3" maxlength="300"></textarea><span class="small">{t('Theme, decorations, or another flavour or shape.', 'थीम, सजावट, या कोई और फ़्लेवर या आकार।')}</span></label>
       <InstagramLink lang={lang} class="wide" label={t('Ideas on Instagram', 'इंस्टाग्राम पर आइडिया')} />
       <Chips legend={t('Do you have a photo to show us?', 'दिखाने के लिए कोई फ़ोटो है?')} labels={t(undefined, ['नहीं', 'हाँ, चैट में भेजूँगा/भेजूँगी'])} name="photo" options={['No', 'Yes, I will add it in the chat']} />
@@ -81,6 +87,8 @@ const cakeFlavours = flavours.cakes ?? [];
   .date-help { margin-top: -12px; } .date-help a { font-weight: 700; }
   .quick { display: flex; flex-wrap: wrap; gap: 8px; margin-top: -12px; } .quick :global(button) { min-height: 46px; padding: 0 16px; border: 2px solid var(--control); border-radius: 999px; background: var(--white); color: var(--maroon); font: 700 15px/1.2 var(--text); cursor: pointer; } .quick :global([aria-pressed='true']) { background: var(--btn) border-box; border-color: transparent; color: var(--cream); }
   .you { display: grid; gap: 18px; padding: 18px 16px; border-radius: 18px; background: #ffeeea; } .tick { display: flex; gap: 12px; align-items: center; min-height: 44px; } .tick input { flex: none; width: 24px; height: 24px; accent-color: var(--maroon); } .trap { position: absolute; left: -9999px; width: 1px; height: 1px; }
+  .sizes { display: grid; gap: 6px; } summary { min-height: 46px; line-height: 46px; font-weight: 700; color: var(--cherry); cursor: pointer; } .guide { display: grid; gap: 12px; padding: 16px; border-radius: 18px; background: #ffeeea; text-align: center; } .guide svg { width: min(100%, 220px); margin: auto; } #guide-cake { transform-origin: 80px 94px; transition: transform .25s; } .guide label { display: grid; gap: 4px; font-weight: 700; } .guide input { width: 100%; height: 44px; margin: 0; accent-color: var(--maroon); } #guide-weight { font: 400 24px/1.2 var(--display); color: var(--maroon); }
+  .last { display: grid; gap: 12px; padding: 16px; border-radius: 18px; background: #ffeeea; } .last[hidden] { display: none; }
   .step { display: grid; gap: 24px; }
   .steps { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 18px; background: #fbd9d8; scroll-margin-top: 110px; }
   .steps button { min-height: 50px; padding: 6px 8px; border: 0; border-radius: 14px; background: none; color: var(--maroon); font: 700 15px/1.25 var(--text); cursor: pointer; } .steps [aria-selected='true'] { background: var(--btn); color: var(--cream); }
@@ -104,7 +112,7 @@ const cakeFlavours = flavours.cakes ?? [];
 </style>
 <script>
   import { paint } from '../../lib/stage.ts';
-  import { defaultCake, designFromHash, designToHash } from '../../lib/cake.ts';
+  import { defaultCake, designFromHash, designToHash, hindi } from '../../lib/cake.ts';
   import { site } from '../../lib/live.ts';
   import { cleanPhone } from '../../lib/shop.ts';
   import { toLang } from '../../lib/i18n.ts';
@@ -176,6 +184,18 @@ const cakeFlavours = flavours.cakes ?? [];
     return button;
   }));
   offerDays();
+  // Size guide: a starting point, in half kilos. The owner sets how many people one kilo serves.
+  let perKg = 10;
+  const range = $<HTMLInputElement>('guide-range'), kilos = () => Math.max(0.5, Math.ceil(Number(range.value) / perKg * 2) / 2);
+  const guide = () => {
+    const n = range.value, kg = kilos();
+    $('guide-people').textContent = lang === 'hi' ? `${n} लोग` : `${n} people`; $('guide-weight').textContent = lang === 'hi' ? `लगभग ${kg} किलो` : `About ${kg} kg`;
+    range.setAttribute('aria-valuetext', $('guide-people').textContent!); $('guide-cake').style.transform = `scale(${(0.55 + 0.75 * Math.min(1, Math.cbrt(kg / 7))).toFixed(2)})`;
+  };
+  guide();
+  range.addEventListener('input', (e) => { e.stopPropagation(); guide(); });
+  $('guide-use').addEventListener('click', () => { const box = $<HTMLInputElement>('c-size'); box.value = `${$('guide-people').textContent}, ${lang === 'hi' ? '' : 'about '}${kilos()} ${lang === 'hi' ? 'किलो के आसपास' : 'kg'}`; box.dispatchEvent(new Event('input', { bubbles: true })); $<HTMLDetailsElement>('guide').open = false; box.focus(); });
+  void site.then((s) => { if (s?.perKg && s.perKg >= 4 && s.perKg <= 20) { perKg = s.perKg; guide(); } });
   // Days the owner has marked as full, and flavours she has added.
   void site.then((s) => {
     for (const day of s?.fullDates ?? []) { if (!full.includes(day)) full.push(day); const at = days.indexOf(day); if (at >= 0) days.splice(at, 1); }
@@ -206,6 +226,22 @@ const cakeFlavours = flavours.cakes ?? [];
     paint(stage, design());
     markQuick();
   };
+  // The last cake ordered on this phone, so a repeat order needs only a new date and name.
+  const remembered = (): Record<string, string> | null => { try { const v = JSON.parse(localStorage.getItem('dd-last') ?? 'null'); return v && typeof v === 'object' ? v : null; } catch { return null; } };
+  const before = remembered(), lastBox = $('last');
+  if (before && !start.has('idea') && !start.has('flavour') && !location.hash.includes('=')) {
+    lastBox.hidden = false; const names = [before.occasion, before.shape, before.flavour].filter((x): x is string => Boolean(x)).map((x) => (lang === 'hi' ? hindi[x] ?? x : x));
+    $('last-what').textContent = [...names, before.size].filter(Boolean).join(', ');
+  }
+  const sameAgain = () => {
+    if (!before) return;
+    for (const key of ['occasion', 'shape', 'tiers', 'flavour', 'handover']) check(key, before[key] ?? null);
+    if (/^#[0-9a-f]{6}$/i.test(before.hex ?? '')) { check('colour', 'any'); $<HTMLInputElement>('c-any').value = before.hex!; check('colour', before.hex!); }
+    for (const [id, key] of [['c-size', 'size'], ['c-idea', 'idea'], ['c-who', 'who'], ['c-phone', 'phone']] as const) $<HTMLInputElement>(id).value = before[key] ?? '';
+    lastBox.hidden = true; draw(); openDetails();
+  };
+  $('last-use').addEventListener('click', sameAgain);
+  $('last-forget').addEventListener('click', () => { localStorage.removeItem('dd-last'); lastBox.hidden = true; $('c-name').focus(); });
   // Keeps the cake in the address, so a reload or the back button brings it back.
   form.addEventListener('change', () => history.replaceState(null, '', designToHash(design())));
   const showProblem = () => {
@@ -228,7 +264,7 @@ const cakeFlavours = flavours.cakes ?? [];
         const r = await fetch('/api/orders', { method: 'POST', signal: AbortSignal.timeout(7000), headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ lang, due: date.value, details, customer: $<HTMLInputElement>('c-who').value, phone: $<HTMLInputElement>('c-phone').value, remind: $<HTMLInputElement>('c-remind').checked, website: $<HTMLInputElement>('c-website').value }) });
         const got = await r.json();
         if (r.status === 400) { $('send-error').textContent = got.error; return; }
-        if (r.ok) { placed = got; localStorage.setItem('dd-orders', JSON.stringify([got, ...JSON.parse(localStorage.getItem('dd-orders') ?? '[]')].slice(0, 10))); }
+        if (r.ok) { placed = got; try { localStorage.setItem('dd-last', JSON.stringify({ occasion: value('occasion'), shape: value('shape'), tiers: value('tiers'), hex: colour().hex, flavour: value('flavour'), size: value('size'), idea: value('idea'), handover: value('handover'), who: $<HTMLInputElement>('c-who').value, phone: $<HTMLInputElement>('c-phone').value })); } catch { /* Not needed for the order. */ } localStorage.setItem('dd-orders', JSON.stringify([got, ...JSON.parse(localStorage.getItem('dd-orders') ?? '[]')].slice(0, 10))); }
       } catch { /* WhatsApp still carries the whole order. */ } finally { send.ariaBusy = null; send.textContent = words; }
     }
     const track = placed ? `${location.origin}${lang === 'hi' ? '/hi' : ''}/order/#${placed.token}` : '';

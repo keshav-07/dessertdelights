@@ -5,7 +5,7 @@ export interface Sections { names?: Record<string, { name: string; hi: string }>
 export interface Question { q: string; a: string; qh: string; ah: string }
 export interface Site {
   texts?: Record<string, { en: string; hi: string }>; pictures?: Record<string, string>; fullDates?: string[]; flavours?: { en: string; hi: string }[]; news?: string; newsHi?: string;
-  sections?: Sections; questions?: Question[] | null;
+  sections?: Sections; questions?: Question[] | null; perKg?: number;
   items: Item[]; reviews: { name: string; stars: number; text: string; month: string }[];
 }
 export const site: Promise<Site | null> = fetch('/api/site', { signal: AbortSignal.timeout(8000) }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
@@ -17,8 +17,9 @@ const cost = (i: Item) => (i.price ? `₹${i.price.toLocaleString('en-IN')}${i.u
 export const groupOf = (occasion: string) => ({ Birthday: 'birthday', Anniversary: 'anniversary', Wedding: 'anniversary', 'Baby shower': 'baby', Annaprashan: 'baby' })[occasion] ?? 'treats';
 
 function gallery(list: HTMLElement, items: Item[]) {
-  const home = list.dataset.gallery === 'home', model = list.querySelector<HTMLElement>('li[data-id]')!;
+  const home = list.dataset.gallery === 'home', model = list.querySelector<HTMLElement>('li[data-id]')!.cloneNode(true) as HTMLElement;
   for (const i of items) {
+    if (list.dataset.only && !i.hidden && groupOf(i.category) !== list.dataset.only) { list.querySelector(`li[data-id="${CSS.escape(i.id)}"]`)?.remove(); continue; }
     let li = list.querySelector<HTMLElement>(`li[data-id="${CSS.escape(i.id)}"]`);
     if (i.hidden) { li?.remove(); continue; }
     if (!li) {
