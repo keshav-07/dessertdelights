@@ -9,7 +9,7 @@ const t = translator(lang);
 const hearts = [[8, 13, 1.1], [90, 8, .9], [2, 50, .8], [97, 36, 1.1], [96, 74, .7]];
 ---
 <div class="portrait">
-  <div class="arch"><Picture src={photo} formats={['avif']} fallbackFormat="webp" alt={t('Shruti smiling, with both thumbs up', 'मुस्कुराती हुई श्रुति, दोनों अँगूठे ऊपर किए')} widths={[318, 636]} sizes={sizes} quality={62} loading="eager" fetchpriority="high" /></div>
+  <div class="arch"><Picture src={photo} formats={['avif']} fallbackFormat="webp" alt={t('Shruti in her apron, smiling with both thumbs up', 'एप्रन पहने मुस्कुराती हुई श्रुति, दोनों अँगूठे ऊपर किए')} widths={[320, 560, 800]} sizes={sizes} quality={62} loading="eager" fetchpriority="high" /></div>
   {hearts.map(([x, y, s]) => <svg viewBox="-12 -9 24 20" aria-hidden="true" style={`left:${x}%;top:${y}%;width:${s! * 7}%`}><path d="M0 9C-14-1-7-10 0-3 7-10 14-1 0 9z" /></svg>)}
   <p class="ribbon"><span>{t('Freshly baked with love', 'प्यार से बना, एकदम ताज़ा')}</span></p>
 </div>

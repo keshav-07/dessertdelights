@@ -20,6 +20,7 @@ const lang = toLang(Astro.params.lang), t = translator(lang), to = linker(lang);
         {b.whatsapp && <a class="btn second" href={whatsappLink(b.whatsapp, t('Hello Dessert Delights, I have ordered from you before and would like to order again.', 'नमस्ते Dessert Delights, मैंने पहले भी आपसे ऑर्डर किया है और फिर से ऑर्डर करना है।'))}>{t('Order on WhatsApp', 'WhatsApp पर ऑर्डर करें')}</a>}
         <a class="btn second" href={b.writeReview}>{t('Review us on Google', 'Google पर रिव्यू दें')}</a>
       </p>
+      <p class="cut"><a href={to('/before-you-cut/')}>{t('Not cut it yet? See what to remove first', 'अभी काटा नहीं? पहले देखें क्या निकालना है')}</a></p>
       <div class="pic"><Photo item={work('blueflowers')} lang={lang} sizes="(min-width: 900px) 360px, 1px" /></div>
     </div>
     <form id="reminder" novalidate>
@@ -34,6 +35,7 @@ const lang = toLang(Astro.params.lang), t = translator(lang), to = linker(lang);
   </div></section>
 </Base>
 <style>
+  .cut { margin-top: 18px; font-weight: 700; }
   .grid { display: grid; gap: 40px; align-items: start; } .lead { margin-block: 12px 24px; }
   form { display: grid; gap: 22px; background: #fffcf5; border-radius: var(--card-r); box-shadow: var(--shadow); padding: 22px 18px; }
   .pic { display: none; } 

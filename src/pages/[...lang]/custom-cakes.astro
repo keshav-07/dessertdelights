@@ -58,6 +58,7 @@ const cakeFlavours = flavours.cakes ?? [];
         <p class="message" id="message"></p>
         {b.whatsapp ? <a class="btn wide" id="send" href="#">{t('Send on WhatsApp', 'WhatsApp पर भेजें')}</a> : <a class="btn wide" href={`tel:${b.phone}`}>{t(`Call ${b.phoneDisplay} to order`, `ऑर्डर के लिए कॉल करें: ${b.phoneDisplay}`)}</a>}
         <p class="small">{t('WhatsApp opens with this message ready. Press send there to reach us. Nothing is booked until we confirm the price and date.', 'WhatsApp में यह मैसेज तैयार मिलेगा। हम तक पहुँचाने के लिए वहाँ भेजें दबाएँ। क़ीमत और तारीख़ पक्की होने तक बुकिंग नहीं होती।')}</p>
+        <p class="small">{t('Toppers, decorations and support sticks are not food.', 'टॉपर, सजावट और सहारे की स्टिक खाने की चीज़ें नहीं हैं।')} <a href={to('/before-you-cut/')} target="_blank">{t('Before you cut the cake', 'केक काटने से पहले')}</a></p>
         <button type="button" class="btn second wide" id="remind">{t('Remind me next year', 'अगले साल याद दिलाएँ')}</button>
         <p class="small">{t('Adds a yearly reminder to your own calendar, two weeks before. We never see it.', 'आपके अपने कैलेंडर में हर साल दो हफ़्ते पहले का रिमाइंडर। हम इसे नहीं देखते।')}</p>
       </div>

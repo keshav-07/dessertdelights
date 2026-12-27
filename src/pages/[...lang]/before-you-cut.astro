@@ -1,0 +1,68 @@
+---
+/** What to take off or out of a cake before eating it. Linked from the order form, questions, order again and every footer. */
+import Base from '../../layouts/Base.astro';
+import { business as b } from '../../config/business.ts';
+import { whatsappLink } from '../../lib/order.ts';
+import { langPaths, toLang, translator } from '../../lib/i18n.ts';
+export const getStaticPaths = () => langPaths;
+const lang = toLang(Astro.params.lang), t = translator(lang);
+const parts = [
+  [t('Cake toppers', 'केक टॉपर'), t('Signs, names and numbers, and the picks that hold them in the cake.', 'नाम, नंबर या संदेश वाले टॉपर, और उन्हें केक में टिकाने वाली तीलियाँ।')],
+  [t('Candles', 'मोमबत्तियाँ'), t('Take out the holders as well as the candles.', 'मोमबत्ती के साथ उसका होल्डर भी निकाल लें।')],
+  [t('Decorations', 'सजावट का सामान'), t('Figures, flowers, beads and ribbons may be there only for looks.', 'खिलौने, फूल, मोती और रिबन सिर्फ़ सजावट के लिए हो सकते हैं।')],
+  [t('Support sticks', 'सहारे की स्टिक'), t('Some cakes have sticks hidden inside to hold them up. You may not see them until you cut.', 'कुछ केक को सीधा रखने के लिए अंदर स्टिक लगी होती हैं। हो सकता है ये काटने पर ही दिखें।')],
+];
+const steps = [
+  [t('Take everything off the top', 'ऊपर की सारी चीज़ें हटाएँ'), t('Remove toppers, candles and decorations before the first cut.', 'पहला टुकड़ा काटने से पहले टॉपर, मोमबत्तियाँ और सजावट निकाल लें।')],
+  [t('Cut slowly', 'धीरे-धीरे काटें'), t('If the knife meets something hard, stop and pull the stick out.', 'चाकू किसी सख़्त चीज़ से टकराए तो रुकें और स्टिक बाहर निकाल लें।')],
+  [t('Check every slice', 'हर टुकड़ा देख लें'), t('Look before you serve, above all for children and older people.', 'परोसने से पहले देखें, ख़ासकर बच्चों और बुज़ुर्गों के लिए।')],
+  [t('Keep small pieces away from children', 'छोटी चीज़ें बच्चों से दूर रखें'), t('Toppers, beads and sticks can choke a small child.', 'टॉपर, मोती और स्टिक छोटे बच्चे के गले में फँस सकते हैं।')],
+];
+const share = Astro.site && new URL(Astro.url.pathname, Astro.site).href;
+const heart = 'M0 9C-14-1-7-10 0-3 7-10 14-1 0 9z';
+const marks = [[205, 34, 1], [92, 74, 2], [290, 128, 3], [262, 226, 4]];
+---
+<Base lang={lang} title={t('Before you cut the cake | Dessert Delights', 'केक काटने से पहले | Dessert Delights')} description={t('Toppers, decorations and support sticks are not food. What to remove from your cake before you cut and serve it.', 'टॉपर, सजावट और सहारे की स्टिक खाने की चीज़ें नहीं हैं। केक काटने और परोसने से पहले क्या निकालें।')}>
+  <section class="hero"><div class="wrap">
+    <svg viewBox="0 0 340 310" role="img" aria-label={t('A two-tier cake cut open to show: 1 a topper, 2 candles, 3 decorations, 4 support sticks inside', 'कटा हुआ दो मंज़िला केक: 1 टॉपर, 2 मोमबत्तियाँ, 3 सजावट, 4 अंदर सहारे की स्टिक')}>
+      <ellipse cx="165" cy="284" rx="142" ry="15" fill="#600919" /><ellipse cx="165" cy="278" rx="142" ry="15" fill="#fff" />
+      <path d="M52 184h226v82q-113 30-226 0z" fill="#f58fa0" /><path d="M165 184h113v82q-50 13-113 15z" fill="#fff0cf" /><path d="M165 216h113v14H165z" fill="#f58fa0" />
+      <path d="M92 112h146v72H92z" fill="#fbb7c2" /><path d="M165 112h73v72h-73z" fill="#fff6e0" /><path d="M165 142h73v12h-73z" fill="#fbb7c2" />
+      <path d="M52 184q4 22 18 20t17-9q9 22 24 14t18-8q8 14 18 8t18-9v-16z" fill="#fff" /><path d="M92 112q4 18 15 16t13-7q8 18 19 11t26-6v-14z" fill="#fff" />
+      <path d="M52 184h226M92 112h146" stroke="#fff" stroke-width="9" stroke-linecap="round" />
+      <g stroke="#a8642a" stroke-width="6" stroke-linecap="round"><path d="M188 122v146M216 122v144" /><path d="M244 194v68" /></g>
+      <path d="M165 108V62" stroke="#a8642a" stroke-width="4" /><path d={heart} transform="translate(165 44) scale(2.5)" fill="#a3122f" />
+      <g><path d="M112 108V78M130 108V74" stroke="#e2637c" stroke-width="7" /><path d="M112 74q-5-6 0-13 5 7 0 13zM130 70q-5-6 0-13 5 7 0 13z" fill="#f5a11c" /></g>
+      <g transform="translate(255 170)"><g fill="#c94a6a">{[0, 72, 144, 216, 288].map((r) => <ellipse cx="0" cy="-9" rx="7" ry="9" transform={`rotate(${r})`} />)}</g><circle r="6" fill="#ffd98a" /></g>
+      <g fill="#d9a441"><circle cx="66" cy="178" r="6" /><circle cx="80" cy="177" r="6" /></g>
+      <g fill="none" stroke="#600919" stroke-width="1.6" stroke-dasharray="3 4"><path d="M191 38l-8 2M104 77l4 1M277 134l-12 24M249 226h-2" /></g>
+      {marks.map(([x, y, n]) => <g transform={`translate(${x} ${y})`}><circle r="14" fill="#600919" stroke="#fff" stroke-width="2.5" /><text y="5.5" text-anchor="middle" fill="#fff9e9" font-size="16" font-weight="700" font-family="Figtree, sans-serif">{n}</text></g>)}
+    </svg>
+    <div>
+      <h1>{t('Before you cut the cake', 'केक काटने से पहले')}</h1>
+      <p class="lead">{t('Not everything on a cake is food. Take these parts out first, and then enjoy every bite.', 'केक पर लगी हर चीज़ खाने की नहीं होती। पहले ये चीज़ें निकाल लें, फिर मज़े से खाएँ।')}</p>
+      <ol class="parts">{parts.map(([name, text], i) => <li><i aria-hidden="true">{i + 1}</i><div><h2>{name}</h2><p>{text}</p></div></li>)}</ol>
+    </div>
+  </div></section>
+  <section class="band cream"><div class="wrap">
+    <h2 class="title">{t('How to cut it safely', 'सुरक्षित तरीक़े से कैसे काटें')}</h2>
+    <ul class="steps">{steps.map(([name, text]) => <li><h3>{name}</h3><p>{text}</p></li>)}</ul>
+    <p class="also">{t('Cake pops and cakesicles have sticks too, and cupcakes and muffins come in a wrapper. Take these off before giving them to a small child.', 'केक पॉप और केकसिकल में भी स्टिक होती है, और कपकेक व मफ़िन रैपर में आते हैं। छोटे बच्चे को देने से पहले इन्हें हटा दें।')}</p>
+    <p class="urgent"><b>{t('If someone is choking or has swallowed a piece, get medical help at once. Call 112.', 'किसी के गले में कुछ फँस जाए या कोई टुकड़ा निगल लिया हो, तो तुरंत डॉक्टर की मदद लें। 112 पर कॉल करें।')}</b></p>
+  </div></section>
+  <section class="band"><div class="wrap">
+    <h2 class="title">{t('Not sure what is edible?', 'पता नहीं क्या खा सकते हैं?')}</h2>
+    <p class="lead">{t('Ask us. We will tell you what is on your cake, and where any sticks are.', 'हमसे पूछें। हम बता देंगे कि आपके केक पर क्या-क्या है और स्टिक कहाँ लगी हैं।')}</p>
+    <div class="btns">{b.whatsapp && <a class="btn" href={whatsappLink(b.whatsapp, t('Hello Dessert Delights, which parts of my cake should I remove before eating?', 'नमस्ते Dessert Delights, मेरे केक से खाने से पहले क्या-क्या निकालना है?'))}>{t('Ask on WhatsApp', 'WhatsApp पर पूछें')}</a>}<a class="btn second" href={`tel:${b.phone}`}>{t('Call', 'कॉल करें')} {b.phoneDisplay}</a>{share && <a class="btn second" href={`https://wa.me/?text=${encodeURIComponent(`${t('Before you cut the cake, please read this:', 'केक काटने से पहले यह ज़रूर पढ़ें:')} ${share}`)}`}>{t('Send this to family', 'परिवार को भेजें')}</a>}</div>
+  </div></section>
+</Base>
+<style>
+  .hero .wrap { display: grid; gap: 18px; padding-block: 22px 40px; } svg { width: min(82vw, 330px); margin-inline: auto; }
+  h1 { margin-bottom: 10px; } .title { margin-bottom: 20px; } .title + .lead { margin-top: -8px; } .btns { margin-top: 20px; }
+  .parts { display: grid; gap: 10px; margin-top: 22px; } .parts li { display: grid; grid-template-columns: 34px 1fr; gap: 14px; padding: 14px 16px; border-radius: 18px; background: #fffc; box-shadow: var(--shadow-sm); }
+  .parts h2, .steps h3 { font: 700 17px/1.35 var(--text); } i { width: 34px; height: 34px; border-radius: 50%; background: var(--maroon); color: var(--cream); font: 700 17px/34px var(--text); text-align: center; }
+  .steps { display: grid; gap: 18px; } .steps li { padding-left: 16px; border-left: 4px solid #e2637c; }
+  .also { margin-top: 26px; max-width: 62ch; } .urgent { margin-top: 18px; max-width: 62ch; padding: 16px 18px; border-radius: 16px; background: #fff; border: 2px solid var(--error); color: var(--error); }
+  @media (min-width: 700px) { .steps { grid-template-columns: 1fr 1fr; gap: 26px 48px; } }
+  @media (min-width: 860px) { .hero .wrap { grid-template-columns: minmax(0, 44%) 1fr; gap: 56px; align-items: center; padding-block: 48px 64px; } svg { width: 100%; max-width: 480px; } }
+</style>
