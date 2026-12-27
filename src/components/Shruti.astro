@@ -3,7 +3,7 @@
 import { Picture } from 'astro:assets';
 import photo from '../assets/shruti.webp';
 import { translator, type Lang } from '../lib/i18n.ts';
-/** small: a shorter arch without the hearts and ribbon, for the homepage card. */
+/** small: without the hearts and ribbon, for the homepage card. */
 interface Props { lang: Lang; sizes: string; small?: boolean }
 const { lang, sizes, small = false } = Astro.props;
 const t = translator(lang);
@@ -15,15 +15,15 @@ const hearts = [[8, 13, 1.1], [90, 8, .9], [2, 50, .8], [97, 36, 1.1], [96, 74, 
   {!small && <p class="ribbon"><span>{t('Freshly baked with love', 'प्यार से बना, एकदम ताज़ा')}</span></p>}
 </div>
 <style>
-  .portrait { position: relative; margin-bottom: 26px; }
-  .arch { display: flex; align-items: flex-end; aspect-ratio: 5 / 7; overflow: hidden; border: 5px solid #fff; border-radius: 50% 50% 22px 22px / 35.7% 35.7% 22px 22px; background:
+  .portrait { position: relative; margin-bottom: 34px; }
+  .arch { display: flex; align-items: flex-start; aspect-ratio: 5 / 6; overflow: hidden; border: 5px solid #fff; border-radius: 50% 50% 22px 22px / 41.7% 41.7% 22px 22px; background:
     radial-gradient(circle at 17% 40%, #fff9 0 5%, #fff0 5.6%), radial-gradient(circle at 26% 24%, #fff6 0 7%, #fff0 7.6%), radial-gradient(circle at 84% 30%, #fff8 0 6%, #fff0 6.6%),
     radial-gradient(circle at 74% 14%, #ffe9c988 0 4%, #fff0 4.6%), radial-gradient(circle at 92% 47%, #ffe9c977 0 7%, #fff0 7.6%), radial-gradient(circle at 9% 56%, #ffe9c988 0 6%, #fff0 6.6%), radial-gradient(circle at 42% 8%, #fff7 0 3%, #fff0 3.6%),
     radial-gradient(70% 50% at 50% 40%, #fff6ec 0, #fbc3c9 60%, #e98ea3 100%); box-shadow: var(--shadow), 0 0 0 1px #f4b9c0; }
   .arch :global(img) { width: 100%; height: auto; }
-  .small { margin: 0; } .small .arch { align-items: flex-start; aspect-ratio: 5 / 6; border-width: 3px; border-radius: 50% 50% 14px 14px / 41.7% 41.7% 14px 14px; }
+  .small { margin: 0; } .small .arch { border-width: 3px; border-radius: 50% 50% 14px 14px / 41.7% 41.7% 14px 14px; }
   svg { position: absolute; translate: -50% -50%; fill: #e2637c; }
-  .ribbon { position: absolute; left: -5%; right: -5%; bottom: -20px; display: grid; }
+  .ribbon { position: absolute; left: -5%; right: -5%; bottom: -28px; display: grid; }
   .ribbon span { position: relative; z-index: 1; margin-inline: 5%; padding: 10px 6px; background: var(--btn); color: var(--cream); font: 400 clamp(15px, 4.4vw, 19px)/1.2 var(--display); text-align: center; box-shadow: 0 8px 18px -10px #450e14; }
   .ribbon::before, .ribbon::after { content: ''; position: absolute; top: 8px; bottom: -8px; width: 13%; background: #450e14; }
   .ribbon::before { left: 0; clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 34% 50%); } .ribbon::after { right: 0; clip-path: polygon(0 0, 100% 0, 66% 50%, 100% 100%, 0 100%); }
