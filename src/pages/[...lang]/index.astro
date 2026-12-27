@@ -79,7 +79,7 @@ const lang = toLang(Astro.params.lang), t = translator(lang), to = linker(lang);
   <section class="band white">
     <div class="wrap two">
       <div class="baker"><a class="face" href={to('/shruti/')} tabindex="-1" aria-hidden="true"><Shruti lang={lang} sizes="130px" /></a>
-        <div><h2>{t('Baked by Shruti', 'श्रुति के हाथों से')}</h2><p>{t('She started this bakery on her own, and bakes every cake herself.', 'उन्होंने यह बेकरी अपने दम पर शुरू की, और हर केक ख़ुद बनाती हैं।')}</p><a class="meet" href={to('/shruti/')}>{t('Meet Shruti', 'श्रुति से मिलिए')}</a></div></div>
+        <div><h2>{t('Baked by Shruti', 'श्रुति के हाथों से')}</h2><p>{t('She built this bakery alone, and every cake that leaves it is made by her own hands.', 'उन्होंने यह बेकरी अकेले खड़ी की, और यहाँ का हर केक उन्हीं के हाथों से बनता है।')}</p><a class="meet" href={to('/shruti/')}>{t('Meet Shruti', 'श्रुति से मिलिए')}</a></div></div>
       <Visit lang={lang} />
     </div>
   </section>
