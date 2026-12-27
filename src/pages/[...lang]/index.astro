@@ -40,7 +40,7 @@ const lang = toLang(Astro.params.lang), t = translator(lang), to = linker(lang);
   <section class="band cream">
     <div class="wrap">
       <h2>{t('Real cakes from our kitchen', 'हमारी रसोई के असली केक')}</h2>
-      <Gallery lang={lang} id="cakes" top={['heartrose', 'rainbow', 'anniv-tier', 'gym', 'teacher', 'brownies']} skip={['castle', 'twotheme']} />
+      <Gallery lang={lang} id="cakes" top={['bouquet', 'chick', 'heartrose', 'blackgold', 'teacher', 'brownies']} skip={['castle', 'twotheme', 'initials', 'lovebox', 'petals', 'rosebox', 'goldrose', 'petalpaint']} />
       <p class="more btns"><InstagramLink lang={lang} label={t('More cakes on Instagram', 'इंस्टाग्राम पर और केक')} /><a class="btn second" href={to('/cakes/')}>{t('See all our cakes', 'सारे केक देखें')}</a></p>
     </div>
   </section>

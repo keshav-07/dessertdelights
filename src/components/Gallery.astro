@@ -25,7 +25,7 @@ const full = Object.fromEntries(await Promise.all(items.map(async (p) => [p.id, 
 <Filters label={t('Choose an occasion', 'मौक़ा चुनें')} target={id} options={tabs} />
 <ul class="gallery" id={id} data-later>
   {items.map((p) => (
-    <li data-groups={`${first(p) ? 'all ' : ''}${group(p)}`} hidden={!first(p)}><button type="button" class="view" data-full={full[p.id]} aria-label={t(`See larger: ${p.name}`, `बड़ा देखें: ${p.nameHi}`)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7" /></svg></button><a href={href(p)}><Photo item={p} lang={lang} sizes="(min-width: 1200px) 370px, (min-width: 700px) 31vw, 31vw" /><b>{t(p.name, p.nameHi)}</b><span>{isCake(p.name) ? t('Make one like this', 'ऐसा केक बनवाएँ') : t('Ask about these', 'इनके बारे में पूछें')}</span></a></li>
+    <li data-groups={`${first(p) ? 'all ' : ''}${group(p)}`} hidden={!first(p)}><button type="button" class="view" data-full={full[p.id]} aria-label={t(`See larger: ${p.name}`, `बड़ा देखें: ${p.nameHi}`)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7" /></svg></button><a href={href(p)}><Photo item={p} lang={lang} sizes="(min-width: 1200px) 370px, (min-width: 700px) 31vw, 31vw" /><b>{t(p.name, p.nameHi)}</b><span>{isCake(p.name) ? t('Make one like this', 'ऐसा केक बनवाएँ') : p.name.endsWith('s') ? t('Ask about these', 'इनके बारे में पूछें') : t('Ask about this', 'इसके बारे में पूछें')}</span></a></li>
   ))}
     <li class="yours" data-fill={`${count % 2 ? 'two' : ''} ${count % 3 === 2 ? 'three' : ''}`}><a href={to('/custom-cakes/')}><span class="blank"><b>{t('Your idea goes here', 'यहाँ आपका आइडिया')}</b><span class="btn light">{t('Design a cake', 'केक डिज़ाइन करें')}</span></span></a></li>
 </ul>
