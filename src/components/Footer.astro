@@ -8,15 +8,15 @@ const t = translator(lang), to = linker(lang);
 <footer class="dark">
   <div class="wrap">
     <div><h2>Dessert Delights</h2><p>{t('Homemade, 100% vegetarian, with eggless cakes.', 'घर का बना, 100% शाकाहारी, और बिना अंडे के केक।')}</p></div>
-    <address>{t(`${b.street}, ${b.landmark}, ${b.town}, ${b.state} ${b.postcode}`, b.addressHi)}<br />{t(b.hours, b.hoursHi)}<br /><a href={`tel:${b.phone}`}>{b.phoneDisplay}</a></address>
+    <address>{t(`${b.street}, ${b.landmark}, ${b.town}, ${b.state}\u00a0${b.postcode}`, b.addressHi)}<br />{t(b.hours, b.hoursHi)}<br /><a href={`tel:${b.phone}`}>{b.phoneDisplay}</a></address>
     <ul><li><a href={b.maps}>{t('Directions', 'रास्ता')}</a></li><li><a href={b.instagram}>{t('Instagram', 'इंस्टाग्राम')}</a></li><li><a href={to('/contact/')}>{t('Contact', 'संपर्क')}</a></li><li><a href={to('/privacy/')}>{t('Privacy', 'गोपनीयता')}</a></li><li><a href={to('/again/')}>{t('Order again', 'फिर से मँगाएँ')}</a></li></ul>
   </div>
 </footer>
 <div class="pad-bar"></div>
 <style>
-  footer { background: var(--maroon-deep); padding-block: 40px; }
+  footer { background: var(--maroon-deep); padding-block: 40px 24px; }
   .wrap { display: grid; gap: 24px; } h2 { font-size: 26px; margin-bottom: 6px; } address { font-style: normal; }
   li a, address a { display: inline-block; padding-block: 10px; }
-  ul { display: flex; flex-wrap: wrap; gap: 0 22px; }
-  @media (min-width: 700px) { .wrap { grid-template-columns: 1.4fr 1.4fr auto; } ul { display: block; } }
+  ul { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid var(--control); padding-top: 12px; }
+  @media (min-width: 700px) { .wrap { grid-template-columns: 1.4fr 1.4fr auto; } ul { border: 0; padding: 0; gap: 0 28px; margin-top: -10px; } }
 </style>

@@ -15,6 +15,7 @@ const lang = toLang(Astro.params.lang), t = translator(lang);
   <form id="order" class="wrap" novalidate data-whatsapp={b.whatsapp} data-full={JSON.stringify(b.fullDates)}>
     <div class="preview"><div><CakeStage lang={lang} design={defaultCake} /></div></div>
     <div class="label"><div class="inner">
+      <h2 class="part">{t('The cake', 'केक')}</h2>
       <label class="field"><b>{t('Name or message on the cake', 'केक पर नाम या संदेश')}</b><input id="c-name" name="name" maxlength="18" autocomplete="off" /></label>
       <Chips lang={lang} legend={t('What is it for?', 'किस मौक़े के लिए?')} name="occasion" options={[...occasions]} />
       <Chips lang={lang} legend={t('Shape', 'आकार')} name="shape" options={[...shapes, 'Another shape']} />
@@ -31,6 +32,7 @@ const lang = toLang(Astro.params.lang), t = translator(lang);
         <button type="button" class="btn second wide" id="share">{t('Show this design to family', 'यह डिज़ाइन परिवार को दिखाएँ')}</button>
         <p class="small" id="share-note" role="status">{t('Shares a link that opens this same cake.', 'एक लिंक भेजता है जिससे यही केक खुलता है।')}</p>
       </div>
+      <h2 class="part next">{t('Your order', 'आपका ऑर्डर')}</h2>
       <label class="field"><b>{t('Which date?', 'किस तारीख़ को?')}</b><input type="date" id="c-date" name="date" required aria-describedby="date-error" /><span class="error" id="date-error" role="alert"></span></label>
       <label class="field"><b>{t('How many people, or what weight?', 'कितने लोग, या कितना वज़न?')}</b><input id="c-size" name="size" maxlength="60" /><span class="small">{t('Leave empty and we will help you choose.', 'ख़ाली छोड़ दें, हम चुनने में मदद करेंगे।')}</span></label>
       <label class="field"><b>{t('Your idea', 'आपका आइडिया')}</b><textarea id="c-idea" name="idea" rows="3" maxlength="300"></textarea><span class="small">{t('Theme, flavour, decorations, or another shape.', 'थीम, फ़्लेवर, सजावट या कोई और आकार।')}</span></label>
@@ -52,6 +54,8 @@ const lang = toLang(Astro.params.lang), t = translator(lang);
 <style>
   .top { padding-block: 36px 20px; } h1 { margin-bottom: 10px; }
   @media (max-width: 899px) { form :is(input, textarea, button, a, h2) { scroll-margin-top: calc(max(170px, min(56vw, 31vh)) + 36px); } }
+  .part { font-size: 26px; margin-bottom: -8px; } .next { border-top: 2px dashed var(--ring); padding-top: 24px; margin-top: 4px; }
+  @media (max-height: 500px) and (max-width: 899px) { .preview { position: static; } }
   #share-note { margin-top: 6px; overflow-wrap: anywhere; }
   .gh { margin-bottom: 24px; } form { padding-bottom: 64px; }
   .preview { position: sticky; top: 0; z-index: 2; margin-inline: calc(var(--edge) * -1); padding: 10px; background: var(--maroon); } .preview div { width: min(56vw, 31vh); min-width: 170px; margin: auto; }

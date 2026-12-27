@@ -23,6 +23,7 @@
 - [x] Hindi version of every page and of the WhatsApp order
 - [x] Menu ready for prices
 - [x] Order again page and printable QR cards
+- [x] Design review of every page at 13 screen widths
 - [x] Owner confirmed the families agreed to names showing in cake photos
 - [x] Homepage, menu, custom cakes, contact, privacy and 404
 - [x] Live cake with shapes, tiers, any colour, and name

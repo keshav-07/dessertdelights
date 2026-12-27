@@ -1,11 +1,11 @@
 ---
 import type { CategoryId } from '../data/categories.ts';
-import { art } from '../lib/art.ts';
+import CategoryPicture from './CategoryPicture.astro';
 interface Props { id: CategoryId; name: string; href: string }
 const { id, name, href } = Astro.props;
 ---
-<a href={href}><svg viewBox="0 0 100 100" aria-hidden="true" set:html={art[id]} /><span>{name}</span></a>
+<a href={href}><CategoryPicture id={id} sizes="(min-width: 1200px) 210px, (min-width: 700px) 18vw, 44vw" /><span>{name}</span></a>
 <style>
-  a { display: block; height: 100%; padding: 10px 8px 14px; background: var(--white); border-radius: 10px; color: var(--maroon); font-weight: 700; line-height: 1.25; text-align: center; text-decoration: none; }
-  svg { width: min(100%, 132px); margin: 0 auto 6px; } a:hover span { text-decoration: underline; }
+  a { display: block; height: 100%; padding: 8px 8px 14px; background: var(--white); border-radius: 10px; color: var(--maroon); font-weight: 700; line-height: 1.25; text-align: center; text-decoration: none; }
+  a > span:last-child { display: block; margin-top: 10px; } a:hover > span:last-child { text-decoration: underline; }
 </style>

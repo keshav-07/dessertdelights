@@ -17,10 +17,15 @@ const href = (p: (typeof portfolio)[number]) => isCake(p.name) || !b.whatsapp
   {items.map((p) => (
     <li><a href={href(p)}><Photo item={p} lang={lang} sizes="(min-width: 1200px) 370px, (min-width: 700px) 31vw, 46vw" /><b>{t(p.name, p.nameHi)}</b><span>{isCake(p.name) ? t('Make one like this', 'ऐसा केक बनवाएँ') : t('Ask about these', 'इनके बारे में पूछें')}</span></a></li>
   ))}
+  {items.length % 3 === 2 && (
+    <li class="yours"><a href={to('/custom-cakes/')}><span class="blank"><b>{t('Your idea goes here', 'यहाँ आपका आइडिया')}</b><span class="btn light">{t('Design a cake', 'केक डिज़ाइन करें')}</span></span></a></li>
+  )}
 </ul>
 <style>
   .gallery { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 12px; }
   a { display: block; color: var(--maroon); text-decoration: none; } b { display: block; margin-top: 10px; font: 400 clamp(17px, 4.6vw, 23px)/1.2 var(--display); }
   a > span:last-child { font-size: 15px; color: var(--cherry); text-decoration: underline; text-underline-offset: 3px; }
-  @media (min-width: 700px) { .gallery { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px 24px; } }
+  /* Fills the last gap in rows of three. Rows of two on phones have no gap to fill. */
+  .yours { display: none; } .yours b { margin: 0; color: var(--cream); } .blank { display: grid; place-content: center; justify-items: center; gap: 18px; aspect-ratio: 1; padding: 16px; border-radius: 10px; background: var(--maroon); color: var(--cream); text-align: center; text-decoration: none !important; }
+  @media (min-width: 700px) { .yours { display: block; } .gallery { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px 24px; } }
 </style>

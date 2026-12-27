@@ -51,7 +51,7 @@ const lang = toLang(Astro.params.lang), t = translator(lang), to = linker(lang);
 
   <section class="band">
     <div class="wrap">
-      <h2>{t('More than cakes', 'केक से भी ज़्यादा')}</h2>
+      <h2>{t('Everything we make', 'हम क्या-क्या बनाते हैं')}</h2>
       <ul class="tiles">{categories.map((c) => <li><Tile id={c.id} name={t<string>(c.name, c.hi)} href={to(link(c))} /></li>)}</ul>
     </div>
   </section>
@@ -81,7 +81,7 @@ const lang = toLang(Astro.params.lang), t = translator(lang), to = linker(lang);
   .hero { overflow: hidden; }
   .hero .wrap { display: grid; gap: 14px; padding-block: 18px 36px; }
   .stage-box { width: min(76vw, 330px); margin-inline: auto; }
-  form { display: grid; gap: 12px; margin-block: 18px 14px; } h1 + form { max-width: 440px; }
+  form { display: grid; gap: 12px; margin-block: 24px 14px; } h1 + form { max-width: 440px; }
   h2 { margin-bottom: 22px; }
   .occasions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 12px; }
   .occasions a { display: block; color: var(--maroon); font: 400 clamp(19px, 5vw, 26px)/1.2 var(--display); text-align: center; text-decoration: none; }
@@ -91,8 +91,9 @@ const lang = toLang(Astro.params.lang), t = translator(lang), to = linker(lang);
   .promise { padding-block: clamp(56px, 9vw, 112px); } .promise .lead + .lead { margin-top: 14px; }
   .two { display: grid; gap: 48px; } .two .btns { margin-top: 20px; } .two h2 { margin-bottom: 12px; }
   @media (min-width: 700px) { .tiles { grid-template-columns: repeat(5, minmax(0, 1fr)); } .occasions { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; } .two { grid-template-columns: 1fr 1fr; } }
-  @media (min-width: 900px) {
-    .hero .wrap { grid-template-columns: 1fr minmax(0, 520px); align-items: center; gap: 64px; padding-block: 48px 56px; } .stage-box { width: 100%; order: 2; }
+  @media (min-width: 700px) and (max-width: 1039px) { .occasions a { font-size: 19px; } h1 { font-size: 40px; } }
+  @media (min-width: 700px) {
+    .hero .wrap { grid-template-columns: 1fr minmax(0, 44%); align-items: center; gap: clamp(32px, 5vw, 64px); padding-block: 48px 56px; } .stage-box { width: 100%; order: 2; }
     .promise .wrap { display: grid; grid-template-columns: 1.1fr 1fr; gap: 64px; align-items: center; } .promise h2 { margin: 0; }
   }
 </style>
