@@ -3,7 +3,7 @@ name: Deploy
 # Deploys only the Dessert Delights Worker, in its own Cloudflare account.
 on:
   push:
-    branches: [homepage-live-cake]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   deploy:
-    if: github.ref == 'refs/heads/homepage-live-cake'
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:

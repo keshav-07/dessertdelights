@@ -33,7 +33,7 @@ Do not publish a customer's name without permission.
 
 ## Publish
 
-Every push to `homepage-live-cake` runs `.github/workflows/deploy.yml`: test, build, deploy, then check the live pages.
+Every push to `main` runs `.github/workflows/deploy.yml`: test, build, deploy, then check the live pages.
 If a test or the build fails, the live site stays as it was.
 
 - Live address: <https://dessertdelights.dessertdelights100.workers.dev>
