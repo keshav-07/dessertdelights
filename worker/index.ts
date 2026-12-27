@@ -1,6 +1,6 @@
 /** The bakery's service: orders, status, payments, reviews and the owner's page. Every other address is a plain static file. */
 import { alertKey, alertPhones, isPhone } from './alerts.ts';
-import { cleanPhone, isStatus, orderNo, rupees } from '../src/lib/shop.ts';
+import { canMove, cleanPhone, isDayOff, isStatus, orderNo, rupees, type Wish } from '../src/lib/shop.ts';
 
 interface Statement { bind(...v: unknown[]): Statement; first<T = Row>(): Promise<T | null>; all<T = Row>(): Promise<{ results: T[] }>; run(): Promise<unknown> }
 export interface Database { prepare(sql: string): Statement; batch(s: Statement[]): Promise<unknown> }
@@ -28,8 +28,8 @@ const random = (bytes = 16) => [...crypto.getRandomValues(new Uint8Array(bytes))
 const hash = async (s: string) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map((b) => b.toString(16).padStart(2, '0')).join('');
 
 /** Settings visitors may see. Everything else in the table stays on the owner's page. */
-const openSettings = ['texts', 'fullDates', 'flavours', 'news', 'newsHi', 'pictures', 'sections', 'questions', 'perKg', 'festival', 'stories'];
-const allSettings = [...openSettings, 'upi', 'payee', 'advance'];
+const openSettings = ['texts', 'fullDates', 'flavours', 'news', 'newsHi', 'pictures', 'sections', 'questions', 'perKg', 'festival', 'stories', 'daysOff', 'openDates'];
+const allSettings = [...openSettings, 'upi', 'payee', 'advance', 'replies'];
 
 async function settings(db: Database): Promise<Row> {
   const { results } = await db.prepare('SELECT key, value FROM settings').all();
@@ -81,13 +81,19 @@ async function addOrder(db: Database, body: Body, source: string, extra: { price
   await log(db, order!.id, 'new').run();
   return { id: order!.id as number, no: orderNo(order!.id), token };
 }
+/** Stops a date that has passed, is over a year away, or that the owner has closed. */
+async function checkDay(db: Database, due: string, hi: boolean) {
+  const now = today();
+  if (!isDate(due) || due < now || due > `${Number(now.slice(0, 4)) + 1}${now.slice(4)}`) throw new Problem(400, hi ? 'दूसरी तारीख़ चुनें।' : 'Choose another date.');
+  const all = await settings(db);
+  if (isDayOff(due, all)) throw new Problem(400, hi ? 'उस दिन हम बंद रहते हैं। दूसरी तारीख़ चुनें।' : 'We are closed that day. Choose another date.');
+  if (all.fullDates?.includes(due)) throw new Problem(400, hi ? 'उस दिन की सारी बुकिंग हो चुकी है। दूसरी तारीख़ चुनें।' : 'We are fully booked that day. Choose another date.');
+}
 async function placeOrder(db: Database, request: Request, tell: Tell) {
   const body = await readBody(request);
   if (text(body.website, 50)) return reply({ no: 'DD-1000', token: random() }); // Only robots fill this hidden box.
-  const due = text(body.due, 10), hi = body.lang === 'hi', now = today();
-  if (isDate(due) && (due < now || due > `${Number(now.slice(0, 4)) + 1}${now.slice(4)}`)) throw new Problem(400, hi ? 'दूसरी तारीख़ चुनें।' : 'Choose another date.');
-  const full = (await settings(db)).fullDates;
-  if (Array.isArray(full) && full.includes(due)) throw new Problem(400, hi ? 'उस दिन की सारी बुकिंग हो चुकी है। दूसरी तारीख़ चुनें।' : 'We are fully booked that day. Choose another date.');
+  const due = text(body.due, 10);
+  if (due) await checkDay(db, due, body.lang === 'hi');
   await limit(db, request, 'order', 6, 60);
   const { no, token } = await addOrder(db, body, 'website');
   const name = text(body.customer, 60), day = `${due.slice(8)}/${due.slice(5, 7)}`;
@@ -103,8 +109,20 @@ async function findOrder(db: Database, request: Request): Promise<Row> {
 async function showOrder(db: Database, request: Request) {
   const o = await findOrder(db, request);
   const [events, review, all] = await Promise.all([db.prepare('SELECT at, what FROM events WHERE order_id = ? ORDER BY id').bind(o.id).all(), db.prepare('SELECT stars FROM reviews WHERE order_id = ?').bind(o.id).first(), settings(db)]);
-  return reply({ no: orderNo(o.id), name: o.name, status: o.status, due: o.due, details: JSON.parse(o.details), price: o.price, advance: o.advance, paid: o.paid, claim: o.claim, note: o.note,
+  return reply({ no: orderNo(o.id), name: o.name, status: o.status, due: o.due, details: JSON.parse(o.details), price: o.price, advance: o.advance, paid: o.paid, claim: o.claim, note: o.note, pics: JSON.parse(o.pics), cake: o.cake, wish: o.wish ? JSON.parse(o.wish) : null,
     events: events.results.filter((e) => isStatus(e.what)), reviewed: Boolean(review), upi: all.upi ?? '', payee: all.payee || 'Dessert Delights' });
+}
+/** Photos the customer wants copied, kept with the order. Three at most. */
+async function orderPhoto(db: Database, request: Request, tell: Tell) {
+  const o = await findOrder(db, request);
+  if (!canMove(o.status)) throw new Problem(409, 'This order is already being made. Please message us.');
+  if (JSON.parse(o.pics).length >= 3) throw new Problem(409, 'Three photos is the most.');
+  await limit(db, request, 'photo', 12, 60);
+  const id = await storePhoto(db, request, 600_000);
+  await db.prepare("UPDATE orders SET pics = json_insert(pics, '$[#]', ?), updated = ? WHERE id = ? AND json_array_length(pics) < 3").bind(id, stamp(), o.id).run();
+  // Photos that come with a new order are part of that alert already.
+  if (Date.now() - Date.parse(o.created) > 600_000) tell(`${o.name} added a photo to ${orderNo(o.id)}`, `${o.name} ने ${orderNo(o.id)} में फ़ोटो जोड़ी`);
+  return showOrder(db, request);
 }
 type Tell = (en: string, hi: string) => void;
 /** The customer agrees to the price, says they have paid, or leaves a review. */
@@ -122,6 +140,14 @@ async function customerSays(db: Database, request: Request, what: string, tell: 
     // Only a claim. The order counts as paid once the owner has seen the money.
     await db.batch([db.prepare('UPDATE orders SET claim = ?, updated = ? WHERE id = ?').bind(ref || 'yes', now, o.id), log(db, o.id, `claim ${ref}`)]);
     tell(`${o.name} says they paid for ${orderNo(o.id)}. Please check.`, `${o.name} ने ${orderNo(o.id)} का भुगतान बताया है। कृपया जाँचें।`);
+  } else if (what === 'change') {
+    const hi = o.lang === 'hi', wish: Wish = { due: text(body.due, 10), time: /^\d\d:\d\d$/.test(String(body.time)) ? String(body.time) : '', note: text(body.note, 300) };
+    if (!canMove(o.status)) throw new Problem(409, hi ? 'यह ऑर्डर बनना शुरू हो चुका है। हमें WhatsApp करें।' : 'This order is already being made. Please message us.');
+    if (wish.due !== o.due) await checkDay(db, wish.due, hi);
+    else if (!wish.note && wish.time === (JSON.parse(o.details).time ?? '')) throw new Problem(400, hi ? 'बताएँ क्या बदलना है।' : 'Tell us what to change.');
+    // Only a request. Nothing moves until the owner agrees.
+    await db.batch([db.prepare('UPDATE orders SET wish = ?, updated = ? WHERE id = ?').bind(JSON.stringify(wish), now, o.id), log(db, o.id, `asked for ${wish.due} ${wish.time}`)]);
+    tell(`${o.name} wants to change ${orderNo(o.id)}`, `${o.name} ${orderNo(o.id)} में बदलाव चाहते हैं`);
   } else {
     if (o.status !== 'done') throw new Problem(409, 'You can review after you receive the order.');
     const stars = Number(body.stars), words = text(body.text, 600);
@@ -165,7 +191,7 @@ async function everything(db: Database) {
     db.prepare("SELECT o.*, c.phone FROM orders o JOIN customers c ON c.id = o.customer WHERE o.status NOT IN ('done', 'cancelled') OR o.due > ? ORDER BY o.due, o.id LIMIT 2000").bind(today(Date.now() - 400 * 86_400_000)).all(),
     db.prepare("SELECT c.*, COUNT(o.id) AS orders, SUM(o.paid) AS spent, MAX(o.due) AS last FROM customers c LEFT JOIN orders o ON o.customer = c.id AND o.status != 'cancelled' GROUP BY c.id ORDER BY c.id DESC LIMIT 2000").all(),
     db.prepare('SELECT * FROM items ORDER BY created DESC').all(), db.prepare('SELECT * FROM reviews ORDER BY id DESC LIMIT 200').all(), settings(db)]);
-  return reply({ today: today(), orders: orders.results.map((o) => ({ ...o, details: JSON.parse(o.details) })), customers: customers.results, items: items.results, reviews: reviews.results, settings: all });
+  return reply({ today: today(), orders: orders.results.map((o) => ({ ...o, details: JSON.parse(o.details), pics: JSON.parse(o.pics), wish: o.wish ? JSON.parse(o.wish) : null })), customers: customers.results, items: items.results, reviews: reviews.results, settings: all });
 }
 async function changeOrder(db: Database, body: Body) {
   const o = await db.prepare('SELECT * FROM orders WHERE id = ?').bind(Number(body.id)).first();
@@ -180,12 +206,19 @@ async function changeOrder(db: Database, body: Body) {
   if ('received' in body) { const got = money(body.received) ?? 0; next.paid += got; next.claim = ''; notes.push(`paid ${rupees(got)}`); }
   if ('paid' in body) { next.paid = money(body.paid) ?? 0; next.claim = ''; notes.push(`paid total ${rupees(next.paid)}`); }
   if ('claim' in body) next.claim = '';
+  if ('cost' in body) next.cost = money(body.cost);
+  if ('cake' in body) { next.cake = text(body.cake, 32); if (next.cake && !/^[0-9a-f]{32}$/.test(next.cake)) throw new Problem(400, 'Choose the photo again.'); }
+  if ('wish' in body && o.wish) {
+    const wish: Wish = JSON.parse(o.wish), yes = body.wish === 'yes';
+    if (yes) { next.due = wish.due; if (wish.time) next.details = JSON.stringify({ ...JSON.parse(next.details), time: wish.time }); }
+    next.wish = JSON.stringify({ ...wish, answer: yes ? 'yes' : 'no' }); notes.push(yes ? `moved to ${wish.due}` : 'change declined');
+  }
   if (next.price !== null && next.advance > next.price) throw new Problem(400, 'The advance is more than the price.');
   if ('status' in body) { if (!isStatus(body.status)) throw new Problem(400, 'Unknown step.'); next.status = body.status; }
   if (next.status === 'quoted' && !next.price) throw new Problem(400, 'Write the price first.');
   if (next.status !== o.status) notes.push(next.status);
-  await db.batch([db.prepare('UPDATE orders SET price = ?, advance = ?, note = ?, private_note = ?, details = ?, due = ?, paid = ?, claim = ?, status = ?, updated = ? WHERE id = ?')
-    .bind(next.price, next.advance, next.note, next.private_note, next.details, next.due, next.paid, next.claim, next.status, stamp(), o.id), ...notes.map((n) => log(db, o.id, n))]);
+  await db.batch([db.prepare('UPDATE orders SET price = ?, advance = ?, note = ?, private_note = ?, details = ?, due = ?, paid = ?, claim = ?, status = ?, cost = ?, cake = ?, wish = ?, updated = ? WHERE id = ?')
+    .bind(next.price, next.advance, next.note, next.private_note, next.details, next.due, next.paid, next.claim, next.status, next.cost, next.cake, next.wish, stamp(), o.id), ...notes.map((n) => log(db, o.id, n))]);
 }
 async function saveItem(db: Database, body: Body) {
   const id = text(body.id, 60) || random(8), kind = body.kind === 'menu' ? 'menu' : 'cake', name = text(body.name, 80);
@@ -195,14 +228,15 @@ async function saveItem(db: Database, body: Body) {
   await db.prepare(`INSERT INTO items (id, kind, category, name, name_hi, about, about_hi, price, unit, photo, home, hidden, created) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT(id) DO UPDATE SET kind = excluded.kind, category = excluded.category, name = excluded.name, name_hi = excluded.name_hi, about = excluded.about, about_hi = excluded.about_hi, price = excluded.price, unit = excluded.unit, photo = excluded.photo, home = excluded.home, hidden = excluded.hidden`).bind(id, ...values, stamp()).run();
 }
-async function savePhoto(db: Database, request: Request) {
+async function storePhoto(db: Database, request: Request, most: number): Promise<string> {
+  if (Number(request.headers.get('Content-Length')) > most) throw new Problem(413, 'That photo is too large.');
   const data = new Uint8Array(await request.arrayBuffer());
   const type = data[0] === 0xff && data[1] === 0xd8 ? 'image/jpeg' : data[0] === 0x89 && data[1] === 0x50 ? 'image/png' : data[0] === 0x52 && data[8] === 0x57 ? 'image/webp' : '';
   if (!type) throw new Problem(415, 'That file is not a photo.');
-  if (data.length > 1_500_000) throw new Problem(413, 'That photo is too large.');
+  if (data.length > most) throw new Problem(413, 'That photo is too large.');
   const id = random();
   await db.prepare('INSERT INTO photos (id, type, data, created) VALUES (?, ?, ?, ?)').bind(id, type, data.buffer, stamp()).run();
-  return reply({ id }, 201);
+  return id;
 }
 async function saveSettings(db: Database, body: Body) {
   const changes = Object.entries(body);
@@ -212,7 +246,9 @@ async function saveSettings(db: Database, body: Body) {
     if (key === 'perKg' && !(Number.isInteger(value) && (value as number) >= 4 && (value as number) <= 20)) throw new Problem(400, 'Write a number from 4 to 20.');
     if (key === 'festival' && !(value === 'auto' || value === 'off' || (value && typeof value === 'object' && /^[a-z]{2,20}$/.test(String((value as Body).id)) && isDate(String((value as Body).until))))) throw new Problem(400, 'Choose a festival and a last day.');
     if (key === 'stories' && !(Array.isArray(value) && value.length <= 6 && value.every((x) => x && [x.before, x.after].every((id) => /^[0-9a-f]{32}$/.test(String(id))) && text(x.title, 80)))) throw new Problem(400, 'Add both photos and a name.');
-    if (key === 'fullDates' && !(Array.isArray(value) && value.every((d) => typeof d === 'string' && isDate(d)))) throw new Problem(400, 'Choose dates from the calendar.');
+    if (key === 'daysOff' && !(Array.isArray(value) && value.length <= 6 && value.every((d) => Number.isInteger(d) && d >= 0 && d <= 6))) throw new Problem(400, 'Keep at least one day open.');
+    if (key === 'replies' && !(value === null || (Array.isArray(value) && value.length <= 20 && value.every((x) => x && text(x.name, 60) && (text(x.en, 800) || text(x.hi, 800)))))) throw new Problem(400, 'Every reply needs a name and a message.');
+    if ((key === 'fullDates' || key === 'openDates') && !(Array.isArray(value) && value.every((d) => typeof d === 'string' && isDate(d)))) throw new Problem(400, 'Choose dates from the calendar.');
   }
   if (changes.length) await db.batch(changes.map(([k, v]) => db.prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').bind(k, JSON.stringify(v))));
 }
@@ -222,12 +258,18 @@ async function backup(db: Database) {
   return reply(out, 200, { 'Content-Disposition': `attachment; filename="dessert-delights-${today()}.json"` });
 }
 
-const deleteOrders = (db: Database, where: string, id: number) => ['reviews', 'events'].map((table) => db.prepare(`DELETE FROM ${table} WHERE order_id IN (SELECT id FROM orders WHERE ${where} = ?)`).bind(id)).concat(db.prepare(`DELETE FROM orders WHERE ${where} = ?`).bind(id), db.prepare('DELETE FROM alerts'));
+/** A deleted order takes its photos, events and review with it. */
+const deleteOrders = (db: Database, where: 'id' | 'customer', id: number) => [
+  `DELETE FROM photos WHERE id IN (SELECT cake FROM orders WHERE ${where} = ?1 UNION SELECT value FROM orders, json_each(orders.pics) WHERE orders.${where} = ?1)`,
+  `DELETE FROM reviews WHERE order_id IN (SELECT id FROM orders WHERE ${where} = ?1)`, `DELETE FROM events WHERE order_id IN (SELECT id FROM orders WHERE ${where} = ?1)`, `DELETE FROM orders WHERE ${where} = ?1`,
+].map((sql) => db.prepare(sql).bind(id)).concat(db.prepare('DELETE FROM alerts'));
 /** Every morning at 7 in India: today's work as an alert, and photos nothing uses any more are cleared out. */
 async function morning(db: Database, origin: string) {
-  const now = today(), row = await db.prepare("SELECT SUM(status IN ('confirmed', 'baking', 'ready') AND due = ?) AS due, SUM(status = 'new' OR claim != '') AS wait FROM orders WHERE status NOT IN ('done', 'cancelled')").bind(now).first();
+  const now = today(), row = await db.prepare(`SELECT SUM(status IN ('confirmed', 'baking', 'ready') AND due = ?) AS due, SUM(status = 'new' OR claim != '' OR (wish != '' AND wish NOT LIKE '%"answer"%')) AS wait FROM orders WHERE status NOT IN ('done', 'cancelled')`).bind(now).first();
   const due = row?.due ?? 0, wait = row?.wait ?? 0;
-  await db.prepare("DELETE FROM photos WHERE created < ? AND id NOT IN (SELECT photo FROM items) AND NOT EXISTS (SELECT 1 FROM settings WHERE key IN ('pictures', 'stories') AND instr(value, photos.id))").bind(new Date(Date.now() - 86_400_000).toISOString()).run();
+  // A customer's own photos are not kept for ever: they go 90 days after the order's date.
+  await db.prepare("UPDATE orders SET pics = '[]' WHERE pics != '[]' AND status IN ('done', 'cancelled') AND due < ?").bind(today(Date.now() - 90 * 86_400_000)).run();
+  await db.prepare("DELETE FROM photos WHERE created < ? AND id NOT IN (SELECT photo FROM items) AND id NOT IN (SELECT cake FROM orders) AND id NOT IN (SELECT value FROM orders, json_each(orders.pics)) AND NOT EXISTS (SELECT 1 FROM settings WHERE key IN ('pictures', 'stories') AND instr(value, photos.id))").bind(new Date(Date.now() - 86_400_000).toISOString()).run();
   // On Mondays the alert also looks back at the week that ended.
   if (new Date(`${now}T00:00Z`).getUTCDay() === 1) {
     const back = (days: number) => today(Date.now() - days * 86_400_000), week = await db.prepare("SELECT COUNT(*) AS n, COALESCE(SUM(paid), 0) AS got FROM orders WHERE status = 'done' AND due BETWEEN ? AND ?").bind(back(7), back(1)).first();
@@ -247,7 +289,7 @@ async function owner(env: Env, request: Request, what: string) {
     if (what === 'alerts') return reply((await db.prepare('SELECT id, en, hi FROM alerts WHERE at > ? ORDER BY id DESC LIMIT 5').bind(new Date(Date.now() - 600_000).toISOString()).all()).results);
     throw new Problem(404, 'Not found.');
   }
-  if (what === 'photo') return savePhoto(db, request);
+  if (what === 'photo') return reply({ id: await storePhoto(db, request, 1_500_000) }, 201);
   const body = await readBody(request);
   if (what === 'logout') { await db.prepare('DELETE FROM sessions WHERE hash = ?').bind(await hash(sessionOf(request) + env.ADMIN_KEY)).run(); return reply({ ok: true }, 200, { 'Set-Cookie': cookie('', 0) }); }
   if (what === 'phone') {
@@ -264,6 +306,7 @@ async function owner(env: Env, request: Request, what: string) {
   else if (what === 'review') await db.prepare('UPDATE reviews SET shown = ? WHERE id = ?').bind(flag(body.shown), Number(body.id)).run();
   else if (what === 'review-delete') await db.prepare('DELETE FROM reviews WHERE id = ?').bind(Number(body.id)).run();
   else if (what === 'order-delete') await db.batch(deleteOrders(db, 'id', Number(body.id)));
+  else if (what === 'customer') await db.prepare('UPDATE customers SET note = ? WHERE id = ?').bind(text(body.note, 400), Number(body.id)).run();
   else if (what === 'customer-delete') await db.batch([...deleteOrders(db, 'customer', Number(body.id)), db.prepare('DELETE FROM customers WHERE id = ?').bind(Number(body.id))]);
   else if (what === 'settings') await saveSettings(db, body);
   else throw new Problem(404, 'Not found.');
@@ -285,7 +328,8 @@ export default {
       if (!post && path === '/api/site') return await site(env.DB);
       if (post && path === '/api/orders') return await placeOrder(env.DB, request, tell);
       if (!post && path === '/api/order') return await showOrder(env.DB, request);
-      const say = path.match(/^\/api\/order\/(accept|paid|review)$/)?.[1];
+      if (post && path === '/api/order/photo') return await orderPhoto(env.DB, request, tell);
+      const say = path.match(/^\/api\/order\/(accept|paid|review|change)$/)?.[1];
       if (post && say) return await customerSays(env.DB, request, say, tell);
       throw new Problem(404, 'Not found.');
     } catch (error) {

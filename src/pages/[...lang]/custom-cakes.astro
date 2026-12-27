@@ -55,7 +55,9 @@ const cakeFlavours = flavours.cakes ?? [];
           <p class="small">{t('A rough guide. We confirm the right size with you.', 'यह मोटा अंदाज़ा है। सही साइज़ हम आपसे बात करके पक्का करेंगे।')}</p></div></details></div>
       <label class="field"><b>{t('Your idea', 'आपका आइडिया')}</b><textarea id="c-idea" name="idea" rows="3" maxlength="300"></textarea><span class="small">{t('Theme, decorations, or another flavour or shape.', 'थीम, सजावट, या कोई और फ़्लेवर या आकार।')}</span></label>
       <InstagramLink lang={lang} class="wide" label={t('Ideas on Instagram', 'इंस्टाग्राम पर आइडिया')} />
-      <Chips legend={t('Do you have a photo to show us?', 'दिखाने के लिए कोई फ़ोटो है?')} labels={t(undefined, ['नहीं', 'हाँ, चैट में भेजूँगा/भेजूँगी'])} name="photo" options={['No', 'Yes, I will add it in the chat']} />
+      <div class="field"><b id="pics-title">{t('Do you have a photo to show us?', 'दिखाने के लिए कोई फ़ोटो है?')}</b>
+        <div class="pics" id="pics" role="group" aria-labelledby="pics-title"><label class="add" id="pics-add"><input type="file" id="c-pics" accept="image/*" multiple aria-label={t('Add up to 3 photos', '3 तक फ़ोटो जोड़ें')} /><span aria-hidden="true">+</span>{t('Add photo', 'फ़ोटो जोड़ें')}</label></div>
+        <span class="small">{t('Up to 3. Only the bakery sees them with your order.', '3 तक। ये आपके ऑर्डर के साथ सिर्फ़ बेकरी को दिखेंगी।')}</span><span class="error" id="pics-error" role="alert"></span></div>
       <Chips legend={t('Pickup or delivery', 'पिकअप या डिलीवरी')} labels={t(undefined, ['पिकअप', 'डिलीवरी', 'अभी तय नहीं'])} name="handover" options={['Pickup', 'Delivery', 'Not sure yet']} selected={2} />
       <p class="small collect">{t(`Collect from ${b.street}, ${b.landmark}.`, 'गजाधर भगत रोड, वोडाफ़ोन टावर के पास से ले जाएँ।')} <a href={b.directions} target="_blank" rel="noopener">{t('Open location', 'लोकेशन खोलें')}</a></p>
       <div class="you">
@@ -88,6 +90,7 @@ const cakeFlavours = flavours.cakes ?? [];
   .quick { display: flex; flex-wrap: wrap; gap: 8px; margin-top: -12px; } .quick :global(button) { min-height: 46px; padding: 0 16px; border: 2px solid var(--control); border-radius: 999px; background: var(--white); color: var(--maroon); font: 700 15px/1.2 var(--text); cursor: pointer; } .quick :global([aria-pressed='true']) { background: var(--btn) border-box; border-color: transparent; color: var(--cream); }
   .you { display: grid; gap: 18px; padding: 18px 16px; border-radius: 18px; background: #ffeeea; } .tick { display: flex; gap: 12px; align-items: center; min-height: 44px; } .tick input { flex: none; width: 24px; height: 24px; accent-color: var(--maroon); } .trap { position: absolute; left: -9999px; width: 1px; height: 1px; }
   .sizes { display: grid; gap: 6px; } summary { min-height: 46px; line-height: 46px; font-weight: 700; color: var(--cherry); cursor: pointer; } .guide { display: grid; gap: 12px; padding: 16px; border-radius: 18px; background: #ffeeea; text-align: center; } .guide svg { width: min(100%, 220px); margin: auto; } #guide-cake { transform-origin: 80px 94px; transition: transform .25s; } .guide label { display: grid; gap: 4px; font-weight: 700; } .guide input { width: 100%; height: 44px; margin: 0; accent-color: var(--maroon); } #guide-weight { font: 400 24px/1.2 var(--display); color: var(--maroon); }
+  .pics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; } .pics > :global(*) { position: relative; aspect-ratio: 1; border-radius: 16px; overflow: hidden; } .add { display: grid; place-content: center; justify-items: center; border: 2px dashed var(--control); background: #fff3ef; color: var(--maroon); font: 700 15px/1.3 var(--text); text-align: center; cursor: pointer; } .add[hidden] { display: none; } .add span { font-size: 28px; line-height: 1; } .add input { position: absolute; inset: 0; opacity: 0; cursor: pointer; } .add:focus-within { outline: 3px solid var(--focus); outline-offset: 2px; } .pics :global(img) { width: 100%; height: 100%; object-fit: cover; } .pics :global(button) { position: absolute; top: 0; right: 0; width: 46px; height: 46px; border: 0; background: none; cursor: pointer; } .pics :global(button)::before { content: '✕'; display: grid; place-items: center; width: 30px; height: 30px; margin: 2px 2px 0 auto; border-radius: 50%; background: #600919; color: #fff; font: 700 15px/1 var(--text); }
   .last { display: grid; gap: 12px; padding: 16px; border-radius: 18px; background: #ffeeea; } .last[hidden] { display: none; }
   .step { display: grid; gap: 24px; }
   .steps { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 18px; background: #fbd9d8; scroll-margin-top: 110px; }
@@ -114,7 +117,8 @@ const cakeFlavours = flavours.cakes ?? [];
   import { paint } from '../../lib/stage.ts';
   import { defaultCake, designFromHash, designToHash, hindi } from '../../lib/cake.ts';
   import { site } from '../../lib/live.ts';
-  import { cleanPhone } from '../../lib/shop.ts';
+  import { cleanPhone, closedOn, isDayOff, type Days } from '../../lib/shop.ts';
+  import { shrink } from '../../lib/shrink.ts';
   import { toLang } from '../../lib/i18n.ts';
   import { addDays, cakeMessage, dateProblem, isoDate, saveReminder, whatsappLink } from '../../lib/order.ts';
 
@@ -171,13 +175,17 @@ const cakeFlavours = flavours.cakes ?? [];
 
   // One-tap dates: the soonest, then the coming Saturday and Sunday.
   const quick = $('quick');
-  const free = (iso: string) => !full.includes(iso);
-  let soonest = date.min;
-  while (!free(soonest)) soonest = addDays(soonest, 1);
-  const days = [soonest];
-  for (let i = 1; i < 8; i++) { const day = addDays(soonest, i); if ([0, 6].includes(new Date(`${day}T00:00`).getDay()) && free(day)) days.push(day); }
+  let closed: Days = {};
+  const free = (iso: string) => !full.includes(iso) && !isDayOff(iso, closed);
+  const goodDays = () => {
+    let soonest = date.min;
+    for (let i = 0; i < 90 && !free(soonest); i++) soonest = addDays(soonest, 1);
+    const days = [soonest];
+    for (let i = 1; i < 8; i++) { const day = addDays(soonest, i); if ([0, 6].includes(new Date(`${day}T00:00`).getDay()) && free(day)) days.push(day); }
+    return days;
+  };
   const short = new Intl.DateTimeFormat(lang === 'hi' ? 'hi-IN' : 'en-IN', { weekday: 'short', day: 'numeric', month: lang === 'hi' ? 'long' : 'short' });
-  const offerDays = () => quick.replaceChildren(...days.map((day, i) => {
+  const offerDays = () => quick.replaceChildren(...goodDays().map((day, i) => {
     const button = Object.assign(document.createElement('button'), { type: 'button', textContent: `${i ? '' : `${quick.dataset.soonest}: `}${short.format(new Date(`${day}T00:00`))}` });
     button.dataset.day = day;
     button.addEventListener('click', () => { date.value = day; date.dispatchEvent(new Event('input', { bubbles: true })); date.dispatchEvent(new Event('change')); });
@@ -198,8 +206,10 @@ const cakeFlavours = flavours.cakes ?? [];
   void site.then((s) => { if (s?.perKg && s.perKg >= 4 && s.perKg <= 20) { perKg = s.perKg; guide(); } });
   // Days the owner has marked as full, and flavours she has added.
   void site.then((s) => {
-    for (const day of s?.fullDates ?? []) { if (!full.includes(day)) full.push(day); const at = days.indexOf(day); if (at >= 0) days.splice(at, 1); }
-    offerDays(); markQuick();
+    if (s) closed = { daysOff: s.daysOff, openDates: s.openDates };
+    for (const day of s?.fullDates ?? []) if (!full.includes(day)) full.push(day);
+    if (s?.daysOff?.length) $('date-help').prepend(lang === 'hi' ? `${closedOn(s.daysOff, 'hi')} को हम बंद रहते हैं। ` : `Closed on ${closedOn(s.daysOff, 'en')}. `);
+    offerDays(); markQuick(); if (date.value) showProblem();
     const chips = form.querySelector('input[name="flavour"]')!.closest('.chips')!, last = chips.lastElementChild!;
     if (!s?.flavours?.length) return;
     const chosen = value('flavour');
@@ -245,10 +255,32 @@ const cakeFlavours = flavours.cakes ?? [];
   // Keeps the cake in the address, so a reload or the back button brings it back.
   form.addEventListener('change', () => history.replaceState(null, '', designToHash(design())));
   const showProblem = () => {
-    const problem = dateProblem(date.value, isoDate(new Date()), full, lang, notice);
+    const problem = dateProblem(date.value, isoDate(new Date()), full, lang, notice, isDayOff(date.value, closed));
     $('date-error').textContent = problem;
     date.setAttribute('aria-invalid', String(Boolean(problem)));
     return problem;
+  };
+
+  // Photos are made light on the phone, and sent once the order has its number.
+  let pics: Blob[] = [];
+  const picsAdd = $('pics-add'), picsBox = $<HTMLInputElement>('c-pics');
+  const showPics = () => {
+    $('pics').replaceChildren(...pics.map((p, i) => {
+      const box = document.createElement('div'), img = document.createElement('img'), off = Object.assign(document.createElement('button'), { type: 'button', ariaLabel: lang === 'hi' ? `फ़ोटो ${i + 1} हटाएँ` : `Remove photo ${i + 1}` });
+      img.src = URL.createObjectURL(p); img.alt = lang === 'hi' ? `फ़ोटो ${i + 1}` : `Photo ${i + 1}`; img.onload = () => URL.revokeObjectURL(img.src);
+      off.addEventListener('click', () => { pics = pics.filter((x) => x !== p); review.hidden = true; showPics(); picsBox.focus(); }); box.append(img, off); return box;
+    }), picsAdd);
+    picsAdd.hidden = pics.length >= 3;
+  };
+  picsBox.addEventListener('change', async () => {
+    const files = [...picsBox.files ?? []]; picsBox.value = ''; $('pics-error').textContent = '';
+    for (const f of files.slice(0, 3 - pics.length)) try { pics = [...pics, await shrink(f)]; } catch (e) { $('pics-error').textContent = (e as Error).message; }
+    showPics();
+  });
+  /** Sends the photos still waiting. Whatever does not go through can be added in the chat. */
+  const sendPics = async (token: string) => {
+    for (const p of [...pics]) { const r = await fetch('/api/order/photo', { method: 'POST', signal: AbortSignal.timeout(12000), headers: { 'X-Order': token }, body: p }); if (!r.ok) return false; pics = pics.filter((x) => x !== p); }
+    return true;
   };
 
   // The order is saved first, then WhatsApp opens. If saving fails for any reason, WhatsApp still opens, so no order is ever lost.
@@ -267,9 +299,14 @@ const cakeFlavours = flavours.cakes ?? [];
         if (r.ok) { placed = got; try { localStorage.setItem('dd-last', JSON.stringify({ occasion: value('occasion'), shape: value('shape'), tiers: value('tiers'), hex: colour().hex, flavour: value('flavour'), size: value('size'), idea: value('idea'), handover: value('handover'), who: $<HTMLInputElement>('c-who').value, phone: $<HTMLInputElement>('c-phone').value })); } catch { /* Not needed for the order. */ } localStorage.setItem('dd-orders', JSON.stringify([got, ...JSON.parse(localStorage.getItem('dd-orders') ?? '[]')].slice(0, 10))); }
       } catch { /* WhatsApp still carries the whole order. */ } finally { send.ariaBusy = null; send.textContent = words; }
     }
+    if (placed && pics.length) {
+      send.ariaBusy = 'true'; send.textContent = lang === 'hi' ? 'फ़ोटो जा रही है…' : 'Sending photos…';
+      await sendPics(placed.token).catch(() => false); send.ariaBusy = null; send.textContent = words;
+    }
+    const inChat = pics.length ? (lang === 'hi' ? '\n\nमैं अपनी फ़ोटो यहाँ चैट में भेज रहा/रही हूँ।' : '\n\nI will add my photo here in the chat.') : '';
     const track = placed ? `${location.origin}${lang === 'hi' ? '/hi' : ''}/order/#${placed.token}` : '';
     if (placed) { $('done').hidden = false; $('done-no').textContent = placed.no; $<HTMLAnchorElement>('track').href = track; }
-    location.href = whatsappLink(form.dataset.whatsapp!, message + (placed ? `\n\n${lang === 'hi' ? 'ऑर्डर नंबर' : 'Order number'}: ${placed.no}\n${track}` : ''));
+    location.href = whatsappLink(form.dataset.whatsapp!, message + inChat + (placed ? `\n\n${lang === 'hi' ? 'ऑर्डर नंबर' : 'Order number'}: ${placed.no}\n${track}` : ''));
   });
   for (const [box, note] of [['c-who', 'who-error'], ['c-phone', 'phone-error']] as const) $(box).addEventListener('input', () => { $(note).textContent = ''; $(box).setAttribute('aria-invalid', 'false'); });
   form.addEventListener('input', () => { review.hidden = true; draw(); });
@@ -284,8 +321,8 @@ const cakeFlavours = flavours.cakes ?? [];
     const bad = wrong.find(([, , problem]) => problem);
     if (bad) return bad[0].focus();
     placed = null;
-    details = { occasion: value('occasion'), shape: value('shape'), tiers: value('shape') === 'Heart' ? '' : value('tiers'), colour: colour().label, flavour: value('flavour'), name: value('name'), size: value('size'), idea: value('idea'), photo: value('photo') === 'No' ? '' : value('photo'), handover: value('handover'), sketch: designLink() };
-    message = cakeMessage({ occasion: label('occasion'), date: date.value, shape: label('shape'), tiers: label('tiers').toLowerCase(), colour: colour().label, flavour: value('flavour') && label('flavour'), name: value('name'), size: value('size'), idea: value('idea'), photo: value('photo') === 'No' ? '' : label('photo'), handover: label('handover'), sketch: designLink() }, lang);
+    details = { occasion: value('occasion'), shape: value('shape'), tiers: value('shape') === 'Heart' ? '' : value('tiers'), colour: colour().label, flavour: value('flavour'), name: value('name'), size: value('size'), idea: value('idea'), photo: pics.length ? 'Yes' : '', handover: value('handover'), sketch: designLink() };
+    message = cakeMessage({ occasion: label('occasion'), date: date.value, shape: label('shape'), tiers: label('tiers').toLowerCase(), colour: colour().label, flavour: value('flavour') && label('flavour'), name: value('name'), size: value('size'), idea: value('idea'), photo: pics.length ? (lang === 'hi' ? `${pics.length}, ऑर्डर के साथ` : `${pics.length} with my order`) : '', handover: label('handover'), sketch: designLink() }, lang);
     $('message').textContent = message;
     $('done').hidden = true;
     review.hidden = false;

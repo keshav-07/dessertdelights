@@ -2,15 +2,18 @@
 import { h, type Child } from '../lib/dom.ts';
 import { niceDate, whatsappLink } from '../lib/order.ts';
 import { hindi, occasions } from '../lib/cake.ts';
-import { clock, cleanPhone, dueNow, orderNo, rupees, stepMessage, stepNames, steps, type Status } from '../lib/shop.ts';
+import { clock, cleanPhone, closedOn, dayName, dueNow, isDayOff, orderNo, rupees, similar, stepMessage, stepNames, steps, weekday, wishMessage, type Status, type Wish } from '../lib/shop.ts';
+import { shrink } from '../lib/shrink.ts';
+import { business } from '../config/business.ts';
 import type { Item, Question, Sections, Story } from '../lib/live.ts';
 import { festivalDates, festivalFor, festivals, type Choice } from '../lib/festival.ts';
 
-interface Order { id: number; token: string; customer: number; source: string; status: Status; due: string; details: Record<string, string>; lang: 'en' | 'hi'; price: number | null; advance: number; paid: number; claim: string; note: string; created: string; private_note: string; remind: number; name: string; phone: string }
-interface Customer { id: number; name: string; phone: string; orders: number; spent: number | null; last: string | null }
+interface Order { id: number; token: string; customer: number; source: string; status: Status; due: string; details: Record<string, string>; lang: 'en' | 'hi'; price: number | null; advance: number; paid: number; claim: string; note: string; created: string; private_note: string; remind: number; name: string; phone: string; pics: string[]; cake: string; wish: Wish | null; cost: number | null }
+interface Customer { id: number; name: string; phone: string; orders: number; spent: number | null; last: string | null; note: string }
 interface Review { id: number; order_id: number; name: string; stars: number; text: string; shown: number }
+interface Reply { name: string; en: string; hi: string }
 interface Words { en: string; hi: string }
-interface Settings { texts?: Record<string, Words>; pictures?: Record<string, string>; fullDates?: string[]; flavours?: Words[]; news?: string; newsHi?: string; upi?: string; payee?: string; advance?: number; sections?: Sections; questions?: Question[] | null; perKg?: number; festival?: Choice; stories?: Story[] }
+interface Settings { texts?: Record<string, Words>; pictures?: Record<string, string>; fullDates?: string[]; daysOff?: number[]; openDates?: string[]; replies?: Reply[] | null; flavours?: Words[]; news?: string; newsHi?: string; upi?: string; payee?: string; advance?: number; sections?: Sections; questions?: Question[] | null; perKg?: number; festival?: Choice; stories?: Story[] }
 interface All { today: string; orders: Order[]; customers: Customer[]; items: Item[]; reviews: Review[]; settings: Settings }
 type Start = { cakes: (Pick<Item, 'id' | 'name' | 'name_hi' | 'category' | 'home'> & { src: string })[]; texts: Record<string, Words & { where: string }>; categories: { id: string; name: string; hi: string }[]; flavours: Words[] };
 
@@ -59,25 +62,10 @@ const stepName = (s: Status) => stepNames[s][hi ? 1 : 0];
 const what = (o: Order) => [o.details.what, word(o.details.occasion ?? ''), o.details.flavour, o.details.size].filter(Boolean).join(', ') || T('Cake', 'केक');
 const trackLink = (o: Order) => `${location.origin}${o.lang === 'hi' ? '/hi' : ''}/order/#${o.token}`;
 const tell = (o: Order) => { location.href = whatsappLink(o.phone, stepMessage(o, trackLink(o), o.lang, niceDate(o.due, o.lang))); };
+const asks = (o: Order) => Boolean(o.wish && !o.wish.answer && openOrder(o));
+const needsHer = (o: Order) => o.status === 'new' || Boolean(o.claim && o.status !== 'cancelled') || asks(o);
+const noteOf = (o: Order) => all.customers.find((c) => c.id === o.customer)?.note ?? '';
 
-/** Makes any phone photo upright and light, about 90 KB, before it is sent. It tries a good quality first and goes lower only for busy photos. */
-const lightEnough = 90_000;
-async function shrink(file: ImageBitmapSource): Promise<Blob> {
-  const pic = await createImageBitmap(file).catch(() => { throw new Error(T('This photo could not be opened. Try another one.', 'यह फ़ोटो नहीं खुली। दूसरी चुनें।')); });
-  let best: Blob | null = null;
-  for (const [side, quality] of [[900, 0.8], [900, 0.65], [760, 0.65], [760, 0.5]] as const) {
-    const k = Math.min(1, side / Math.max(pic.width, pic.height)), c = h('canvas', { width: Math.max(1, Math.round(pic.width * k)), height: Math.max(1, Math.round(pic.height * k)) }), g = c.getContext('2d')!;
-    g.imageSmoothingQuality = 'high'; g.fillStyle = '#fff6ea'; g.fillRect(0, 0, c.width, c.height); g.drawImage(pic, 0, 0, c.width, c.height);
-    const as = (type: string) => new Promise<Blob | null>((ok) => c.toBlob(ok, type, quality));
-    // iPhones cannot make WebP and hand back a large PNG instead, so they use JPEG.
-    let made = await as('image/webp'); if (made?.type !== 'image/webp') made = await as('image/jpeg');
-    if (made && (!best || made.size < best.size)) best = made;
-    if (best && best.size <= lightEnough) break;
-  }
-  pic.close();
-  if (!best) throw new Error(T('This photo could not be opened. Try another one.', 'यह फ़ोटो नहीं खुली। दूसरी चुनें।'));
-  return best;
-}
 const weight = (bytes: number) => (bytes < 1_000_000 ? `${Math.max(1, Math.round(bytes / 1000))} KB` : `${(bytes / 1_000_000).toFixed(1)} MB`);
 function photoPicker(now: string) {
   let picked: Blob | null = null, original: File | null = null, plain: Blob | null = null;
@@ -100,7 +88,7 @@ function photoPicker(now: string) {
 }
 
 /* ---------- frame ---------- */
-const badge = () => all.orders.filter((o) => o.status === 'new' || (o.claim && o.status !== 'cancelled')).length;
+const badge = () => all.orders.filter(needsHer).length;
 function frame(title: string, goBack: (() => void) | null, ...inside: Child[]) {
   back = goBack;
   const tabs: [string, string, string, () => void][] = [['orders', '🧾', T('Orders', 'ऑर्डर'), orders], ['cakes', '🎂', T('Cakes', 'केक'), cakes], ['site', '✏️', T('Website', 'वेबसाइट'), website], ['people', '👥', T('Customers', 'ग्राहक'), people]];
@@ -144,14 +132,80 @@ function baking() {
   const list = inside.filter((o) => ['confirmed', 'baking', 'ready'].includes(o.status)).sort((a, b) => at(a).localeCompare(at(b))), waiting = inside.length - list.length, left = list.filter((o) => o.status !== 'ready'), flavours = new Map<string, number>();
   for (const o of left) if (o.details.flavour) flavours.set(o.details.flavour, (flavours.get(o.details.flavour) ?? 0) + 1);
   const names = [T('Today', 'आज'), T('Tomorrow', 'कल'), T('Next 7 days', 'अगले 7 दिन')], total = [...flavours].map(([f, n]) => `${f} × ${n}`).join(', ');
-  const lines = (o: Order) => { const d = o.details; return [d.what, d.idea].concat([[d.size, d.flavour, word(d.shape ?? ''), word(d.tiers ?? ''), d.colour].filter(Boolean).join(', '), d.name && `${T('Name on cake', 'केक पर नाम')}: ${d.name}`, o.private_note && `${T('My note', 'मेरा नोट')}: ${o.private_note}`]).filter((x): x is string => Boolean(x)); };
+  const lines = (o: Order) => { const d = o.details; return [d.what, d.idea].concat([[d.size, d.flavour, word(d.shape ?? ''), word(d.tiers ?? ''), d.colour].filter(Boolean).join(', '), d.name && `${T('Name on cake', 'केक पर नाम')}: ${d.name}`, o.private_note && `${T('My note', 'मेरा नोट')}: ${o.private_note}`, noteOf(o) && `${T('About them', 'ग्राहक के बारे में')}: ${noteOf(o)}`]).filter((x): x is string => Boolean(x)); };
   const plain = [`${T('Baking list', 'बेकिंग लिस्ट')}: ${names[span]}`, total, ...list.map((o) => `${o.status === 'ready' ? '✅' : '▫️'} ${orderNo(o.id)} ${o.name}, ${near(o.due)} ${clock(o.details.time, hi ? 'hi' : 'en')}\n${lines(o).join('\n')}`)].filter(Boolean).join('\n\n');
   frame(T('Baking list', 'बेकिंग लिस्ट'), home, h('div', { className: 'pills' }, ...names.map((name, i) => { const b = h('button', { type: 'button', textContent: name, onclick: () => { span = i; baking(); } }); b.setAttribute('aria-pressed', String(i === span)); return b; })),
     h('section', { className: 'card' }, h('div', { className: 'row' }, h('h2', { textContent: names[span] }), h('b', { textContent: T(`${left.length} to make`, `${left.length} बनाने हैं`) })), total && h('p', { textContent: total })),
     waiting > 0 && h('p', { className: 'tag new', textContent: T(`${waiting} more not confirmed yet. See Orders.`, `${waiting} और अभी पक्के नहीं हुए। ऑर्डर में देखें।`) }),
-    ...list.map((o) => h('section', { className: `card${o.status === 'ready' ? ' off' : ''}` }, h('div', { className: 'row' }, h('h3', { textContent: [near(o.due), clock(o.details.time, hi ? 'hi' : 'en')].filter(Boolean).join(', ') }), h('span', { className: `tag ${o.status}`, textContent: stepName(o.status) })), h('div', {}, h('b', { textContent: `${o.name} · ${orderNo(o.id)}` }), ...lines(o).map((x) => h('p', { textContent: x }))),
+    ...list.map((o) => h('section', { className: `card${o.status === 'ready' ? ' off' : ''}` }, h('div', { className: 'row' }, h('h3', { textContent: [near(o.due), clock(o.details.time, hi ? 'hi' : 'en')].filter(Boolean).join(', ') }), h('span', { className: `tag ${o.status}`, textContent: stepName(o.status) })), h('div', {}, h('b', { textContent: `${o.name} · ${orderNo(o.id)}` }), ...lines(o).map((x) => h('p', { textContent: x }))), o.pics.length > 0 && h('div', { className: 'shots' }, ...o.pics.map((p) => h('img', { src: `/photo/${p}`, alt: T('Photo from the customer', 'ग्राहक की फ़ोटो') }))),
       h('div', { className: 'two-up no-print' }, o.status === 'confirmed' ? button(T('Started', 'शुरू किया'), async () => { await save('order', { id: o.id, status: 'baking' }); baking(); }, 'btn') : o.status === 'baking' && button(T('It is ready', 'तैयार है'), async () => { await save('order', { id: o.id, status: 'ready' }); baking(); tell(all.orders.find((x) => x.id === o.id)!); }, 'btn'), button(T('Open order', 'ऑर्डर खोलें'), () => order(o.id), 'btn second')))),
     !list.length && h('p', { className: 'card soft', textContent: T('Nothing to bake here.', 'यहाँ बनाने को कुछ नहीं है।') }), list.length > 0 && h('div', { className: 'two-up no-print' }, button(T('Print', 'प्रिंट'), () => print(), 'btn second'), h('a', { className: 'btn second', href: `https://wa.me/?text=${encodeURIComponent(plain)}`, textContent: T('Send to helper', 'साथी को भेजें') })));
+}
+
+/* ---------- slip for the box ---------- */
+function slip(id: number) {
+  const o = all.orders.find((x) => x.id === id)!, d = o.details, rest = Math.max(0, (o.price ?? 0) - o.paid);
+  const rows = [[niceDate(o.due), clock(d.time, 'en')].filter(Boolean).join(', '), [d.what, d.size, d.flavour].filter(Boolean).join(', '), d.name && `“${d.name}”`, d.handover === 'Delivery' ? 'Delivery' : ''].filter((x): x is string => Boolean(x));
+  frame(T('Slip for the box', 'डिब्बे की पर्ची'), () => order(id), h('section', { className: 'slip', lang: 'en' }, h('b', { textContent: 'Dessert Delights' }), h('h2', { textContent: o.name }), h('p', { textContent: orderNo(o.id) }), ...rows.map((x) => h('p', { textContent: x })), o.price !== null && h('p', { className: 'due', textContent: rest ? `To pay: ${rupees(rest)}` : 'Paid in full' }), h('small', { textContent: `100% vegetarian, eggless · ${business.phoneDisplay.replace(' ', '\u00a0')}` })),
+    h('p', { className: 'soft no-print', textContent: T('Print it and stick it on the box, or copy it by hand.', 'प्रिंट करके डिब्बे पर चिपकाएँ, या हाथ से लिख लें।') }), h('div', { className: 'no-print page', style: 'padding:0' }, button(T('Print', 'प्रिंट'), () => print()), button(T('Back to the order', 'ऑर्डर पर वापस'), () => order(id), 'btn second wide')));
+}
+
+/* ---------- ready replies ---------- */
+const firstReplies = (): Reply[] => { const off = all.settings.daysOff ?? [], hours = all.settings.texts?.hours; return [
+  { name: 'Location', en: `We are at ${business.street}, ${business.landmark}, ${business.town}. Directions: ${business.directions}`, hi: `हम गजाधर भगत रोड, वोडाफ़ोन टावर के पास, नवगछिया में हैं। रास्ता: ${business.directions}` },
+  { name: 'Timing', en: `We are open from ${hours?.en || business.hours}.${off.length ? ` We are closed on ${closedOn(off, 'en')}.` : ''}`, hi: `हम ${hours?.hi || business.hoursHi} खुले रहते हैं।${off.length ? ` ${closedOn(off, 'hi')} को बंद रहता है।` : ''}` },
+  { name: 'How to order', en: `Please choose your cake here. It takes about two minutes: ${location.origin}/custom-cakes/`, hi: `अपना केक यहाँ चुनें, लगभग दो मिनट लगते हैं: ${location.origin}/hi/custom-cakes/` },
+  { name: 'Payment', en: 'You can pay by UPI to {upi}. Please send us a screenshot after paying.', hi: 'आप {upi} पर UPI से भुगतान कर सकते हैं। भुगतान के बाद स्क्रीनशॉट भेज दें।' },
+  { name: 'Fully booked', en: 'Sorry, we are fully booked for that day. Would another date work for you?', hi: 'माफ़ कीजिए, उस दिन की सारी बुकिंग हो चुकी है। क्या कोई और तारीख़ चलेगी?' },
+  { name: 'Notice needed', en: 'Regular cakes need 1 day and custom cakes need 2 days.', hi: 'सामान्य केक के लिए 1 दिन और कस्टम केक के लिए 2 दिन चाहिए।' },
+]; };
+/** The payment reply waits until her UPI ID is saved, so a customer never gets a message with a gap in it. */
+const replyList = () => (all.settings.replies ?? firstReplies()).filter((x) => all.settings.upi || !`${x.en}${x.hi}`.includes('{upi}'));
+const fill = (x: Reply, lang: 'en' | 'hi', name = '') => { const words = ((lang === 'hi' ? x.hi : x.en) || x.en || x.hi).replaceAll('{upi}', all.settings.upi ?? ''); return `${lang === 'hi' ? 'नमस्ते' : 'Hello'}${name && ` ${name}`},\n\n${words}\n\nDessert Delights`; };
+let speak: 'en' | 'hi' = 'hi';
+function replies() {
+  const langs: ['hi' | 'en', string][] = [['hi', 'हिन्दी'], ['en', 'English']];
+  frame(T('Ready replies', 'तैयार जवाब'), home, h('p', { className: 'soft', textContent: T('Tap Send, then choose the chat in WhatsApp. On an order page the reply goes straight to that customer.', '“भेजें” दबाएँ, फिर WhatsApp में चैट चुनें। ऑर्डर पेज से जवाब सीधे उसी ग्राहक को जाता है।') }),
+    h('div', { className: 'pills' }, ...langs.map(([l, name]) => { const b = h('button', { type: 'button', textContent: name, onclick: () => { speak = l; replies(); } }); b.setAttribute('aria-pressed', String(l === speak)); return b; })),
+    ...replyList().map((x) => { const words = fill(x, speak); return h('section', { className: 'card' }, h('h2', { textContent: x.name }), h('p', { textContent: words.split('\n\n').slice(1, -1).join('\n'), lang: speak, style: 'overflow-wrap:anywhere' }), h('div', { className: 'two-up' }, h('a', { className: 'btn', href: `https://wa.me/?text=${encodeURIComponent(words)}`, textContent: T('Send', 'भेजें') }), button(T('Copy', 'कॉपी'), async () => { await navigator.clipboard.writeText(words); toast(T('Copied', 'कॉपी हो गया')); }, 'btn second'))); }),
+    !all.settings.upi && !all.settings.replies && h('p', { className: 'soft', textContent: T('A payment reply appears here once your UPI ID is saved.', 'UPI ID सेव करते ही भुगतान वाला जवाब यहाँ दिखेगा।') }), button(T('Change these replies', 'ये जवाब बदलें'), editReplies, 'btn second wide'));
+}
+function editReplies() {
+  const boxes = h('div', { className: 'page', style: 'padding:0' }), rows = new Map<HTMLElement, () => Reply>();
+  const add = (x: Reply, open = false) => {
+    const name = input(x.name, { maxLength: 40 }), en = h('textarea', { rows: 4, maxLength: 700, value: x.en }), hin = h('textarea', { rows: 4, maxLength: 700, value: x.hi, lang: 'hi' });
+    const row = h('details', { className: 'card', open }, h('summary', { textContent: x.name || T('New reply', 'नया जवाब') }), field(T('Short name', 'छोटा नाम'), name), field('English', en), field('हिन्दी', hin), button(T('Delete this reply', 'यह जवाब हटाएँ'), () => { rows.delete(row); row.remove(); toast(T('Tap Save to finish', 'पूरा करने के लिए सेव दबाएँ')); }, 'quiet'));
+    rows.set(row, () => ({ name: name.value.trim(), en: en.value.trim(), hi: hin.value.trim() })); boxes.append(row);
+  };
+  (all.settings.replies ?? firstReplies()).forEach((x) => add(x));
+  frame(T('Change replies', 'जवाब बदलें'), replies, h('p', { className: 'soft', textContent: T('“Hello” and “Dessert Delights” are added by themselves. Write {upi} where your UPI ID should appear.', '“नमस्ते” और “Dessert Delights” अपने आप जुड़ जाते हैं। जहाँ UPI ID चाहिए वहाँ {upi} लिखें।') }), boxes, button(T('+ Add a reply', '+ जवाब जोड़ें'), () => add({ name: '', en: '', hi: '' }, true), 'btn second wide'),
+    button(T('Save', 'सेव करें'), async () => { await save('settings', { replies: [...rows.values()].map((get) => get()).filter((x) => x.name || x.en || x.hi) }); replies(); }), Boolean(all.settings.replies) && button(T('Bring back the original replies', 'पुराने जवाब वापस लाएँ'), async () => { if (sure(T('Undo all your changes to the replies?', 'जवाबों के सारे बदलाव वापस लें?'))) { await save('settings', { replies: null }); replies(); } }, 'quiet'));
+}
+
+/* ---------- calendar ---------- */
+let month = '', chosenDay = '';
+/** A month at a glance: how many orders each day has, which days are full, and which are days off. */
+function calendar() {
+  month ||= all.today.slice(0, 7); chosenDay ||= all.today;
+  const lang = hi ? 'hi-IN' : 'en-IN', [y, m] = month.split('-').map(Number) as [number, number], count = new Date(Date.UTC(y, m, 0)).getUTCDate(), set = all.settings, full = set.fullDates ?? [], off = set.daysOff ?? [], openDays = set.openDates ?? [];
+  const move = (n: number) => { month = new Date(Date.UTC(y, m - 1 + n, 1)).toISOString().slice(0, 7); chosenDay = month === all.today.slice(0, 7) ? all.today : `${month}-01`; calendar(); };
+  const on = (iso: string) => all.orders.filter((o) => o.due === iso && o.status !== 'cancelled'), state = (iso: string) => (full.includes(iso) ? 'full' : isDayOff(iso, set) ? 'off' : '');
+  const days = Array.from({ length: count }, (_, i) => {
+    const iso = `${month}-${String(i + 1).padStart(2, '0')}`, n = on(iso).length, s = state(iso), b = h('button', { type: 'button', className: `${s} ${n >= 3 ? 'busy' : n ? 'some' : ''} ${iso < all.today ? 'past' : ''}`, onclick: () => { chosenDay = iso; const at = scrollY; calendar(); scrollTo(0, at); } }, h('span', { textContent: String(i + 1), ariaHidden: 'true' }), n > 0 && h('b', { textContent: String(n), ariaHidden: 'true' }), h('span', { className: 'sr', textContent: [niceDate(iso, hi ? 'hi' : 'en'), T(`${n} orders`, `${n} ऑर्डर`), s === 'full' ? T('full', 'भरा हुआ') : s === 'off' ? T('day off', 'छुट्टी') : ''].filter(Boolean).join(', ') }));
+    b.setAttribute('aria-pressed', String(iso === chosenDay)); if (iso === all.today) b.setAttribute('aria-current', 'date'); if (i === 0) b.style.gridColumnStart = String(weekday(iso) + 1); return b;
+  });
+  const day = chosenDay, s = state(day), list = on(day).sort((a, b) => (a.details.time ?? '99').localeCompare(b.details.time ?? '99')), put = async (body: Settings) => { const at = scrollY; await save('settings', body); calendar(); scrollTo(0, at); }, ahead = (l: string[]) => l.filter((d) => d >= all.today);
+  const ticks = Array.from({ length: 7 }, (_, n) => { const b = h('button', { type: 'button', textContent: dayName(n, hi ? 'hi' : 'en'), onclick: () => { const next = off.includes(n) ? off.filter((d) => d !== n) : [...off, n]; if (next.length > 6) return toast(T('Keep at least one day open.', 'कम से कम एक दिन खुला रखें।'), true); void put({ daysOff: next }).catch((e: Error) => toast(e.message, true)); } }); b.setAttribute('aria-pressed', String(off.includes(n))); return b; });
+  frame(T('Calendar', 'कैलेंडर'), home,
+    h('section', { className: 'card' }, h('div', { className: 'row' }, h('button', { type: 'button', className: 'mini', textContent: '‹', ariaLabel: T('Month before', 'पिछला महीना'), onclick: () => move(-1) }), h('h2', { textContent: new Date(Date.UTC(y, m - 1, 1)).toLocaleDateString(lang, { month: 'long', year: 'numeric', timeZone: 'UTC' }) }), h('button', { type: 'button', className: 'mini', textContent: '›', ariaLabel: T('Next month', 'अगला महीना'), onclick: () => move(1) })),
+      h('div', { className: 'month' }, ...Array.from({ length: 7 }, (_, n) => h('i', { ariaHidden: 'true', textContent: new Date(Date.UTC(2026, 1, 1 + n)).toLocaleDateString(lang, { weekday: 'narrow', timeZone: 'UTC' }) })), ...days),
+      h('p', { className: 'key' }, ...([['some', T('Has orders', 'ऑर्डर हैं')], ['busy', T('3 or more', '3 या ज़्यादा')], ['full', T('Full', 'भरा हुआ')], ['off', T('Day off', 'छुट्टी')]] as const).map(([c, words]) => h('span', {}, h('i', { className: c }), words)))),
+    h('section', { className: 'card' }, h('div', { className: 'row' }, h('h2', { textContent: near(day) }), s && h('span', { className: 'tag new', textContent: s === 'full' ? T('Full', 'भरा हुआ') : T('Day off', 'छुट्टी') })),
+      ...list.map((o) => h('button', { type: 'button', className: 'card line', onclick: () => order(o.id) }, h('div', { className: 'row' }, h('b', { textContent: [clock(o.details.time, hi ? 'hi' : 'en'), o.name].filter(Boolean).join(' · ') }), h('span', { className: `tag ${o.status}`, textContent: stepName(o.status) })), h('span', { className: 'soft', textContent: what(o) }))),
+      !list.length && h('p', { className: 'soft', textContent: T('No orders on this day.', 'इस दिन कोई ऑर्डर नहीं।') }),
+      day >= all.today && (s === 'full' ? button(T('Open this day again', 'यह दिन फिर खोलें'), () => put({ fullDates: ahead(full).filter((d) => d !== day) }), 'btn second wide') : s === 'off' ? button(T('Take orders on this day anyway', 'इस दिन फिर भी ऑर्डर लें'), () => put({ openDates: [...ahead(openDays), day] }), 'btn second wide')
+        : h('div', { className: 'page', style: 'padding:0' }, button(T('No more orders on this day', 'इस दिन और ऑर्डर नहीं'), () => put({ fullDates: [...ahead(full), day] }), 'btn second wide'), openDays.includes(day) && off.includes(weekday(day)) && button(T('Make it a day off again', 'फिर से छुट्टी करें'), () => put({ openDates: ahead(openDays).filter((d) => d !== day) }), 'quiet')))),
+    h('section', { className: 'card' }, h('h2', { textContent: T('Weekly day off', 'हफ़्ते की छुट्टी') }), h('p', { className: 'soft', textContent: T('Customers cannot choose these days, and the website shows them next to your opening hours. Orders you already have stay.', 'ग्राहक ये दिन नहीं चुन सकते, और वेबसाइट पर समय के साथ दिखते हैं। पहले से लिए ऑर्डर बने रहते हैं।') }), h('div', { className: 'pills wrap', role: 'group', ariaLabel: T('Weekly day off', 'हफ़्ते की छुट्टी') }, ...ticks)));
 }
 
 /* ---------- numbers ---------- */
@@ -162,11 +216,13 @@ function numbers() {
   const inside = (from: number, to: number) => all.orders.filter((o) => { const n = -daysTo(o.due); return o.status !== 'cancelled' && n >= from && n < to; });
   const list = inside(0, days), before = inside(days, days * 2), sum = (l: Order[], pick: (o: Order) => number) => l.reduce((n, o) => n + pick(o), 0), got = sum(list, (o) => o.paid), left = sum(list, (o) => (['new', 'quoted'].includes(o.status) ? 0 : Math.max(0, (o.price ?? 0) - o.paid)));
   const top = (pick: (o: Order) => string | undefined) => { const n = new Map<string, number>(); for (const o of list) { const k = pick(o)?.trim(); if (k) n.set(k, (n.get(k) ?? 0) + 1); } return [...n].sort((a, b) => b[1] - a[1]).slice(0, 5); };
+  const costed = list.filter((o) => o.cost !== null && o.price), spent = sum(costed, (o) => o.cost!), sold = sum(costed, (o) => o.price!);
   const table = (title: string, rows: [string, number][]) => rows.length > 0 && h('section', { className: 'card' }, h('h3', { textContent: title }), ...rows.map(([name, n]) => h('div', {}, h('div', { className: 'row' }, h('span', { textContent: name }), h('b', { textContent: String(n) })), h('i', { className: 'meter', style: `width:${Math.round((n / rows[0]![1]) * 100)}%`, ariaHidden: 'true' }))));
   const regulars = new Set(list.filter((o) => (all.customers.find((c) => c.id === o.customer)?.orders ?? 0) > 1).map((o) => o.customer)).size;
   frame(T('My numbers', 'मेरा हिसाब'), home, h('div', { className: 'pills' }, ...names.map((name, i) => { const b = h('button', { type: 'button', textContent: name, onclick: () => { when = i; numbers(); } }); b.setAttribute('aria-pressed', String(i === when)); return b; })),
     h('div', { className: 'sums' }, ...([[String(list.length), T('Orders', 'ऑर्डर')], [rupees(got), T('Received', 'मिला')], [rupees(left), T('Still to come', 'मिलना बाक़ी')]] as const).map(([n, name]) => h('div', { className: 'card' }, h('span', { className: 'big', textContent: n, style: n.length > 6 ? 'font-size:22px' : '' }), h('span', { className: 'soft', textContent: name })))),
     when < 2 && h('p', { className: 'soft', textContent: T(`The ${days} days before that: ${before.length} orders, ${rupees(sum(before, (o) => o.paid))} received.`, `उससे पहले के ${days} दिन: ${before.length} ऑर्डर, ${rupees(sum(before, (o) => o.paid))} मिले।`) }),
+    list.length > 0 && h('section', { className: 'card' }, h('h3', { textContent: T('After ingredients', 'सामान के ख़र्च के बाद') }), costed.length ? h('dl', { className: 'facts' }, ...([[T('Price', 'क़ीमत'), sold], [T('Ingredients', 'सामान'), spent], [T('Left for you', 'आपके पास बचा'), sold - spent]] as [string, number][]).map(([k, v]) => h('div', {}, h('dt', { textContent: k }), h('dd', { textContent: rupees(v) })))) : h('p', { textContent: T('Write what the ingredients cost on an order, and your real earnings appear here.', 'ऑर्डर में सामान का ख़र्च लिखें, आपकी असली कमाई यहाँ दिखेगी।') }), costed.length > 0 && costed.length < list.length && h('p', { className: 'small', textContent: T(`Counted from ${costed.length} of ${list.length} orders, the ones with a cost written.`, `${list.length} में से ${costed.length} ऑर्डर से, जिनमें ख़र्च लिखा है।`) })),
     list.length > 0 && h('p', { className: 'soft', textContent: T(`Customers who have ordered more than once: ${regulars}`, `एक से ज़्यादा बार मँगाने वाले ग्राहक: ${regulars}`) }),
     table(T('Flavours asked for most', 'सबसे ज़्यादा माँगे गए फ़्लेवर'), top((o) => o.details.flavour)), table(T('What it was for', 'किस मौक़े के लिए'), top((o) => word(o.details.occasion ?? ''))),
     table(T('Cakes people want again', 'जैसे केक लोग चाहते हैं'), top((o) => o.details.idea?.match(/^Like your (.+?)(?:\n|$)/)?.[1] ?? o.details.idea?.match(/^आपके (.+?) जैसा/)?.[1])), table(T('Where orders came from', 'ऑर्डर कहाँ से आए'), top((o) => ({ website: T('Website', 'वेबसाइट'), phone: T('Phone call', 'फ़ोन कॉल'), 'Phone call': T('Phone call', 'फ़ोन कॉल'), Instagram: T('Instagram', 'इंस्टाग्राम'), 'At the bakery': T('At the bakery', 'बेकरी पर') })[o.source] ?? o.source)),
@@ -176,7 +232,7 @@ function numbers() {
 const openOrder = (o: Order) => !['done', 'cancelled'].includes(o.status);
 function orders() {
   const list = all.orders, open = list.filter(openOrder), groups: Record<string, Order[]> = {
-    todo: open.filter((o) => o.status === 'new' || o.claim), soon: open, all: list.filter((o) => !openOrder(o)).reverse() };
+    todo: open.filter(needsHer), soon: open, all: list.filter((o) => !openOrder(o)).reverse() };
   if (show === 'todo' && !groups.todo!.length) show = 'soon';
   const month = all.today.slice(0, 7), got = list.filter((o) => o.due.startsWith(month)).reduce((n, o) => n + o.paid, 0);
   const sums: [string, string][] = [[String(open.filter((o) => daysTo(o.due) === 0).length), T('For today', 'आज के')], [String(open.filter((o) => daysTo(o.due) === 1).length), T('For tomorrow', 'कल के')], [rupees(got), T('Paid, this month', 'इस महीने मिला')]];
@@ -184,12 +240,11 @@ function orders() {
   frame(T('My bakery', 'मेरी बेकरी'), null,
     h('div', { className: 'sums' }, ...sums.map(([n, name]) => h('div', { className: 'card' }, h('span', { className: 'big', textContent: n, style: n.length > 6 ? 'font-size:22px' : '' }), h('span', { className: 'soft', textContent: name })))),
     canAlert && !alertsOn && button(T('🔔 Turn on alerts for new orders', '🔔 नए ऑर्डर की सूचना चालू करें'), () => go(alerts), 'btn wide'),
-    button(T('👩‍🍳 Baking list', '👩‍🍳 बेकिंग लिस्ट'), () => go(baking), 'btn second wide'),
-    button(T('📊 My numbers', '📊 मेरा हिसाब'), () => go(numbers), 'btn second wide'),
+    h('div', { className: 'tools' }, button(T('👩‍🍳 Baking list', '👩‍🍳 बेकिंग लिस्ट'), () => go(baking), 'btn second'), button(T('📅 Calendar', '📅 कैलेंडर'), () => go(calendar), 'btn second'), button(T('💬 Ready replies', '💬 तैयार जवाब'), () => go(replies), 'btn second'), button(T('📊 My numbers', '📊 मेरा हिसाब'), () => go(numbers), 'btn second')),
     button(T('+ Add an order from a call or Instagram', '+ कॉल या इंस्टाग्राम वाला ऑर्डर जोड़ें'), () => go(newOrder), 'btn second wide'),
     h('div', { className: 'pills' }, ...Object.entries(names).map(([k, name]) => { const b = h('button', { type: 'button', textContent: `${name} (${groups[k]!.length})`, onclick: () => { show = k; orders(); } }); b.setAttribute('aria-pressed', String(k === show)); return b; })),
     ...groups[show]!.slice(0, 100).map((o) => h('button', { type: 'button', className: 'card', onclick: () => go(() => order(o.id)) },
-      h('div', { className: 'row' }, h('h3', { textContent: `${o.name} · ${near(o.due)}` }), h('span', { className: `tag ${o.claim ? 'claim' : o.status}`, textContent: o.claim ? T('Says paid', 'भुगतान बताया') : stepName(o.status) })),
+      h('div', { className: 'row' }, h('h3', { textContent: `${o.name} · ${near(o.due)}` }), h('span', { className: `tag ${o.claim || asks(o) ? 'claim' : o.status}`, textContent: o.claim ? T('Says paid', 'भुगतान बताया') : asks(o) ? T('Wants a change', 'बदलाव चाहिए') : stepName(o.status) })),
       h('div', { className: 'row soft' }, h('span', { textContent: `${orderNo(o.id)} · ${what(o)}` }), h('b', { textContent: o.price ? rupees(o.price) : '' })))),
     !groups[show]!.length && h('p', { className: 'card soft', textContent: T('Nothing here right now. New orders appear by themselves.', 'अभी यहाँ कुछ नहीं है। नए ऑर्डर अपने आप दिखेंगे।') }));
 }
@@ -209,18 +264,28 @@ function order(id: number) {
     advance.addEventListener('input', () => { own = true; });
     price.addEventListener('input', () => { if (!own && share && /^\d+$/.test(price.value)) advance.value = String(Math.round(Number(price.value) * share / 100 / 10) * 10); });
     const body = () => { const p = amount(price); if (!p) throw new Error(T('Write the price first.', 'पहले क़ीमत लिखें।')); return { price: p, advance: amount(advance), note: note.value, status: 'quoted' }; };
-    next = h('section', { className: 'card' }, h('h2', { textContent: o.status === 'new' ? T('What is the price?', 'क़ीमत कितनी है?') : T('Waiting for the customer', 'ग्राहक के जवाब का इंतज़ार') }), h('div', { className: 'two-up' }, field(T('Price (₹)', 'क़ीमत (₹)'), price), field(T('Advance (₹)', 'एडवांस (₹)'), advance)), field(T('Message to the customer (optional)', 'ग्राहक के लिए संदेश (ज़रूरी नहीं)'), note),
+    const past = similar(o, all.orders, all.settings.perKg), helper = past.length > 0 && h('div', { className: 'helper' }, h('b', { textContent: T('Cakes like this one before', 'पहले बने ऐसे केक') }), ...past.map((x) => h('div', { className: 'row' }, h('span', { className: 'soft', textContent: `${what(x)} · ${near(x.due)}` }), button(rupees(x.price!), () => { price.value = String(x.price); price.dispatchEvent(new Event('input')); }, 'mini'))), h('span', { className: 'small', textContent: T('Tap an amount to use it, then change it if you like.', 'रक़म दबाने पर वह लिख जाएगी, फिर चाहें तो बदलें।') }));
+    next = h('section', { className: 'card' }, h('h2', { textContent: o.status === 'new' ? T('What is the price?', 'क़ीमत कितनी है?') : T('Waiting for the customer', 'ग्राहक के जवाब का इंतज़ार') }), helper, h('div', { className: 'two-up' }, field(T('Price (₹)', 'क़ीमत (₹)'), price), field(T('Advance (₹)', 'एडवांस (₹)'), advance)), field(T('Message to the customer (optional)', 'ग्राहक के लिए संदेश (ज़रूरी नहीं)'), note),
       button(o.status === 'new' ? T('Send price on WhatsApp', 'WhatsApp पर क़ीमत भेजें') : T('Send price again', 'क़ीमत फिर भेजें'), () => change(body(), true)), button(T('Customer agreed: confirm it', 'ग्राहक मान गया: पक्का करें'), () => change({ ...body(), status: 'confirmed' }, true), 'btn second wide'));
   } else {
     const to = steps[steps.indexOf(o.status as (typeof steps)[number]) + 1];
     const names: Partial<Record<Status, string>> = { baking: T('I have started making it', 'मैंने बनाना शुरू किया'), ready: T('It is ready', 'यह तैयार है'), done: T('Handed over', 'ग्राहक को दे दिया') };
-    if (o.status !== 'cancelled' && to) next = h('section', { className: 'card' }, h('h2', { textContent: T('Next step', 'अगला काम') }), to === 'done' && rest > 0 && h('p', { className: 'tag new', textContent: T(`${rupees(rest)} is still to be paid`, `${rupees(rest)} मिलना बाक़ी है`) }), button(`${names[to]}${T(', tell customer', ', ग्राहक को बताएँ')}`, () => change({ status: to }, true)), button(T('Do it without a message', 'बिना मैसेज के करें'), () => change({ status: to }, false), 'quiet'));
+    const pic = photoPicker(o.cake ? `/photo/${o.cake}` : ''), move = async (message: boolean) => change({ status: to, ...(to === 'ready' && pic.has() && { cake: await pic.upload(o.cake) }) }, message);
+    if (o.status !== 'cancelled' && to) next = h('section', { className: 'card' }, h('h2', { textContent: T('Next step', 'अगला काम') }), to === 'done' && rest > 0 && h('p', { className: 'tag new', textContent: T(`${rupees(rest)} is still to be paid`, `${rupees(rest)} मिलना बाक़ी है`) }), to === 'ready' && h('p', { className: 'soft', textContent: T('Add a photo of the finished cake if you like. The customer sees it on their order page.', 'चाहें तो तैयार केक की फ़ोटो जोड़ें। ग्राहक उसे अपने ऑर्डर पेज पर देखेगा।') }), to === 'ready' && pic.row, button(`${names[to]}${T(', tell customer', ', ग्राहक को बताएँ')}`, () => move(true)), button(T('Do it without a message', 'बिना मैसेज के करें'), () => move(false), 'quiet'));
   }
-  const rows: [string, string][] = [[T('Date', 'तारीख़'), niceDate(o.due, hi ? 'hi' : 'en')], [T('Time', 'समय'), clock(d.time, hi ? 'hi' : 'en')], [T('Order', 'ऑर्डर'), d.what ?? ''], [T('Occasion', 'मौक़ा'), word(d.occasion ?? '')], [T('Shape', 'आकार'), [d.shape, d.tiers].filter((x): x is string => Boolean(x)).map(word).join(', ')], [T('Colour', 'रंग'), d.colour ?? ''], [T('Flavour', 'फ़्लेवर'), d.flavour ?? ''], [T('Name on cake', 'केक पर नाम'), d.name ?? ''], [T('Size', 'साइज़'), d.size ?? ''], [T('Idea', 'आइडिया'), d.idea ?? ''], [T('Photo', 'फ़ोटो'), d.photo ? T('Sending it in the chat', 'चैट में भेजेंगे') : ''], [T('Collect or deliver', 'पिकअप या डिलीवरी'), d.handover ?? ''], [T('Came from', 'कहाँ से'), o.source]];
+  const wish = o.wish, ask = wish && asks(o) && h('section', { className: 'card' }, h('h2', { textContent: T('The customer asks for a change', 'ग्राहक बदलाव चाहता है') }), h('p', { textContent: `${near(o.due)} ${clock(d.time, hi ? 'hi' : 'en')} → ${[near(wish.due), clock(wish.time, hi ? 'hi' : 'en')].filter(Boolean).join(', ')}` }), wish.note && h('p', { textContent: `“${wish.note}”` }),
+    h('p', { className: 'soft', textContent: T(`Orders already on that day: ${all.orders.filter((x) => x.id !== o.id && x.due === wish.due && openOrder(x)).length}`, `उस दिन के बाक़ी ऑर्डर: ${all.orders.filter((x) => x.id !== o.id && x.due === wish.due && openOrder(x)).length}`) }),
+    ...([[true, T('Yes, tell customer', 'हाँ, ग्राहक को बताएँ')], [false, T('No, tell customer', 'नहीं, ग्राहक को बताएँ')]] as const).map(([yes, words]) => button(words, async () => { await save('order', { id, wish: yes ? 'yes' : 'no' }); again(); const now2 = all.orders.find((x) => x.id === id)!; location.href = whatsappLink(o.phone, wishMessage(now2, yes, trackLink(o), o.lang, [niceDate(now2.due, o.lang), clock(now2.details.time, o.lang)].filter(Boolean).join(', '))); }, yes ? 'btn wide' : 'btn second wide')));
+  const quick = h('div', { className: 'pills' }, ...replyList().map((x) => h('a', { className: 'pill', href: whatsappLink(o.phone, fill(x, o.lang, o.name)), textContent: x.name })));
+  const spent = cash(o.cost), cakePic = photoPicker(o.cake ? `/photo/${o.cake}` : '');
+  const rows: [string, string][] = [[T('Date', 'तारीख़'), niceDate(o.due, hi ? 'hi' : 'en')], [T('Time', 'समय'), clock(d.time, hi ? 'hi' : 'en')], [T('Order', 'ऑर्डर'), d.what ?? ''], [T('Occasion', 'मौक़ा'), word(d.occasion ?? '')], [T('Shape', 'आकार'), [d.shape, d.tiers].filter((x): x is string => Boolean(x)).map(word).join(', ')], [T('Colour', 'रंग'), d.colour ?? ''], [T('Flavour', 'फ़्लेवर'), d.flavour ?? ''], [T('Name on cake', 'केक पर नाम'), d.name ?? ''], [T('Size', 'साइज़'), d.size ?? ''], [T('Idea', 'आइडिया'), d.idea ?? ''], [T('Photo', 'फ़ोटो'), d.photo && !o.pics.length ? T('Look in the chat', 'चैट में देखें') : ''], [T('Collect or deliver', 'पिकअप या डिलीवरी'), d.handover ?? ''], [T('Came from', 'कहाँ से'), o.source]];
   const pay = cash(rest), due = input(o.due, { type: 'date' }), time = input(d.time, { type: 'time' }), mine = h('textarea', { rows: 2, maxLength: 400, value: o.private_note }), price2 = cash(o.price), paid2 = cash(o.paid);
-  frame(orderNo(o.id), home, h('div', { className: 'row' }, h('h2', { textContent: o.name }), h('span', { className: `tag ${o.status}`, textContent: stepName(o.status) })), next,
-    h('section', { className: 'card' }, h('div', { className: 'two-up' }, h('a', { className: 'btn second', href: `https://wa.me/${o.phone}`, textContent: 'WhatsApp' }), h('a', { className: 'btn second', href: `tel:+${o.phone}`, textContent: T('Call', 'कॉल करें') })), h('dl', { className: 'facts' }, ...rows.filter(([, v]) => v).map(([k, v]) => h('div', {}, h('dt', { textContent: k }), h('dd', { textContent: v })))), d.sketch?.startsWith(location.origin) && h('a', { href: d.sketch, target: '_blank', textContent: T('See the cake drawing', 'केक का चित्र देखें') })),
-    o.price !== null && h('section', { className: 'card' }, h('h3', { textContent: T('Money', 'पैसा') }), h('dl', { className: 'facts' }, ...([[T('Price', 'क़ीमत'), o.price], [T('Received', 'मिला'), o.paid], [T('Left', 'बाक़ी'), rest]] as [string, number][]).map(([k, v]) => h('div', {}, h('dt', { textContent: k }), h('dd', { textContent: rupees(v) })))), rest > 0 && !o.claim && field(T('Got money now? (₹)', 'अभी पैसा मिला? (₹)'), pay), rest > 0 && !o.claim && button(T('Add this payment', 'यह भुगतान जोड़ें'), () => { const n = amount(pay); if (!n) throw new Error(T('Write the amount.', 'रक़म लिखें।')); return change({ received: n }, false); }, 'btn second wide')),
+  frame(orderNo(o.id), home, h('div', { className: 'row' }, h('h2', { textContent: o.name }), h('span', { className: `tag ${o.status}`, textContent: stepName(o.status) })), ask, next, noteOf(o) && h('p', { className: 'tag new', textContent: `📝 ${noteOf(o)}` }),
+    o.pics.length > 0 && h('section', { className: 'card' }, h('h3', { textContent: T('Photos from the customer', 'ग्राहक की फ़ोटो') }), h('div', { className: 'shots' }, ...o.pics.map((p, i) => h('a', { href: `/photo/${p}`, target: '_blank', ariaLabel: T(`Open photo ${i + 1}`, `फ़ोटो ${i + 1} खोलें`) }, h('img', { src: `/photo/${p}`, alt: '' }))))),
+    h('section', { className: 'card' }, h('div', { className: 'two-up' }, h('a', { className: 'btn second', href: `https://wa.me/${o.phone}`, textContent: 'WhatsApp' }), h('a', { className: 'btn second', href: `tel:+${o.phone}`, textContent: T('Call', 'कॉल करें') })), h('b', { textContent: T('Ready replies', 'तैयार जवाब') }), quick, h('dl', { className: 'facts' }, ...rows.filter(([, v]) => v).map(([k, v]) => h('div', {}, h('dt', { textContent: k }), h('dd', { textContent: v })))), d.sketch?.startsWith(location.origin) && h('a', { href: d.sketch, target: '_blank', textContent: T('See the cake drawing', 'केक का चित्र देखें') })),
+    o.price !== null && h('section', { className: 'card' }, h('h3', { textContent: T('Money', 'पैसा') }), h('dl', { className: 'facts' }, ...([[T('Price', 'क़ीमत'), o.price], [T('Received', 'मिला'), o.paid], [T('Left', 'बाक़ी'), rest]] as [string, number][]).map(([k, v]) => h('div', {}, h('dt', { textContent: k }), h('dd', { textContent: rupees(v) })))), rest > 0 && !o.claim && field(T('Got money now? (₹)', 'अभी पैसा मिला? (₹)'), pay), rest > 0 && !o.claim && button(T('Add this payment', 'यह भुगतान जोड़ें'), () => { const n = amount(pay); if (!n) throw new Error(T('Write the amount.', 'रक़म लिखें।')); return change({ received: n }, false); }, 'btn second wide'), field(T('Ingredients cost me (₹)', 'सामान पर मेरा ख़र्च (₹)'), spent, o.cost !== null && o.price ? T(`Left after ingredients: ${rupees(o.price - o.cost)}`, `सामान के बाद बचा: ${rupees(o.price - o.cost)}`) : T('Only you see this.', 'यह सिर्फ़ आपको दिखता है।')), button(T('Save cost', 'ख़र्च सेव करें'), () => change({ cost: amount(spent) }, false), 'btn second wide')),
+    ['ready', 'done'].includes(o.status) && h('details', { className: 'card' }, h('summary', { textContent: o.cake ? T('Photo the customer sees', 'ग्राहक को दिखने वाली फ़ोटो') : T('Show the customer a photo of the cake', 'ग्राहक को केक की फ़ोटो दिखाएँ') }), cakePic.row, button(T('Save photo', 'फ़ोटो सेव करें'), async () => { if (!cakePic.has()) throw new Error(T('Choose a photo first.', 'पहले फ़ोटो चुनें।')); await change({ cake: await cakePic.upload(o.cake) }, false); }), Boolean(o.cake) && button(T('Remove the photo', 'फ़ोटो हटाएँ'), () => change({ cake: '' }, false), 'quiet')),
+    button(T('🏷️ Slip for the box', '🏷️ डिब्बे की पर्ची'), () => slip(id), 'btn second wide'),
     h('details', { className: 'card' }, h('summary', { textContent: T('Change this order', 'ऑर्डर बदलें') }), h('div', { className: 'page', style: 'padding:0' }, h('div', { className: 'two-up' }, field(T('Date', 'तारीख़'), due), field(T('Pickup time', 'कितने बजे'), time)), h('div', { className: 'two-up' }, field(T('Price (₹)', 'क़ीमत (₹)'), price2), field(T('Total received (₹)', 'कुल मिला (₹)'), paid2)), field(T('My own note (customer never sees it)', 'मेरा नोट (ग्राहक को नहीं दिखता)'), mine),
       button(T('Save changes', 'बदलाव सेव करें'), () => { const p = amount(paid2) ?? 0; return change({ due: due.value, time: time.value, price: amount(price2), private_note: mine.value, ...(p !== o.paid && { paid: p }) }, false); }), button(T('Copy the customer’s link', 'ग्राहक का लिंक कॉपी करें'), async () => { await navigator.clipboard.writeText(trackLink(o)); toast(T('Copied', 'कॉपी हो गया')); }, 'btn second wide'),
       openOrder(o) ? button(T('Cancel this order', 'ऑर्डर रद्द करें'), async () => { if (sure(T('Cancel this order?', 'यह ऑर्डर रद्द करें?'))) await change({ status: 'cancelled' }, sure(T('Also tell the customer on WhatsApp?', 'ग्राहक को WhatsApp पर बताएँ?'))); }, 'quiet') : button(T('Open this order again', 'ऑर्डर फिर खोलें'), () => change({ status: 'confirmed' }, false), 'quiet'), button(T('Delete this order for ever', 'ऑर्डर हमेशा के लिए मिटाएँ'), async () => { if (sure(T('This cannot be undone. Delete this order and its payment record?', 'यह वापस नहीं होगा। ऑर्डर और उसका भुगतान रिकॉर्ड मिटाएँ?'))) { await save('order-delete', { id }, T('Deleted', 'मिटा दिया')); close(); } }, 'quiet'))));
@@ -348,7 +413,7 @@ function stories() {
 }
 function website() {
   const waiting = all.reviews.filter((r) => !r.shown).length, list: [string, string, () => void][] = [
-    [T('📢 Announcement', '📢 सूचना'), T('A line across the top, like “Closed on Monday”', 'सबसे ऊपर एक लाइन, जैसे “सोमवार को बंद”'), news], [T('📅 Full days', '📅 भरे हुए दिन'), T('Days you cannot take more cakes', 'जिन दिनों और केक नहीं ले सकते'), fullDays], [T('💰 UPI payment', '💰 UPI भुगतान'), all.settings.upi || T('Not set up yet', 'अभी सेट नहीं है'), payment],
+    [T('📢 Announcement', '📢 सूचना'), T('A line across the top, like “Closed on Monday”', 'सबसे ऊपर एक लाइन, जैसे “सोमवार को बंद”'), news], [T('📅 Full days and days off', '📅 भरे हुए दिन और छुट्टी'), T('Days you cannot take more cakes', 'जिन दिनों और केक नहीं ले सकते'), calendar], [T('💰 UPI payment', '💰 UPI भुगतान'), all.settings.upi || T('Not set up yet', 'अभी सेट नहीं है'), payment],
     [T('⭐ Reviews', '⭐ रिव्यू'), waiting ? T(`${waiting} waiting for you`, `${waiting} आपके इंतज़ार में`) : T('Choose which ones to show', 'चुनें कौन-से दिखाने हैं'), reviews], [T('🍰 Flavours', '🍰 फ़्लेवर'), T('The choices in the cake form', 'केक फ़ॉर्म के विकल्प'), flavourList], [T('🎉 Festival look', '🎉 त्योहार की सजावट'), festivalNow(), festive], [T('💡 From idea to cake', '💡 आइडिया से केक तक'), T('A customer’s idea beside your cake', 'ग्राहक का आइडिया और आपका केक साथ में'), stories], [T('⚖️ Cake size guide', '⚖️ केक साइज़ गाइड'), T(`1 kg is enough for ${all.settings.perKg ?? 10} people`, `1 किलो ${all.settings.perKg ?? 10} लोगों के लिए`), sizeGuide], [T('🖼️ Pictures', '🖼️ तस्वीरें'), T('Homepage, Shruti and menu pictures', 'होमपेज, श्रुति और मेन्यू की तस्वीरें'), pictures], [T('✏️ Words', '✏️ शब्द'), T('Titles, about Shruti, opening hours', 'शीर्षक, श्रुति के बारे में, समय'), words], [T('❓ Questions', '❓ सवाल-जवाब'), T('Change, add or delete answers', 'जवाब बदलें, जोड़ें या हटाएँ'), questions], [T('🔔 Phone alerts', '🔔 फ़ोन पर सूचना'), alertsOn ? T('On', 'चालू') : T('Off', 'बंद'), alerts]];
   frame(T('Website', 'वेबसाइट'), null, ...list.map(([name, about, open]) => h('button', { type: 'button', className: 'card', onclick: () => go(open) }, h('h3', { textContent: name }), h('span', { className: 'soft', textContent: about }))), h('a', { className: 'btn second wide', href: '/', target: '_blank', textContent: T('See my website', 'मेरी वेबसाइट देखें') }));
 }
@@ -356,11 +421,6 @@ const keep = (body: Settings, then: () => void = close) => save('settings', body
 function news() {
   const en = input(all.settings.news, { maxLength: 140 }), hin = input(all.settings.newsHi, { maxLength: 140, lang: 'hi' });
   frame(T('Announcement', 'सूचना'), home, h('section', { className: 'card' }, field(T('What do you want to say?', 'क्या बताना है?'), en, T('Leave empty to remove it.', 'हटाने के लिए ख़ाली छोड़ दें।')), field(T('The same in Hindi (optional)', 'यही हिन्दी में (ज़रूरी नहीं)'), hin)), button(T('Save', 'सेव करें'), () => keep({ news: en.value.trim(), newsHi: hin.value.trim() })));
-}
-function fullDays() {
-  const days = [...(all.settings.fullDates ?? [])].filter((d) => d >= all.today).sort(), day = input('', { type: 'date', min: all.today });
-  frame(T('Full days', 'भरे हुए दिन'), home, h('section', { className: 'card' }, h('p', { textContent: T('Customers cannot choose these days.', 'ग्राहक ये दिन नहीं चुन सकते।') }), field(T('Add a day', 'दिन जोड़ें'), day), button(T('Mark as full', 'भरा हुआ करें'), () => { if (!day.value) throw new Error(T('Choose a day.', 'दिन चुनें।')); return keep({ fullDates: [...new Set([...days, day.value])] }, fullDays); })),
-    h('div', { className: 'days' }, ...days.map((d) => button(`${near(d)}  ✕`, () => keep({ fullDates: days.filter((x) => x !== d) }, fullDays), ''))), days.length > 0 && h('p', { className: 'soft', textContent: T('Tap a day to open it again.', 'दिन फिर खोलने के लिए दबाएँ।') }));
 }
 function payment() {
   const upi = input(all.settings.upi, { maxLength: 80, autocapitalize: 'none', placeholder: 'name@bank' }), payee = input(all.settings.payee, { maxLength: 60 }), share = choose(String(all.settings.advance ?? 0), [['0', T('No advance', 'एडवांस नहीं')], ...['20', '25', '30', '50', '100'].map((n): [string, string] => [n, n === '100' ? T('Full payment', 'पूरा भुगतान') : `${n}%`])]);
@@ -413,7 +473,9 @@ function people() {
 function person(id: number) {
   const c = all.customers.find((x) => x.id === id);
   if (!c) return close();
+  const note = h('textarea', { rows: 2, maxLength: 400, value: c.note });
   frame(c.name, home, h('section', { className: 'card' }, h('div', { className: 'two-up' }, h('a', { className: 'btn', href: `https://wa.me/${c.phone}`, textContent: 'WhatsApp' }), h('a', { className: 'btn second', href: `tel:+${c.phone}`, textContent: T('Call', 'कॉल करें') })), h('p', { textContent: `+${c.phone.slice(0, 2)} ${c.phone.slice(2, 7)} ${c.phone.slice(7)}` }), h('p', { textContent: T(`Paid so far: ${rupees(c.spent ?? 0)}`, `अब तक भुगतान: ${rupees(c.spent ?? 0)}`) })),
+    h('section', { className: 'card' }, field(T('Remember about them', 'इनके बारे में याद रखें'), note, T('For example: likes less sweet. Only you see this, and it shows on every order of theirs.', 'जैसे: कम मीठा पसंद है। यह सिर्फ़ आपको दिखता है, इनके हर ऑर्डर पर।')), button(T('Save note', 'नोट सेव करें'), async () => { await save('customer', { id, note: note.value }); person(id); }, 'btn second wide')),
     ...all.orders.filter((o) => o.customer === id).map((o) => h('button', { type: 'button', className: 'card', onclick: () => order(o.id) }, h('div', { className: 'row' }, h('h3', { textContent: `${orderNo(o.id)} · ${near(o.due)}` }), h('span', { className: `tag ${o.status}`, textContent: stepName(o.status) })), h('span', { className: 'soft', textContent: what(o) }))),
     button(T('Delete this customer and their orders', 'ग्राहक और उनके ऑर्डर मिटाएँ'), async () => { if (sure(T('This cannot be undone. Delete everything about this customer?', 'यह वापस नहीं होगा। इस ग्राहक का सब कुछ मिटाएँ?'))) { await save('customer-delete', { id }, T('Deleted', 'मिटा दिया')); close(); } }, 'quiet'));
 }

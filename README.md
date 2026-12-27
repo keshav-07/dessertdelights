@@ -3,6 +3,45 @@
 Website for Dessert Delights, a homemade vegetarian bakery in Naugachhia, Bihar.
 Static pages built with [Astro](https://astro.build), with a small Cloudflare Worker and D1 database behind them for orders, payments, reviews and the owner's page. Everything fits the free plans.
 
+## To do
+
+This list is kept up to date with every change: finished items move to Done, new ones are added here.
+
+### Now: needs the bakery
+- [ ] ₹1 test: turn on alerts on Shruti's phone, add the UPI ID on her page, place one order and pay ₹1
+- [ ] Choose weekly days off (Orders, Calendar)
+- [ ] How many people 1 kg really serves (Website, Cake size guide; 10 for now)
+- [ ] Full flavour list, and allergens
+- [ ] Photos in daylight: rasmalai cake, pastries, a cut slice, Shruti's hands decorating
+- [ ] Photos of muffins, cake pops, cakesicles, glass cakes, dora cakes, cookies, cheesecakes, jars, hampers and macarons (drawings for now)
+- [ ] Delivery area and charges, and how early to order items other than cakes
+- [ ] Should the house number be shown?
+- [ ] FSSAI number, if registered
+- [ ] Someone reads the Hindi pages once
+- [ ] Connect Google Search Console and submit the sitemap
+- [ ] Scan one printed box card before printing a batch
+- [ ] Decide on the two cakes with cartoon characters (`castle`, `twotheme`): a copyright complaint is possible
+- [ ] Original logo files in full size (the repo has 480 px copies)
+
+### Later
+- [ ] Wedding cakes page, once there are real wedding cake photos
+- [ ] Own domain name, before printing cards in number
+- [ ] Prices on the website, if the bakery decides to show them
+- [ ] Limit on orders per day (skipped for now: the owner marks full days herself)
+- [ ] Automatic WhatsApp messages, only if a free way appears
+- [ ] By December 2027: 2028 dates for the festivals that move (Holi, Eid, Rakhi, Janmashtami, Ganesh Chaturthi, Durga Puja, Diwali, Chhath) in `src/lib/festival.ts`
+
+### Done
+- [x] Photos in the order form, calendar, weekly day off, finished cake photo, price helper, ready replies, customer notes, ingredient costs, box slip, date change requests
+- [x] Festival looks (automatic, or chosen by the owner), idea to cake, sales numbers, photo background clean-up
+- [x] Cake shortlist, size guide, same cake as last time, pages for birthdays, anniversaries and baby showers
+- [x] Orders, payments, reviews, phone alerts, baking list and the owner's page
+- [x] Meet Shruti, real Google reviews, location button on every phone screen, safety page
+- [x] Strawberry cream look, cartoon cake on the homepage, logo in the browser tab
+- [x] English and Hindi, live cake designer, WhatsApp order, yearly reminder, printable QR cards
+- [x] 28 real cake photos; families agreed to names showing
+- [x] Automatic deployment to Cloudflare, search listing on
+
 ## Run it
 
 Needs Node 22.18 or newer.
@@ -24,11 +63,14 @@ Needs Node 22.18 or newer.
 | Phone alerts (free web push; the signing key makes itself) | `worker/alerts.ts`, `public/admin/sw.js` |
 | Order steps and WhatsApp wording | `src/lib/shop.ts` |
 | Putting the owner's changes on the pages | `src/lib/live.ts` |
+| Festival dates and decorations | `src/lib/festival.ts` |
+| Photo background clean-up (runs on her phone; U-2-Net small, Apache 2.0) | `src/admin/cutout.ts`, `public/admin/cake-cutter.onnx` |
 | Database tables | `migrations/` (add a new file, never edit an old one) |
 
 The owner changes cakes, prices, words, pictures, flavours, full days and UPI details at `/admin/`. What she saves replaces what is in the code.
 A payment counts only when the owner says the money arrived. Customers pay her UPI ID directly; the website never handles money.
-Every morning at 7 in India the service sends the day's summary and clears out unused photos.
+Every morning at 7 in India the service sends the day's summary and clears out unused photos. Photos customers add are deleted 90 days after the order date.
+Customers do not log in: the WhatsApp number groups their orders, and each order opens with its own secret link.
 WhatsApp messages stay one-tap and free: do not add the paid WhatsApp API unless the owner asks.
 Pages work without the service: if it is down, orders still go through on WhatsApp.
 
@@ -39,7 +81,7 @@ To try it locally: put `ADMIN_KEY=some-long-password` in `.dev.vars`, then `npm 
 | To change | Edit |
 | --- | --- |
 | Phone, WhatsApp, hours, address, order notice, fully booked dates | `src/config/business.ts` |
-| Cake photos and captions | `src/data/portfolio.ts`, photos in `src/assets/cakes/` |
+| Cake photos and captions | `src/data/portfolio.ts`, photos in `src/assets/cakes/`, untouched originals in `originals/` (not published on the website) |
 | Price list | `src/data/products.ts` |
 | Menu categories | `src/data/categories.ts` |
 | Live cake colours, shapes and occasions | `src/lib/cake.ts` |

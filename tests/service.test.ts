@@ -1,14 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import service, { today, type Database } from '../worker/index.ts';
-import { cleanPhone, dueNow, stepMessage, upiLink } from '../src/lib/shop.ts';
+import { cleanPhone, dueNow, kilosIn, similar, stepMessage, upiLink, weekday } from '../src/lib/shop.ts';
 
 /** The same database engine Cloudflare uses, in memory. */
 function database(): Database {
   const db = new DatabaseSync(':memory:');
-  db.exec(readFileSync(new URL('../migrations/0001_start.sql', import.meta.url), 'utf8'));
+  const folder = new URL('../migrations/', import.meta.url);
+  for (const file of readdirSync(folder).sort()) db.exec(readFileSync(new URL(file, folder), 'utf8'));
   const prepare = (sql: string, values: any[] = []): any => ({
     bind: (...v: unknown[]) => prepare(sql, v.map((x) => (x instanceof ArrayBuffer ? new Uint8Array(x) : x))),
     first: async () => db.prepare(sql).get(...values) ?? null, all: async () => ({ results: db.prepare(sql).all(...values) }), run: async () => db.prepare(sql).run(...values),
@@ -156,4 +157,67 @@ test('festival looks come and go by date, and the owner can overrule them', asyn
   assert.equal(festivalFor('2027-10-29')?.id, 'diwali'); assert.equal(festivalFor('2028-10-29'), null); assert.equal(festivalFor('2027-12-25')?.id, 'christmas');
   assert.equal(festivalFor('2026-12-28', 'off'), null); assert.equal(festivalFor('2027-05-01', { id: 'holi', until: '2027-05-02' })?.id, 'holi'); assert.equal(festivalFor('2027-05-03', { id: 'holi', until: '2027-05-02' }), null);
   for (const [day, id] of [['2027-01-26', 'republic'], ['2027-08-15', 'independence'], ['2027-08-17', 'rakhi'], ['2027-08-25', 'janmashtami'], ['2027-05-09', 'mother'], ['2027-06-20', 'father'], ['2027-08-01', 'friend'], ['2028-01-26', 'republic'], ['2028-05-14', 'mother'], ['2027-11-04', 'chhath']] as const) assert.equal(festivalFor(day)?.id, id, day);
+});
+
+test('weekly days off close by themselves, and one of them can be opened', async () => {
+  const { call, signIn } = shop(), me = await signIn();
+  await call('/api/owner/settings', { daysOff: [weekday(soon)] }, me);
+  assert.match((await call('/api/orders', order)).data.error, /closed that day/);
+  assert.deepEqual((await call('/api/site')).data.daysOff, [weekday(soon)]);
+  await call('/api/owner/settings', { openDates: [soon] }, me);
+  assert.equal((await call('/api/orders', order)).status, 201);
+  assert.equal((await call('/api/owner/settings', { daysOff: [0, 1, 2, 3, 4, 5, 6] }, me)).status, 400);
+});
+test('a customer adds photos to an order, and only to their own', async () => {
+  const { call, signIn, env } = shop(), me = await signIn(), jpeg = new Uint8Array([0xff, 0xd8, 1, 2, 3]);
+  const mine = { 'X-Order': (await call('/api/orders', order)).data.token };
+  assert.equal((await call('/api/order/photo', jpeg)).status, 404);
+  assert.equal((await call('/api/order/photo', jpeg, { ...mine, Origin: 'https://evil.test' })).status, 403);
+  assert.equal((await call('/api/order/photo', new TextEncoder().encode('<svg>') as Uint8Array, mine)).status, 415);
+  assert.equal((await call('/api/order/photo', new Uint8Array(600_001).fill(0xff), mine)).status, 415);
+  for (let i = 1; i <= 3; i++) assert.equal((await call('/api/order/photo', jpeg, mine)).data.pics.length, i);
+  assert.equal((await call('/api/order/photo', jpeg, mine)).status, 409);
+  const cake = (await call('/api/owner/photo', jpeg, me)).data.id, [first] = (await call('/api/owner/all', undefined, me)).data.orders[0].pics;
+  await call('/api/owner/order', { id: 1, status: 'ready', cake, cost: 300 }, me);
+  const seen = (await call('/api/order', undefined, mine)).data;
+  assert.equal(seen.cake, cake); assert.equal('cost' in seen, false, 'the customer never sees her cost');
+  assert.equal((await call('/api/order/photo', jpeg, mine)).status, 409, 'baking has started');
+  // The nightly tidy keeps photos in use, and lets old customer photos go.
+  await env.DB.prepare("UPDATE photos SET created = '2020-01-01'").run(); await service.scheduled(null, env);
+  assert.equal((await call(`/photo/${first}`)).status, 200); assert.equal((await call(`/photo/${cake}`)).status, 200);
+  await env.DB.prepare("UPDATE orders SET status = 'done', due = '2020-01-01'").run(); await service.scheduled(null, env);
+  assert.equal((await call(`/photo/${first}`)).status, 404); assert.equal((await call(`/photo/${cake}`)).status, 200);
+  await call('/api/owner/order-delete', { id: 1 }, me);
+  assert.equal((await call(`/photo/${cake}`)).status, 404, 'a deleted order takes its photos along');
+});
+test('a customer asks for another day, and nothing moves until the owner agrees', async () => {
+  const { call, signIn } = shop(), me = await signIn(), later = today(Date.now() + 9 * 86_400_000), full = today(Date.now() + 10 * 86_400_000);
+  const mine = { 'X-Order': (await call('/api/orders', order)).data.token };
+  await call('/api/owner/settings', { fullDates: [full] }, me);
+  assert.match((await call('/api/order/change', { due: full }, mine)).data.error, /fully booked/);
+  assert.match((await call('/api/order/change', { due: soon }, mine)).data.error, /what to change/);
+  assert.equal((await call('/api/order/change', { due: '' }, mine)).status, 400);
+  const asked = (await call('/api/order/change', { due: later, time: '17:30', note: 'Guests come "late"' }, mine)).data;
+  assert.equal(asked.due, soon); assert.equal(asked.wish.due, later);
+  await call('/api/owner/order', { id: 1, wish: 'no' }, me);
+  let seen = (await call('/api/order', undefined, mine)).data; assert.equal(seen.due, soon); assert.equal(seen.wish.answer, 'no');
+  await call('/api/order/change', { due: later, time: '17:30' }, mine); await call('/api/owner/order', { id: 1, wish: 'yes' }, me);
+  seen = (await call('/api/order', undefined, mine)).data; assert.equal(seen.due, later); assert.equal(seen.details.time, '17:30'); assert.equal(seen.details.flavour, 'Rasmalai');
+  await call('/api/owner/order', { id: 1, status: 'baking' }, me);
+  assert.equal((await call('/api/order/change', { due: soon }, mine)).status, 409);
+});
+test('notes and ready replies stay private', async () => {
+  const { call, signIn } = shop(), me = await signIn(), { token } = (await call('/api/orders', order)).data;
+  assert.equal((await call('/api/owner/customer', { id: 1, note: 'less sweet' })).status, 401);
+  assert.equal((await call('/api/owner/customer', { id: 1, note: 'likes less sweet' }, me)).data.customers[0].note, 'likes less sweet');
+  await call('/api/owner/settings', { replies: [{ name: 'Where', en: 'secret reply', hi: '' }] }, me);
+  assert.equal((await call('/api/owner/settings', { replies: [{ name: '', en: 'x', hi: '' }] }, me)).status, 400);
+  assert.doesNotMatch((await call('/api/site')).raw + (await call('/api/order', undefined, { 'X-Order': token })).raw, /less sweet|secret reply/);
+});
+test('the price helper finds cakes like this one', () => {
+  assert.equal(kilosIn('2 kg'), 2); assert.equal(kilosIn('30 people, about 4 kg', 8), 4); assert.equal(kilosIn('25 लोग', 10), 2.5); assert.equal(kilosIn('500 gm'), 0.5); assert.equal(kilosIn('big'), 0); assert.equal(kilosIn(undefined), 0);
+  const o = (id: number, size: string, flavour: string, price: number | null, status: 'new' | 'done' | 'quoted' = 'done') => ({ id, price, status, due: '2026-12-01', details: { size, flavour } });
+  const past = [o(1, '1 kg', 'Rasmalai', 900), o(2, '2 kg', 'Rasmalai', 1700), o(3, '2 kg', 'Mango', 1500), o(4, '2 kg', 'Rasmalai', 9999, 'quoted'), o(5, '', '', 100)];
+  assert.deepEqual(similar(o(9, '2 kg', 'Rasmalai', null, 'new'), past).map((x) => x.id), [2, 1, 3]);
+  assert.deepEqual(similar(o(9, '', '', null, 'new'), past), []);
 });
