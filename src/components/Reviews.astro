@@ -8,7 +8,7 @@ const { lang, items, own } = Astro.props;
 const t = translator(lang);
 const month = (date: string) => new Date(`${date}-15T00:00Z`).toLocaleDateString(lang === 'hi' ? 'hi-IN' : 'en-IN', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 ---
-<ul class="reviews" data-own={own}>
+<ul class="reviews" data-own={own} tabindex="0" aria-label={t('Reviews', 'रिव्यू')}>
   {items.map((r) => (
     <li><figure>
       <svg viewBox="0 0 120 24" role="img" aria-label={t('5 out of 5 stars', '5 में से 5 स्टार')}>{[0, 24, 48, 72, 96].map((x) => <path transform={`translate(${x})`} d="M12 2.5l2.9 6.2 6.6.8-4.9 4.6 1.3 6.7L12 17.5l-5.9 3.3 1.3-6.7L2.5 9.5l6.6-.8z" />)}</svg>
@@ -29,5 +29,5 @@ const month = (date: string) => new Date(`${date}-15T00:00Z`).toLocaleDateString
   i { flex: none; width: 42px; height: 42px; border-radius: 50%; background: var(--insta); color: var(--maroon); font: 400 20px/42px var(--display); text-align: center; }
   b, small { display: block; } small { font-size: 14px; color: var(--ink-muted); }
   .all { margin-top: 4px; } .all a { display: inline-block; padding-block: 10px; font-weight: 700; }
-  @media (min-width: 900px) { .reviews { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; margin: 0; padding: 0; overflow: visible; } .all { margin-top: 20px; } }
+  @media (min-width: 900px) { .reviews { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; margin: 0; padding: 0; overflow: visible; } li:nth-child(n + 7) { display: none; } .all { margin-top: 20px; } }
 </style>

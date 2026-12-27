@@ -1,1 +1,1 @@
-{ "name": "Dessert Delights: my bakery", "short_name": "My bakery", "start_url": "/admin/", "scope": "/admin/", "display": "standalone", "background_color": "#fdeceb", "theme_color": "#450e14", "icons": [{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" }] }
+{ "name": "Dessert Delights: my bakery", "short_name": "My bakery", "start_url": "/admin/", "scope": "/admin/", "display": "standalone", "background_color": "#fdeceb", "theme_color": "#600919", "icons": [{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" }] }

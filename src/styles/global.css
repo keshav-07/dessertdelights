@@ -41,3 +41,4 @@ main{flex:1 0 auto}
 /* Other Hindi headings use the phone's own Devanagari font: nothing to download, and clearer at small sizes. */
 [lang=hi]{--display:'Rozha Title','Yeseva One',Georgia,serif}[lang=hi] .stage[data-idle] text{font-family:'Rozha Title'}
 [lang=hi] :is(h2,h3,.gallery b,[data-name]):not(footer h2){font-family:var(--text)!important;font-weight:700!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}

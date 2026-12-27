@@ -63,7 +63,7 @@ const lang = toLang(Astro.params.lang), t = translator(lang), to = linker(lang);
   <section class="promise dark">
     <div class="wrap">
       <h2>{t('Eggless cakes, in any shape and any colour', 'बिना अंडे के केक, हर आकार और हर रंग में')}</h2>
-      <div><p class="lead">{t(`Everything we make is eggless and vegetarian, from cakes to cookies. It is all homemade in ${b.town}.`, 'केक से लेकर कुकीज़ तक, हमारी हर चीज़ बिना अंडे की और शाकाहारी है। सब कुछ नवगछिया में, घर पर बनता है।')}</p>
+      <div><p class="lead">{t(`Everything we make is 100% vegetarian, from cakes to cookies. It is all homemade in ${b.town}.`, 'केक से लेकर कुकीज़ तक, हमारी हर चीज़ 100% शाकाहारी है। सब कुछ नवगछिया में, घर पर बनता है।')}</p>
       <p class="lead">{t('Start from one of these, or bring us a drawing, a photo or half an idea.', 'इनमें से किसी से शुरू करें, या अपना चित्र, फ़ोटो या अधूरा ख़याल ही ले आएँ।')}</p></div>
       <ul class="ideas">{ideas.map(({ en, hi, ...d }) => <li><a href={to('/custom-cakes/') + designToHash({ ...d, name: '' })}><svg viewBox="30 60 340 316" aria-hidden="true" set:html={drawCake({ ...d, name: '' })} /><span>{t(en, hi)}</span></a></li>)}</ul>
     </div>

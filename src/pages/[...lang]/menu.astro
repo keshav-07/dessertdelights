@@ -34,7 +34,7 @@ const lang = toLang(Astro.params.lang), t = translator(lang), to = linker(lang);
           {c.id === 'custom-cakes'
             ? <a class="btn" href={to('/custom-cakes/')}>{t('Design yours', 'डिज़ाइन करें')}</a>
             : b.whatsapp
-              ? <a class="btn second" href={whatsappLink(b.whatsapp, t(`Hello Dessert Delights, I would like to order ${c.ask}. What flavours and prices do you have?`, `नमस्ते Dessert Delights, मुझे ${c.hi} चाहिए। कौन-से फ़्लेवर हैं और क़ीमत क्या है?`))} aria-label={t(`Ask the price of ${c.ask} on WhatsApp`, `WhatsApp पर ${c.hi} की क़ीमत पूछें`)}>{t('Ask price', 'क़ीमत पूछें')}</a>
+              ? <a class="btn second" href={whatsappLink(b.whatsapp, t(`Hello Dessert Delights, I would like to order ${c.ask}. What flavours and prices do you have?`, `नमस्ते Dessert Delights, मुझे ${c.hi} चाहिए। कौन-से फ़्लेवर हैं और क़ीमत क्या है?`))} >{t('Ask price', 'क़ीमत पूछें')}<span class="sr">{`: ${t<string>(c.name, c.hi)}`}</span></a>
               : <a class="btn second" href={`tel:${b.phone}`}>{t(`Call about ${c.ask}`, 'कॉल करें')}</a>}</div>
         </li>
       ))}

@@ -85,6 +85,8 @@ const cakeFlavours = flavours.cakes ?? [];
   .steps { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 18px; background: #fbd9d8; scroll-margin-top: 110px; }
   .steps button { min-height: 50px; padding: 6px 8px; border: 0; border-radius: 14px; background: none; color: var(--maroon); font: 700 15px/1.25 var(--text); cursor: pointer; } .steps [aria-selected='true'] { background: var(--btn); color: var(--cream); }
   @media (max-height: 500px) and (max-width: 899px) { .preview { position: static; } }
+  /* Step 2 is all typing, so the picture scrolls away and gives the form the whole screen. */
+  @media (max-width: 899px) { :global(body:has(#step-2:not([hidden]))) .preview { position: static; } :global(body:has(#step-2:not([hidden]))) form :is(input, textarea, button, a, h2, .steps) { scroll-margin-top: 16px; } }
   #share-note { margin-top: 6px; overflow-wrap: anywhere; }
   .saved { display: grid; gap: 10px; padding: 16px; border-radius: 18px; background: #e4f3e4; } .saved[hidden] { display: none; }
   .gh { margin-bottom: 18px; } form { padding-bottom: 64px; }

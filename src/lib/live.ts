@@ -57,11 +57,13 @@ function menu(list: HTMLElement, items: Item[]) {
     dl.replaceChildren(...mine.map((i) => {
       const about = pick(i.about, i.about_hi), name = el('dt', {}, pick(i.name, i.name_hi), ...(about ? [el('small', { textContent: about })] : []));
       const row = el('div', {}, name);
-      if (i.photo) row.prepend(el('img', { src: `/photo/${i.photo}`, alt: '', loading: 'lazy', width: 56, height: 56 }));
+      if (i.photo) name.prepend(el('img', { src: `/photo/${i.photo}`, alt: '', loading: 'lazy', width: 56, height: 56 }));
       if (i.price) row.append(el('dd', {}, el('span', { textContent: i.unit }), el('b', { textContent: `₹${i.price.toLocaleString('en-IN')}` })));
       return row;
     }));
-    if (!dl.isConnected) li.querySelector('.btn')!.before(dl);
+    const button = li.querySelector<HTMLAnchorElement>('.btn')!;
+    if (!dl.isConnected) button.before(dl);
+    if (button.host === 'wa.me' && mine.every((i) => i.price)) button.firstChild!.textContent = hi ? 'ऑर्डर करें' : 'Order';
   }
 }
 const askLink = (href: string, name: string) => { const u = new URL(href); u.searchParams.set('text', hi ? `नमस्ते Dessert Delights, मुझे ${name} चाहिए। कौन-से फ़्लेवर हैं और क़ीमत क्या है?` : `Hello Dessert Delights, I would like to order ${name}. What flavours and prices do you have?`); return u.href; };
@@ -84,7 +86,7 @@ function sections({ names = {}, hidden = [], added = [] }: Sections) {
       const li = find(id), title = li?.querySelector(list.id ? 'h2' : 'a > span:last-child'), name = pick(n.name, n.hi), link = li?.querySelector('a');
       if (!title) continue;
       title.textContent = name;
-      if (link?.host === 'wa.me') { link.href = askLink(link.href, name); link.setAttribute('aria-label', hi ? `WhatsApp पर ${name} की क़ीमत पूछें` : `Ask the price of ${name} on WhatsApp`); }
+      if (link?.host === 'wa.me') { link.href = askLink(link.href, name); const more = link.querySelector('.sr'); if (more) more.textContent = `: ${name}`; }
     }
     for (const id of hidden) find(id)?.remove();
   }
@@ -114,6 +116,8 @@ void site.then((s) => {
     li.querySelector('small')!.textContent = `${hi ? 'वेबसाइट' : 'Website order'}, ${new Date(`${r.month}-15T00:00Z`).toLocaleDateString(hi ? 'hi-IN' : 'en-IN', { month: 'long', year: 'numeric', timeZone: 'UTC' })}`;
     shelf.prepend(li);
   }
+  // Browsers hold the old first card in place, which would leave the shelf half scrolled.
+  if (shelf) shelf.scrollLeft = 0;
   const news = s.news && pick(s.news, s.newsHi ?? '');
   if (news) document.querySelector('main')!.prepend(el('p', { className: 'news', textContent: news }));
 });

@@ -17,6 +17,7 @@
   --ring-b:#e2637c;
   --plate-a:#fff;
   --plate-b:#ffe6dc;
+  --bar:linear-gradient(100deg,#600919,#7a0f2b);
   --foot:linear-gradient(#450e14,#2f070d);
 }
 body{background:#fde9e4}

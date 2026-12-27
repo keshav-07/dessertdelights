@@ -350,7 +350,7 @@ function person(id: number) {
 function signIn() {
   const key = input('', { type: 'password', autocomplete: 'current-password', name: 'password' }), form = h('form', { className: 'enter' }, h('img', { src: '/icon-192.png', alt: '' }), h('h1', { textContent: T('My bakery', 'मेरी बेकरी'), style: 'text-align:center' }), h('input', { hidden: true, name: 'username', autocomplete: 'username', value: 'bakery' }), field(T('Password', 'पासवर्ड'), key), h('button', { className: 'btn wide', textContent: T('Sign in', 'साइन इन') }), h('p', { className: 'small', textContent: T('This phone stays signed in for 6 months.', 'यह फ़ोन 6 महीने तक साइन इन रहेगा।') }));
   form.addEventListener('submit', async (e) => { e.preventDefault(); try { await send('login', { key: key.value }); await load(); } catch (x) { toast((x as Error).message, true); } });
-  app.replaceChildren(form);
+  app.replaceChildren(h('main', {}, form));
 }
 async function load() { all = await send('all'); alertsOn = canAlert && Notification.permission === 'granted' && Boolean(await phoneNow().catch(() => null)); home(); }
 // New orders appear by themselves while a main tab is open. Inner screens are left alone, so nothing typed is lost.
