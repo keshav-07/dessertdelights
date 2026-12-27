@@ -18,6 +18,7 @@
 - [ ] Original logo files
 
 ## Done
+- [x] Our cakes and Questions pages
 - [x] Strawberry cream look, occasion and menu tabs, two-step order form, photo viewer, quick dates
 - [x] Order notice: 1 day for regular cakes, 2 days for custom cakes
 - [x] Instagram highlighted in the header, homepage, designer and contact page

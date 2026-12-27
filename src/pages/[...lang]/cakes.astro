@@ -1,0 +1,17 @@
+---
+import Base from '../../layouts/Base.astro';
+import Gallery from '../../components/Gallery.astro';
+import InstagramLink from '../../components/InstagramLink.astro';
+import { langPaths, linker, toLang, translator } from '../../lib/i18n.ts';
+export const getStaticPaths = () => langPaths;
+const lang = toLang(Astro.params.lang), t = translator(lang), to = linker(lang);
+---
+<Base lang={lang} title={t('Our cakes | Dessert Delights, Naugachhia', 'हमारे केक | Dessert Delights, नवगछिया')} description={t('Real birthday, anniversary, baby shower and annaprashan cakes made by Dessert Delights in Naugachhia. Tap one you like and order something similar.', 'Dessert Delights, नवगछिया के बनाए जन्मदिन, सालगिरह, गोद भराई और अन्नप्राशन के असली केक। जो पसंद आए, वैसा ही मँगाएँ।')}>
+  <section class="band"><div class="wrap">
+    <h1>{t('Our cakes', 'हमारे केक')}</h1>
+    <p class="lead">{t('All made in our kitchen. Tap a photo to see it larger, or ask for one like it.', 'सब हमारी रसोई में बने हैं। बड़ा देखने के लिए फ़ोटो दबाएँ, या वैसा ही बनवाएँ।')}</p>
+    <Gallery lang={lang} id="all-cakes" />
+    <div class="btns"><a class="btn" href={to('/custom-cakes/')}>{t('Design your own', 'अपना केक डिज़ाइन करें')}</a><InstagramLink lang={lang} label={t('More on Instagram', 'इंस्टाग्राम पर और देखें')} /></div>
+  </div></section>
+</Base>
+<style>h1 { margin-bottom: 10px; } .lead { margin-bottom: 26px; } .btns { margin-top: 40px; }</style>

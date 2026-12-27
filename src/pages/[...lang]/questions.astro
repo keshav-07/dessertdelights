@@ -1,0 +1,36 @@
+---
+/** Only answers the bakery has confirmed. Add prices, delivery and payment here once they are known. */
+import Base from '../../layouts/Base.astro';
+import { business as b } from '../../config/business.ts';
+import { dayCount, whatsappLink } from '../../lib/order.ts';
+import { langPaths, linker, toLang, translator } from '../../lib/i18n.ts';
+export const getStaticPaths = () => langPaths;
+const lang = toLang(Astro.params.lang), t = translator(lang), to = linker(lang);
+const { cake, custom } = b.noticeDays;
+const items = [
+  [t('Are your cakes eggless?', 'क्या आपके केक बिना अंडे के हैं?'), t('Yes, every cake is completely eggless, and everything we make is 100% vegetarian. If you have an allergy, tell us before you order.', 'हाँ, हर केक पूरी तरह बिना अंडे का है और हमारी हर चीज़ 100% शाकाहारी है। कोई एलर्जी हो तो ऑर्डर से पहले बता दें।')],
+  [t('How early should I order?', 'कितने दिन पहले ऑर्डर करना होगा?'), t(`Give us at least ${dayCount(cake)} for a regular cake and ${dayCount(custom)} for a custom cake. For anything else, ask us on WhatsApp.`, `सामान्य केक के लिए कम से कम ${dayCount(cake, 'hi')} और कस्टम केक के लिए ${dayCount(custom, 'hi')} पहले बताएँ। बाकी चीज़ों के लिए WhatsApp पर पूछें।`)],
+  [t('How do I order?', 'ऑर्डर कैसे करूँ?'), t('Design a cake here and send it to us on WhatsApp, or simply message or call us.', 'यहाँ केक डिज़ाइन करके WhatsApp पर भेजें, या सीधे मैसेज या कॉल करें।'), [t('Design a cake', 'केक डिज़ाइन करें'), to('/custom-cakes/')]],
+  [t('When is my order booked?', 'ऑर्डर कब पक्का होता है?'), t('Once we confirm the price and date with you. Sending the message does not book the cake by itself.', 'जब हम आपसे क़ीमत और तारीख़ पक्की कर लें। सिर्फ़ मैसेज भेजने से बुकिंग नहीं होती।')],
+  [t('Can you copy a photo or make my own design?', 'क्या आप फ़ोटो देखकर या मेरे डिज़ाइन से केक बना सकते हैं?'), t('We make cakes in any shape and colour. Send your photo or drawing in the WhatsApp chat and we will tell you what we can do.', 'हम हर आकार और हर रंग में केक बनाते हैं। अपनी फ़ोटो या चित्र WhatsApp चैट में भेजें, हम बताएँगे कि क्या हो सकता है।'), [t('See our cakes', 'हमारे केक देखें'), to('/cakes/')]],
+  [t('Do you deliver?', 'क्या आप डिलीवरी करते हैं?'), t('Tell us whether you would like pickup or delivery, and we will agree it with you when we confirm your order.', 'पिकअप चाहिए या डिलीवरी, हमें बताएँ। ऑर्डर पक्का करते समय हम आपसे तय कर लेंगे।')],
+  [t('Where are you, and when are you open?', 'आप कहाँ हैं और कब खुले रहते हैं?'), t(`${b.street}, ${b.landmark}, ${b.town} ${b.postcode}. Open ${b.hours}.`, `${b.addressHi}। समय: ${b.hoursHi}।`), [t('Get directions', 'रास्ता देखें'), b.maps]],
+] as [string, string, [string, string]?][];
+---
+<Base lang={lang} title={t('Questions about ordering | Dessert Delights, Naugachhia', 'ऑर्डर से जुड़े सवाल | Dessert Delights, नवगछिया')} description={t('Are the cakes eggless? How early should you order? Quick answers from Dessert Delights in Naugachhia.', 'क्या केक बिना अंडे के हैं? कितने दिन पहले ऑर्डर करें? Dessert Delights, नवगछिया के सीधे जवाब।')}>
+  <section class="band"><div class="wrap">
+    <h1>{t('Questions', 'सवाल-जवाब')}</h1>
+    <div class="list">
+      {items.map(([q, a, link], i) => <details open={i === 0}><summary><h2>{q}</h2></summary><p>{a}{link && <> <a href={link[1]}>{link[0]}</a></>}</p></details>)}
+    </div>
+    <p class="lead">{t('Something else?', 'कुछ और पूछना है?')}</p>
+    <div class="btns">{b.whatsapp && <a class="btn" href={whatsappLink(b.whatsapp, t('Hello Dessert Delights, I have a question.', 'नमस्ते Dessert Delights, मुझे कुछ पूछना है।'))}>{t('Ask on WhatsApp', 'WhatsApp पर पूछें')}</a>}<a class="btn second" href={`tel:${b.phone}`}>{t('Call', 'कॉल करें')} {b.phoneDisplay}</a></div>
+  </div></section>
+</Base>
+<style>
+  .wrap { max-width: 820px; } h1 { margin-bottom: 24px; } .list { display: grid; gap: 10px; margin-bottom: 32px; } .btns { margin-top: 14px; }
+  details { border-radius: 18px; background: #fffc; box-shadow: var(--shadow-sm); }
+  summary { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 60px; padding: 14px 18px; cursor: pointer; list-style: none; } summary::-webkit-details-marker { display: none; }
+  h2 { font: 700 17px/1.35 var(--text); } summary::after { content: ''; flex: none; width: 10px; height: 10px; margin: -4px 4px 0 0; border: solid var(--maroon); border-width: 0 2.5px 2.5px 0; transform: rotate(45deg); } details[open] summary::after { transform: rotate(225deg); margin-top: 6px; }
+  details p { padding: 0 18px 18px; max-width: 62ch; } details a { font-weight: 700; }
+</style>

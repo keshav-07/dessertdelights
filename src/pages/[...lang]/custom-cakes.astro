@@ -3,13 +3,12 @@ import Base from '../../layouts/Base.astro';
 import CakeStage from '../../components/CakeStage.astro';
 import InstagramLink from '../../components/InstagramLink.astro';
 import { dayCount, whatsappLink } from '../../lib/order.ts';
-import Gallery from '../../components/Gallery.astro';
 import Chips from '../../components/Chips.astro';
 import { business as b } from '../../config/business.ts';
 import { colours, hindi, defaultCake, occasions, shapes } from '../../lib/cake.ts';
-import { langPaths, toLang, translator } from '../../lib/i18n.ts';
+import { langPaths, linker, toLang, translator } from '../../lib/i18n.ts';
 export const getStaticPaths = () => langPaths;
-const lang = toLang(Astro.params.lang), t = translator(lang);
+const lang = toLang(Astro.params.lang), t = translator(lang), to = linker(lang);
 ---
 <Base lang={lang} title={t('Design a custom eggless cake in Naugachhia | Dessert Delights', 'नवगछिया में अपना बिना अंडे का केक डिज़ाइन करें | Dessert Delights')} description={t('Choose a shape, colour and name, watch your cake change, and send the order to Dessert Delights in Naugachhia on WhatsApp.', 'आकार, रंग और नाम चुनें, केक को बदलते देखें और WhatsApp पर ऑर्डर भेजें।')}>
   <div class="top"><div class="wrap"><h1>{t('A cake made for you', 'आपके लिए बना केक')}</h1><p class="lead">{t('Any shape, any colour, always eggless. Start with a sketch and we will take it from there.', 'कोई भी आकार, कोई भी रंग, हमेशा बिना अंडे का। स्केच आप बनाइए, आगे का काम हमारा।')}</p></div></div>
@@ -61,7 +60,7 @@ const lang = toLang(Astro.params.lang), t = translator(lang);
       </div>
     </div></div>
   </form>
-  <section class="band white" id="gallery"><div class="wrap"><h2 class="gh">{t('Made in our kitchen', 'हमारी रसोई से')}</h2><Gallery lang={lang} id="all-cakes" /></div></section>
+  <section class="band white" id="gallery"><div class="wrap"><h2 class="gh">{t('Looking for ideas?', 'आइडिया ढूँढ रहे हैं?')}</h2><a class="btn second" href={to('/cakes/')}>{t('See cakes we have made', 'हमारे बनाए केक देखें')}</a></div></section>
 </Base>
 <style>
   .top { padding-block: 36px 20px; } h1 { margin-bottom: 10px; }
@@ -73,7 +72,7 @@ const lang = toLang(Astro.params.lang), t = translator(lang);
   .steps button { min-height: 50px; padding: 6px 8px; border: 0; border-radius: 14px; background: none; color: var(--maroon); font: 700 15px/1.25 var(--text); cursor: pointer; } .steps [aria-selected='true'] { background: var(--btn); color: var(--cream); }
   @media (max-height: 500px) and (max-width: 899px) { .preview { position: static; } }
   #share-note { margin-top: 6px; overflow-wrap: anywhere; }
-  .gh { margin-bottom: 24px; } form { padding-bottom: 64px; }
+  .gh { margin-bottom: 18px; } form { padding-bottom: 64px; }
   .preview { position: sticky; top: 0; z-index: 2; margin-inline: calc(var(--edge) * -1); padding: 10px; background: var(--hero); } .preview div { width: min(56vw, 31vh); min-width: 170px; margin: auto; }
   .label { background: #fffcf5; border-radius: var(--card-r); box-shadow: var(--shadow); padding: 4px; margin-top: 16px; } .inner { display: grid; gap: 24px; padding: 14px; }
   .swatches { display: flex; flex-wrap: wrap; gap: 6px; } .swatches label { position: relative; width: 48px; height: 48px; } .swatches input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
