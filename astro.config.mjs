@@ -9,5 +9,5 @@ export default defineConfig({
   trailingSlash: 'always',
   // Styles travel inside the page, which saves a round trip on slow mobile connections.
   build: { inlineStylesheets: 'always', assets: 'files' },
-  integrations: site ? [sitemap({ filter: (page) => !page.includes('/box-card/') })] : [],
+  integrations: site ? [sitemap({ filter: (page) => !page.includes('/box-card/') && !page.includes('/order/') && !page.includes('/admin/') })] : [],
 });

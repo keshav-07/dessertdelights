@@ -66,4 +66,6 @@ export const portfolio: Work[] = [
   { id: 'fruit', name: 'Fruit and nut cake', nameHi: 'फल और मेवा केक', photo: fruit, cutout: true, alt: 'Golden cake topped with cashews, pistachios and candied fruit, tied with a red ribbon', altHi: 'काजू, पिस्ता और कैंडी फलों से सजा सुनहरा केक, लाल रिबन के साथ' },
   { id: 'brownies', name: 'Almond brownies', nameHi: 'बादाम ब्राउनी', photo: brownies, cutout: false, alt: 'Box of dark chocolate brownies topped with chopped almonds', altHi: 'कटे बादाम से सजी डार्क चॉकलेट ब्राउनी का डिब्बा' },
 ];
+/** Shown first on the homepage. The owner can change this from her page. */
+export const homePicks = ['bouquet', 'chick', 'heartrose', 'blackgold', 'teacher', 'brownies'];
 export const work = (id: string) => portfolio.find((w) => w.id === id)!;

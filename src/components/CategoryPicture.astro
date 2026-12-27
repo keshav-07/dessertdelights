@@ -7,5 +7,5 @@ interface Props { id: CategoryId; sizes: string }
 const { id, sizes } = Astro.props;
 const photo = categoryPhotos[id];
 ---
-{photo ? <Photo item={work(photo)} alt="" sizes={sizes} /> : <svg viewBox="-12 -12 124 124" aria-hidden="true" set:html={art[id]} />}
-<style>svg { width: 100%; aspect-ratio: 1; border-radius: var(--photo-r); background: var(--photo); }</style>
+<span class="cat" data-pic={`menu-${id}`}>{photo ? <Photo item={work(photo)} alt="" sizes={sizes} /> : <svg viewBox="-12 -12 124 124" aria-hidden="true" set:html={art[id]} />}</span>
+<style>.cat { display: block; } .cat :global(img) { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: var(--photo-r); } svg { width: 100%; aspect-ratio: 1; border-radius: var(--photo-r); background: var(--photo); }</style>

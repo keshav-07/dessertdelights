@@ -23,9 +23,9 @@ const href = (p: (typeof portfolio)[number]) => isCake(p.name) || !b.whatsapp
 const full = Object.fromEntries(await Promise.all(items.map(async (p) => [p.id, (await getImage({ src: p.photo, width: Math.min(720, p.photo.width), format: 'avif', quality: 55 })).src])));
 ---
 <Filters label={t('Choose an occasion', 'मौक़ा चुनें')} target={id} options={tabs} />
-<ul class="gallery" id={id} data-later>
+<ul class="gallery" id={id} data-later data-gallery={top ? 'home' : 'all'}>
   {items.map((p) => (
-    <li data-groups={`${first(p) ? 'all ' : ''}${group(p)}`} hidden={!first(p)}><button type="button" class="view" data-full={full[p.id]} aria-label={t(`See larger: ${p.name}`, `बड़ा देखें: ${p.nameHi}`)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7" /></svg></button><a href={href(p)}><Photo item={p} lang={lang} sizes="(min-width: 1200px) 370px, (min-width: 700px) 31vw, 31vw" /><b>{t(p.name, p.nameHi)}</b><span>{isCake(p.name) ? t('Make one like this', 'ऐसा केक बनवाएँ') : p.name.endsWith('s') ? t('Ask about these', 'इनके बारे में पूछें') : t('Ask about this', 'इसके बारे में पूछें')}</span></a></li>
+    <li data-id={p.id} data-groups={`${first(p) ? 'all ' : ''}${group(p)}`} hidden={!first(p)}><button type="button" class="view" data-full={full[p.id]} aria-label={t(`See larger: ${p.name}`, `बड़ा देखें: ${p.nameHi}`)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7" /></svg></button><a href={href(p)}><Photo item={p} lang={lang} sizes="(min-width: 1200px) 370px, (min-width: 700px) 31vw, 31vw" /><b>{t(p.name, p.nameHi)}</b><span>{isCake(p.name) ? t('Make one like this', 'ऐसा केक बनवाएँ') : p.name.endsWith('s') ? t('Ask about these', 'इनके बारे में पूछें') : t('Ask about this', 'इसके बारे में पूछें')}</span></a></li>
   ))}
     <li class="yours" data-fill={`${count % 2 ? 'two' : ''} ${count % 3 === 2 ? 'three' : ''}`}><a href={to('/custom-cakes/')}><span class="blank"><b>{t('Your idea goes here', 'यहाँ आपका आइडिया')}</b><span class="btn light">{t('Design a cake', 'केक डिज़ाइन करें')}</span></span></a></li>
 </ul>
@@ -80,6 +80,7 @@ const full = Object.fromEntries(await Promise.all(items.map(async (p) => [p.id, 
 <style>
   .gallery { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 12px; }
   .gallery a { display: block; color: var(--maroon); text-decoration: none; } .gallery .btn { display: inline-flex; } b { display: block; margin-top: 10px; font: 400 clamp(17px, 4.6vw, 23px)/1.2 var(--display); }
+  .gallery :global(.about) { display: block; margin-top: 3px; font-size: 14px; line-height: 1.4; color: var(--ink-muted); }
   .gallery a > span:last-child { font-size: 15px; color: var(--cherry); text-decoration: underline; text-underline-offset: 3px; }
   /* Fills the last gap in a row: rows of two on phones, rows of three above that. */
   .yours { display: none; } .yours[data-fill~='two'] { display: block; } .yours b { margin: 0; color: var(--cream); } .blank { display: grid; place-content: center; justify-items: center; gap: 18px; aspect-ratio: 1; padding: 16px; border-radius: var(--photo-r); background: var(--promise); color: var(--cream); text-align: center; text-decoration: none !important; }

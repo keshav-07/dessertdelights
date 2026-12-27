@@ -1,8 +1,14 @@
 {
   "name": "dessertdelights",
+  "main": "worker/index.ts",
   "workers_dev": true,
+  // 1:30 UTC is 7 in the morning in India: the owner's daily alert.
+  "triggers": { "crons": ["30 1 * * *"] },
+  "vars": { "SITE": "https://dessertdelights.dessertdelights100.workers.dev" },
   "observability": { "enabled": true },
   "compatibility_date": "2026-12-01",
-  // Static files only: no Worker script, so requests are free on Cloudflare.
-  "assets": { "directory": "./dist", "not_found_handling": "404-page" }
+  // Pages are static files and free to serve. Only orders, the owner's page and uploaded photos run the service.
+  "assets": { "directory": "./dist", "not_found_handling": "404-page", "run_worker_first": ["/api/*", "/photo/*"] },
+  // scripts/database.mjs creates the database and fills in its id during deployment.
+  "d1_databases": [{ "binding": "DB", "database_name": "dessertdelights", "database_id": "local", "migrations_dir": "migrations" }]
 }

@@ -1,0 +1,45 @@
+---
+/** The owner's page. It holds nothing private itself: everything arrives after signing in. */
+import '../styles/global.css';
+import '../styles/look.css';
+import { getImage } from 'astro:assets';
+import { homePicks, portfolio } from '../data/portfolio.ts';
+import { categories } from '../data/categories.ts';
+import { flavours } from '../data/flavours.ts';
+import { texts } from '../data/texts.ts';
+const cakes = await Promise.all(portfolio.map(async (p) => ({ id: p.id, name: p.name, name_hi: p.nameHi, category: p.occasion ?? '', home: homePicks.includes(p.id) ? 1 : 0, src: (await getImage({ src: p.photo, width: 240, format: 'webp', quality: 55 })).src })));
+const start = { cakes, texts, categories: categories.map(({ id, name, hi }) => ({ id, name, hi })), flavours: (flavours.cakes ?? []).map((f) => ({ en: f.id, hi: f.hi })) };
+---
+<!doctype html>
+<html lang="en-IN">
+  <head>
+    <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>My bakery | Dessert Delights</title><meta name="robots" content="noindex" /><meta name="theme-color" content="#450e14" />
+    <link rel="manifest" href="/admin.webmanifest" /><link rel="icon" href="/icon-192.png" /><link rel="apple-touch-icon" href="/icon-192.png" />
+    <meta name="apple-mobile-web-app-title" content="My bakery" />
+  </head>
+  <body>
+    <div id="app"></div>
+    <script is:inline type="application/json" id="start" set:html={JSON.stringify(start).replace(/</g, '\\u003c')} />
+    <script>import '../admin/app.ts';</script>
+  </body>
+</html>
+<style is:global>
+  body { background: linear-gradient(#fdeceb, #fffaf0) fixed; } #app { width: min(100%, 720px); margin: 0 auto; padding-bottom: 96px; }
+  .bar-top { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 60px; padding: 8px 16px; background: var(--foot); color: var(--cream); } .bar-top h1 { font-size: 23px; color: inherit; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .bar-top button { min-height: 44px; padding: 0 14px; border: 1px solid #fda7a8; border-radius: 999px; background: none; color: inherit; font: 700 15px/1 var(--text); cursor: pointer; }
+  .page { display: grid; gap: 16px; padding: 18px 16px; } .page h2 { font-size: 24px; } .page h3 { font: 700 17px/1.3 var(--text); }
+  .tabs { position: fixed; inset: auto 0 0; z-index: 4; display: grid; grid-template-columns: repeat(4, 1fr); padding-bottom: env(safe-area-inset-bottom, 0); background: linear-gradient(100deg, #600919, #7a0f2b); } .tabs button { position: relative; min-height: 64px; border: 0; background: none; color: var(--cream); font: 600 14px/1.2 var(--text); cursor: pointer; } .tabs button[aria-current] { color: #ffd6d6; box-shadow: inset 0 4px #ffc9c9; font-weight: 800; } .tabs span { display: block; font-size: 22px; line-height: 1.3; } .dot { position: absolute; top: 6px; left: calc(50% + 8px); min-width: 21px; padding: 0 5px; border-radius: 99px; background: #ffd166; color: #3d0710; font: 800 13px/21px var(--text); }
+  .card { display: grid; gap: 12px; padding: 16px; border: 0; border-radius: 20px; background: #fffdf8; box-shadow: var(--shadow-sm); color: var(--ink); text-align: left; font: inherit; } button.card { width: 100%; cursor: pointer; } .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; } .row > * { min-width: 0; } .grow { flex: 1; } .soft { color: var(--ink-muted); font-size: 15px; } .big { font: 400 30px/1.1 var(--display); color: var(--maroon); }
+  .tag { flex: none; padding: 5px 12px; border-radius: 99px; background: #fbdfe0; color: #600919; font: 700 14px/1.3 var(--text); } .tag.new, .tag.claim { background: #ffd98a; color: #3d2400; } .tag.ready { background: #cfead1; color: #174f2a; } .tag.done, .tag.cancelled { background: #eee3dc; color: #5a4640; }
+  .sums { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; } .sums .card { gap: 2px; padding: 14px 10px; text-align: center; }
+  .pills { display: flex; gap: 8px; overflow-x: auto; margin-inline: -16px; padding: 2px 16px; scrollbar-width: none; } .pills button { flex: none; min-height: 46px; padding: 0 18px; border: 1px solid var(--control); border-radius: 99px; background: #fff; color: var(--maroon); font: 700 15px/1 var(--text); cursor: pointer; } .pills [aria-pressed='true'] { border-color: transparent; background: var(--btn) border-box; color: var(--cream); }
+  #app .field input:not([type='checkbox']), #app .field textarea, #app .field select { width: 100%; min-height: 52px; padding: 12px 14px; border: 2px solid var(--control); border-radius: 14px; background: #fff; color: var(--ink); font: 400 17px/1.4 var(--text); } .two-up { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: end; }
+  .switch { display: flex; align-items: center; gap: 14px; min-height: 50px; font-weight: 700; } .switch input { flex: none; width: 28px; height: 28px; accent-color: var(--maroon); }
+  .photo-pick { position: relative; display: grid; place-items: center; min-height: 190px; overflow: hidden; border: 2px dashed var(--control); border-radius: 20px; background: #fff3ef; color: var(--maroon); font-weight: 700; text-align: center; cursor: pointer; } .photo-pick img { width: 100%; max-height: 340px; object-fit: contain; } .photo-pick input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+  .pills.wrap { flex-wrap: wrap; margin: 0; padding: 0; overflow: visible; }
+  @media print { .tabs, .bar-top button, .pills, .no-print, .toast { display: none !important; } body { background: none; } .card { box-shadow: none; border: 1px solid #999; break-inside: avoid; } .off { opacity: 1; } }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; } .tiles .card { gap: 8px; padding: 10px; align-content: start; } .tiles img, .none { width: 100%; aspect-ratio: 1; border-radius: 14px; object-fit: cover; background: var(--photo); } .none { display: grid; place-items: center; font-size: 34px; } .off { opacity: .55; }
+  .facts { display: grid; gap: 8px; } .facts div { display: grid; grid-template-columns: 108px 1fr; gap: 10px; } .facts dt { color: var(--ink-muted); } .facts dd { font-weight: 700; overflow-wrap: anywhere; }
+  .quiet { min-height: 46px; border: 0; background: none; color: var(--cherry); font: 700 16px/1.3 var(--text); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; } .toast { position: fixed; inset: auto 16px 84px; z-index: 6; max-width: 480px; margin: auto; padding: 14px 18px; border-radius: 16px; background: #174f2a; color: #fff; font-weight: 700; text-align: center; box-shadow: var(--shadow); } .toast.bad { background: #8f1d14; }
+  .thumb { width: 64px; height: 64px; flex: none; border-radius: 14px; object-fit: cover; background: var(--photo); } details summary { min-height: 46px; font-weight: 700; color: var(--maroon); cursor: pointer; line-height: 46px; } details[open] > :not(summary) { margin-bottom: 12px; } .enter { display: grid; gap: 18px; align-content: center; min-height: 86dvh; padding: 24px; } .enter img { width: 130px; margin: auto; } .days { display: flex; flex-wrap: wrap; gap: 8px; } .days button { min-height: 44px; padding: 0 14px; border: 1px solid var(--control); border-radius: 99px; background: #fff; color: var(--maroon); font: 700 15px/1 var(--text); cursor: pointer; }
+</style>
