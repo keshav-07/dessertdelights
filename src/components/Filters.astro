@@ -9,8 +9,10 @@ const { label, target, options } = Astro.props;
 <noscript><style>.filters{display:none!important}</style></noscript>
 <style>
   .filters { display: flex; flex-wrap: wrap; gap: 8px; margin-block: 0 26px; }
-  button { min-height: 46px; padding: 0 18px; border: 2px solid transparent; border-radius: 999px; background: #fffb; box-shadow: inset 0 0 0 1px var(--control); color: var(--maroon); font: 700 15px/1.2 var(--text); cursor: pointer; }
-  button:hover { background: var(--white); } button[aria-pressed='true'] { background: var(--btn) border-box; box-shadow: var(--shadow-sm); color: var(--cream); }
+  /* One row to swipe on phones, so the photos stay near the top. */
+  @media (max-width: 699px) { .filters { flex-wrap: nowrap; margin-inline: calc(var(--edge) * -1); padding: 4px var(--edge) 10px; margin-block: -4px 14px; overflow-x: auto; scroll-padding-inline: var(--edge); scrollbar-width: none; } }
+  button { flex: none; min-height: 46px; padding: 0 17px; border: 1px solid var(--control); border-radius: 999px; background: #fffb; color: var(--maroon); font: 700 15px/1.2 var(--text); cursor: pointer; }
+  button:hover { background: var(--white); } button[aria-pressed='true'] { border-color: transparent; background: var(--btn) border-box; box-shadow: var(--shadow-sm); color: var(--cream); }
 </style>
 <script>
   for (const bar of document.querySelectorAll<HTMLElement>('[data-filters]')) {
@@ -19,6 +21,7 @@ const { label, target, options } = Astro.props;
       const button = (event.target as Element).closest<HTMLElement>('[data-key]');
       if (!button) return;
       for (const b of bar.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b === button));
+      button.scrollIntoView({ block: 'nearest', inline: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
       let shown = 0;
       for (const item of list.querySelectorAll<HTMLElement>('[data-groups]')) {
         item.hidden = !item.dataset.groups!.split(' ').includes(button.dataset.key!);

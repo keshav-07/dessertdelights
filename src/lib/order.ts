@@ -46,13 +46,13 @@ export function cakeMessage(o: CakeOrder, lang: Lang = 'en'): string {
     ['Colour', 'रंग', o.colour],
     ['Name or message', 'नाम या संदेश', o.name.trim() || (hi ? 'कुछ नहीं' : 'None')],
     ['Size', 'साइज़', o.size.trim() || help],
-    ['Idea', 'आइडिया', o.idea.trim() || help],
+    ['Idea', 'आइडिया', o.idea.trim()],
     ['Photo', 'फ़ोटो', o.photo],
     ['Pickup or delivery', 'पिकअप या डिलीवरी', o.handover],
   ];
   return [
     hi ? 'नमस्ते Dessert Delights, मुझे एक केक चाहिए।' : 'Hello Dessert Delights, I would like a cake.', '',
-    ...lines.map(([en, inHindi, answer]) => `${hi ? inHindi : en}: ${answer}`), '',
+    ...lines.filter(([, , answer]) => answer).map(([en, inHindi, answer]) => `${hi ? inHindi : en}: ${answer}`), '',
     ...(o.sketch ? [`${hi ? 'केक का स्केच' : 'See the sketch'}: ${o.sketch}`, ''] : []),
     hi ? 'कृपया क़ीमत बताएँ और यह भी कि इस तारीख़ पर केक मिल सकता है या नहीं।' : 'Please confirm the price and whether this date is available.',
   ].join('\n');

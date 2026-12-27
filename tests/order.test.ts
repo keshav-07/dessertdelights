@@ -9,6 +9,7 @@ test('message keeps every answer and fills the gaps', () => {
   const text = cakeMessage(order);
   assert.match(text, /Date: Sunday,? 14 February,? 2027/);
   assert.match(text, /Shape: Heart\nColour: Mint\nName or message: Aarav\nSize: Help me choose/);
+  assert.doesNotMatch(cakeMessage({ ...order, idea: '', photo: '' }), /Idea|Photo/);
 });
 test('WhatsApp link survives special characters', () => {
   const url = new URL(whatsappLink('916202207689', cakeMessage(order)));

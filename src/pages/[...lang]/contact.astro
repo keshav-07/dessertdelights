@@ -12,6 +12,7 @@ const lang = toLang(Astro.params.lang), t = translator(lang), to = linker(lang);
 <Base lang={lang} title={t('Contact and directions | Dessert Delights, Naugachhia', 'संपर्क और रास्ता | Dessert Delights, नवगछिया')} description={t(`Call or message Dessert Delights on ${b.phoneDisplay}. ${b.street}, ${b.town}. Open ${b.hours}.`, `Dessert Delights को ${b.phoneDisplay} पर कॉल या मैसेज करें। ${b.addressHi}। समय: ${b.hoursHi}।`)}>
   <section class="band"><div class="wrap grid"><div class="card">
     <h1>{t('Contact', 'संपर्क')}</h1>
+    <div class="btns top">{b.whatsapp && <a class="btn" href={whatsappLink(b.whatsapp, t('Hello Dessert Delights, I have a question.', 'नमस्ते Dessert Delights, मुझे कुछ पूछना है।'))}>{t('Message on WhatsApp', 'WhatsApp पर मैसेज करें')}</a>}<a class="btn second" href={`tel:${b.phone}`}>{t('Call', 'कॉल करें')}</a><a class="btn second" href={b.maps}>{t('Directions', 'रास्ता देखें')}</a><InstagramLink lang={lang} /></div>
     <dl>
       <div><dt>{t('WhatsApp and phone', 'WhatsApp और फ़ोन')}</dt><dd><a href={`tel:${b.phone}`}>{b.phoneDisplay}</a></dd></div>
       <div><dt>{t('Open', 'समय')}</dt><dd>{t(b.hours, b.hoursHi)}</dd></div>
@@ -21,11 +22,11 @@ const lang = toLang(Astro.params.lang), t = translator(lang), to = linker(lang);
       <div><dt>{t('Pickup and delivery', 'पिकअप और डिलीवरी')}</dt><dd>{t('We agree this with you when we confirm your order.', 'ऑर्डर पक्का करते समय आपसे बात करके तय करते हैं।')}</dd></div>
     </dl>
     <p class="faq"><a href={to('/questions/')}>{t('Common questions about ordering', 'ऑर्डर से जुड़े आम सवाल')}</a></p>
-    <div class="btns">{b.whatsapp && <a class="btn" href={whatsappLink(b.whatsapp, t('Hello Dessert Delights, I have a question.', 'नमस्ते Dessert Delights, मुझे कुछ पूछना है।'))}>{t('Message on WhatsApp', 'WhatsApp पर मैसेज करें')}</a>}<a class="btn second" href={`tel:${b.phone}`}>{t('Call the bakery', 'कॉल करें')}</a><a class="btn second" href={b.maps}>{t('Get directions', 'रास्ता देखें')}</a><InstagramLink lang={lang} /></div>
   </div><div class="pic"><Photo item={work('heartrose')} lang={lang} sizes="(min-width: 1000px) 440px, 1px" /></div></div></section>
 </Base>
 <style>
-  .faq { margin-bottom: 20px; font-weight: 700; }
+  .top { margin-block: 18px 22px; } @media (max-width: 699px) { .top { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .top > :first-child { grid-column: 1 / -1; } .top > :global(*) { padding-inline: 10px; } .top > :global(:last-child) { grid-column: 1 / -1; } }
+  .faq { margin-top: 18px; font-weight: 700; }
   .card { background: #fffcf5; border-radius: var(--card-r); box-shadow: var(--shadow); padding: 28px 22px; }
   dl { margin-block: 20px 24px; } dl div { padding-block: 14px; border-top: 1px solid #efbfc0; } dt { font-weight: 700; } dd { font-size: 18px; } dd a { display: inline-block; padding-block: 8px; margin-block: -8px; font-weight: 700; }
   .pic { display: none; } 

@@ -29,9 +29,9 @@ const lang = toLang(Astro.params.lang), t = translator(lang), to = linker(lang);
             ))}</dl>
           )}
           {c.id === 'custom-cakes'
-            ? <a class="btn" href={to('/custom-cakes/')}>{t('Design your cake', 'अपना केक डिज़ाइन करें')}</a>
+            ? <a class="btn" href={to('/custom-cakes/')}>{t('Design yours', 'डिज़ाइन करें')}</a>
             : b.whatsapp
-              ? <a class="btn second" href={whatsappLink(b.whatsapp, t(`Hello Dessert Delights, I would like to order ${c.ask}. What flavours and prices do you have?`, `नमस्ते Dessert Delights, मुझे ${c.hi} चाहिए। कौन-से फ़्लेवर हैं और क़ीमत क्या है?`))}>{t(`Ask about ${c.ask}`, `${c.hi} के बारे में पूछें`)}</a>
+              ? <a class="btn second" href={whatsappLink(b.whatsapp, t(`Hello Dessert Delights, I would like to order ${c.ask}. What flavours and prices do you have?`, `नमस्ते Dessert Delights, मुझे ${c.hi} चाहिए। कौन-से फ़्लेवर हैं और क़ीमत क्या है?`))} aria-label={t(`Ask the price of ${c.ask} on WhatsApp`, `WhatsApp पर ${c.hi} की क़ीमत पूछें`)}>{t('Ask price', 'क़ीमत पूछें')}</a>
               : <a class="btn second" href={`tel:${b.phone}`}>{t(`Call about ${c.ask}`, 'कॉल करें')}</a>}</div>
         </li>
       ))}
@@ -40,6 +40,7 @@ const lang = toLang(Astro.params.lang), t = translator(lang), to = linker(lang);
 </Base>
 <style>
   dl { margin-bottom: 14px; } dl div { padding-block: 10px; border-top: 1px solid var(--line, #efbfc0); } dt { font-weight: 700; } small { display: block; font-weight: 400; font-size: 14px; color: var(--ink-muted); } dd { display: flex; justify-content: space-between; gap: 12px; }
+  li .btn { min-height: 46px; min-width: 132px; }
   .notice { margin: -6px 0 10px; }
   h1 { margin-bottom: 10px; } ul { display: grid; gap: 12px; } .tabs { margin-top: 24px; }
   li { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 14px; align-items: center; background: #fffc; border-radius: var(--card-r); box-shadow: var(--shadow-sm); padding: 14px; } li:target { outline: 3px solid var(--maroon); }

@@ -38,3 +38,7 @@ body{background:#fde9e4}
 /* Photos in long lists wait until they are nearly on screen (see Base.astro). Without JavaScript they load as usual. */
 .later [data-later] li:not(.near) img{display:none}
 picture{display:contents}
+
+/* Phones: stacked buttons share one width, and sections sit a little closer. */
+@media(max-width:699px){.btns>*{flex:1 1 auto}.band{padding-block:42px}}
+.pad-bar{background:#2f070d}
