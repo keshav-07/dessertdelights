@@ -11,6 +11,7 @@
 - [ ] Submit the sitemap in Google Search Console
 
 ## Next
+- [ ] Photos of muffins, cake pops, cakesicles, glass cakes, dora cakes, cookies, cheesecakes, pastries, jars, hampers and macarons (drawings for now)
 - [ ] Product pages, if the price list is long enough to need them
 - [ ] A larger original of Shruti's photo (the current one is a small part of a WhatsApp-size picture)
 - [ ] Larger original photos (current files are about 460 to 770 px wide)
