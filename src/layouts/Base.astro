@@ -15,7 +15,7 @@ const canonical = Astro.site && new URL(Astro.url.pathname, Astro.site);
 const data = Astro.site && {
   '@context': 'https://schema.org', '@type': 'Bakery', '@id': `${Astro.site}#bakery`,
   name: business.name, url: Astro.site.href, telephone: business.phone, servesCuisine: 'Vegetarian',
-  image: new URL('/share.jpg', Astro.site).href, sameAs: [business.instagram], hasMap: business.maps, areaServed: business.town, founder: { '@type': 'Person', name: 'Shruti' },
+  image: new URL('/share-cake.jpg', Astro.site).href, sameAs: [business.instagram], hasMap: business.maps, areaServed: business.town, founder: { '@type': 'Person', name: 'Shruti' },
   geo: { '@type': 'GeoCoordinates', latitude: business.geo[0], longitude: business.geo[1] },
   address: { '@type': 'PostalAddress', streetAddress: `${business.street}, ${business.landmark}`, addressLocality: business.town, addressRegion: business.state, postalCode: business.postcode, addressCountry: 'IN' },
 };
@@ -38,7 +38,8 @@ const data = Astro.site && {
     <meta property="og:type" content="website" /><meta property="og:site_name" content={business.name} />
     <meta property="og:title" content={title} /><meta property="og:description" content={description} />
     {canonical && <meta property="og:url" content={canonical} />}
-    {Astro.site && <meta property="og:image" content={new URL('/share.jpg', Astro.site)} />}
+    {Astro.site && <meta property="og:image" content={new URL('/share-cake.jpg', Astro.site)} />}
+    <meta property="og:image:width" content="1200" /><meta property="og:image:height" content="630" /><meta property="og:image:alt" content="Dessert Delights Bakery: a three tier pink cake with strawberries and roses" />
     <meta name="twitter:card" content="summary_large_image" />
     <script is:inline type="speculationrules" set:html={JSON.stringify({ prefetch: [{ where: { href_matches: '/*' }, eagerness: 'moderate' }] })} />
     {data && <script is:inline type="application/ld+json" set:html={JSON.stringify(data).replace(/</g, '\\u003c')} />}
