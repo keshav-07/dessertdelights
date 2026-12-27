@@ -3,13 +3,14 @@ import { h, type Child } from '../lib/dom.ts';
 import { niceDate, whatsappLink } from '../lib/order.ts';
 import { hindi, occasions } from '../lib/cake.ts';
 import { clock, cleanPhone, dueNow, orderNo, rupees, stepMessage, stepNames, steps, type Status } from '../lib/shop.ts';
-import type { Item, Question, Sections } from '../lib/live.ts';
+import type { Item, Question, Sections, Story } from '../lib/live.ts';
+import { festivalDates, festivalFor, festivals, type Choice } from '../lib/festival.ts';
 
-interface Order { id: number; token: string; customer: number; source: string; status: Status; due: string; details: Record<string, string>; lang: 'en' | 'hi'; price: number | null; advance: number; paid: number; claim: string; note: string; private_note: string; remind: number; name: string; phone: string }
+interface Order { id: number; token: string; customer: number; source: string; status: Status; due: string; details: Record<string, string>; lang: 'en' | 'hi'; price: number | null; advance: number; paid: number; claim: string; note: string; created: string; private_note: string; remind: number; name: string; phone: string }
 interface Customer { id: number; name: string; phone: string; orders: number; spent: number | null; last: string | null }
 interface Review { id: number; order_id: number; name: string; stars: number; text: string; shown: number }
 interface Words { en: string; hi: string }
-interface Settings { texts?: Record<string, Words>; pictures?: Record<string, string>; fullDates?: string[]; flavours?: Words[]; news?: string; newsHi?: string; upi?: string; payee?: string; advance?: number; sections?: Sections; questions?: Question[] | null }
+interface Settings { texts?: Record<string, Words>; pictures?: Record<string, string>; fullDates?: string[]; flavours?: Words[]; news?: string; newsHi?: string; upi?: string; payee?: string; advance?: number; sections?: Sections; questions?: Question[] | null; perKg?: number; festival?: Choice; stories?: Story[] }
 interface All { today: string; orders: Order[]; customers: Customer[]; items: Item[]; reviews: Review[]; settings: Settings }
 type Start = { cakes: (Pick<Item, 'id' | 'name' | 'name_hi' | 'category' | 'home'> & { src: string })[]; texts: Record<string, Words & { where: string }>; categories: { id: string; name: string; hi: string }[]; flavours: Words[] };
 
@@ -36,7 +37,7 @@ const button = (words: string, run: (() => unknown) | null, look = 'btn wide') =
   b.addEventListener('click', async () => { if (b.disabled || !run) return; b.disabled = true; try { await run(); } catch (e) { toast((e as Error).message, true); } finally { b.disabled = false; } });
   return b;
 };
-const save = async (path: string, body: unknown, done = T('Saved', 'सेव हो गया')) => { all = await send(path, body); toast(done); };
+const save = async (path: string, body: unknown, done = T('Saved', 'सेव हो गया')) => { all = await send(path, body); toast(done); void fetch('/api/site', { cache: 'reload' }).catch(() => null); /* so this phone sees the change at once */ };
 type Box = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
 const field = (label: string, box: Box, help = '') => h('label', { className: 'field' }, h('b', { textContent: label }), box, help && h('span', { className: 'small', textContent: help }));
 const input = (value: string | number | null | undefined = '', props: Record<string, unknown> = {}) => h('input', { value: String(value ?? ''), autocomplete: 'off', ...props });
@@ -61,7 +62,7 @@ const tell = (o: Order) => { location.href = whatsappLink(o.phone, stepMessage(o
 
 /** Makes any phone photo upright and light, about 90 KB, before it is sent. It tries a good quality first and goes lower only for busy photos. */
 const lightEnough = 90_000;
-async function shrink(file: File): Promise<Blob> {
+async function shrink(file: ImageBitmapSource): Promise<Blob> {
   const pic = await createImageBitmap(file).catch(() => { throw new Error(T('This photo could not be opened. Try another one.', 'यह फ़ोटो नहीं खुली। दूसरी चुनें।')); });
   let best: Blob | null = null;
   for (const [side, quality] of [[900, 0.8], [900, 0.65], [760, 0.65], [760, 0.5]] as const) {
@@ -79,12 +80,23 @@ async function shrink(file: File): Promise<Blob> {
 }
 const weight = (bytes: number) => (bytes < 1_000_000 ? `${Math.max(1, Math.round(bytes / 1000))} KB` : `${(bytes / 1_000_000).toFixed(1)} MB`);
 function photoPicker(now: string) {
-  let picked: Blob | null = null;
-  const view = h('div', {}), file = h('input', { type: 'file', accept: 'image/*', ariaLabel: T('Choose a photo', 'फ़ोटो चुनें') });
-  const paint = (src: string) => view.replaceChildren(src ? h('img', { src, alt: '' }) : h('span', { textContent: T('📷 Tap to add a photo', '📷 फ़ोटो जोड़ने के लिए दबाएँ') }));
-  file.addEventListener('change', async () => { const f = file.files?.[0]; if (!f) return; try { picked = await shrink(f); paint(URL.createObjectURL(picked)); if (picked.size < f.size) view.append(h('small', { className: 'soft', textContent: T(`✓ Made lighter: ${weight(f.size)} → ${weight(picked.size)}`, `✓ फ़ोटो हल्की की गई: ${weight(f.size)} → ${weight(picked.size)}`) })); } catch (e) { toast((e as Error).message, true); } });
+  let picked: Blob | null = null, original: File | null = null, plain: Blob | null = null;
+  const view = h('div', {}), file = h('input', { type: 'file', accept: 'image/*', ariaLabel: T('Choose a photo', 'फ़ोटो चुनें') }), extra = h('div', { className: 'photo-extra' });
+  const paint = (src: string, note = '') => view.replaceChildren(...[src ? h('img', { src, alt: '' }) : h('span', { textContent: T('📷 Tap to add a photo', '📷 फ़ोटो जोड़ने के लिए दबाएँ') }), (note || !src) && h('small', { textContent: note || T('Best by a window, in daylight, with a plain wall behind.', 'खिड़की के पास, दिन की रोशनी में, सादी दीवार के आगे सबसे अच्छी आती है।') })].filter((x): x is HTMLElement => Boolean(x)));
+  const use = (b: Blob, note = '') => { picked = b; paint(URL.createObjectURL(b), note); };
+  const offer = () => extra.replaceChildren(button(T('✨ Try a clean pink background', '✨ साफ़ गुलाबी बैकग्राउंड लगाकर देखें'), clean, 'btn second wide'), h('p', { className: 'small', textContent: T('Works best when the cake stands on a table. The first time takes longer, so use Wi-Fi if you can.', 'केक मेज़ पर रखा हो तो सबसे अच्छा होता है। पहली बार ज़्यादा समय लगता है, हो सके तो Wi-Fi पर करें।') }));
+  async function clean() {
+    const from = original!; toast(T('Working on it…', 'हो रहा है…'));
+    const { cutOut } = await import('./cutout.ts').catch(() => { throw new Error(T('No internet. Please try again.', 'इंटरनेट नहीं है। फिर कोशिश करें।')); });
+    const done = await cutOut(from).catch(() => { throw new Error(T('This phone could not do it. Your photo is still fine to use.', 'इस फ़ोन पर नहीं हो पाया। आपकी फ़ोटो ऐसे भी लग सकती है।')); });
+    if (from !== original) return;
+    if (!done) throw new Error(T('The cake was not clear enough in this photo.', 'इस फ़ोटो में केक साफ़ नहीं दिखा।'));
+    use(await shrink(done));
+    extra.replaceChildren(h('p', { textContent: T('Look closely at the edges and the topper. Is it good?', 'किनारे और टॉपर ध्यान से देखें। ठीक है?') }), button(T('↩ Use my original photo', '↩ मेरी पहले वाली फ़ोटो रखें'), () => { use(plain!); offer(); }, 'btn second wide'));
+  }
+  file.addEventListener('change', async () => { const f = file.files?.[0]; if (!f) return; try { const b = await shrink(f); original = f; plain = b; use(b, b.size < f.size ? T(`✓ Made lighter: ${weight(f.size)} → ${weight(b.size)}`, `✓ फ़ोटो हल्की की गई: ${weight(f.size)} → ${weight(b.size)}`) : ''); offer(); } catch (e) { toast((e as Error).message, true); } });
   paint(now);
-  return { row: h('label', { className: 'photo-pick' }, view, file), upload: async (old: string): Promise<string> => { if (!picked) return old; const { id } = await send('photo', picked); picked = null; return id; } };
+  return { has: () => Boolean(picked), row: h('div', { className: 'photo-box' }, h('label', { className: 'photo-pick' }, view, file), extra), upload: async (old: string): Promise<string> => { if (!picked) return old; const { id } = await send('photo', picked); picked = null; return id; } };
 }
 
 /* ---------- frame ---------- */
@@ -142,6 +154,25 @@ function baking() {
     !list.length && h('p', { className: 'card soft', textContent: T('Nothing to bake here.', 'यहाँ बनाने को कुछ नहीं है।') }), list.length > 0 && h('div', { className: 'two-up no-print' }, button(T('Print', 'प्रिंट'), () => print(), 'btn second'), h('a', { className: 'btn second', href: `https://wa.me/?text=${encodeURIComponent(plain)}`, textContent: T('Send to helper', 'साथी को भेजें') })));
 }
 
+/* ---------- numbers ---------- */
+let when = 0;
+/** What sold and what it brought in, from the orders already on this phone. Cancelled orders are left out. */
+function numbers() {
+  const names = [T('Last 7 days', 'पिछले 7 दिन'), T('Last 30 days', 'पिछले 30 दिन'), T('Last 12 months', 'पिछले 12 महीने')], days = [7, 30, 365][when]!;
+  const inside = (from: number, to: number) => all.orders.filter((o) => { const n = -daysTo(o.due); return o.status !== 'cancelled' && n >= from && n < to; });
+  const list = inside(0, days), before = inside(days, days * 2), sum = (l: Order[], pick: (o: Order) => number) => l.reduce((n, o) => n + pick(o), 0), got = sum(list, (o) => o.paid), left = sum(list, (o) => (['new', 'quoted'].includes(o.status) ? 0 : Math.max(0, (o.price ?? 0) - o.paid)));
+  const top = (pick: (o: Order) => string | undefined) => { const n = new Map<string, number>(); for (const o of list) { const k = pick(o)?.trim(); if (k) n.set(k, (n.get(k) ?? 0) + 1); } return [...n].sort((a, b) => b[1] - a[1]).slice(0, 5); };
+  const table = (title: string, rows: [string, number][]) => rows.length > 0 && h('section', { className: 'card' }, h('h3', { textContent: title }), ...rows.map(([name, n]) => h('div', {}, h('div', { className: 'row' }, h('span', { textContent: name }), h('b', { textContent: String(n) })), h('i', { className: 'meter', style: `width:${Math.round((n / rows[0]![1]) * 100)}%`, ariaHidden: 'true' }))));
+  const regulars = new Set(list.filter((o) => (all.customers.find((c) => c.id === o.customer)?.orders ?? 0) > 1).map((o) => o.customer)).size;
+  frame(T('My numbers', 'मेरा हिसाब'), home, h('div', { className: 'pills' }, ...names.map((name, i) => { const b = h('button', { type: 'button', textContent: name, onclick: () => { when = i; numbers(); } }); b.setAttribute('aria-pressed', String(i === when)); return b; })),
+    h('div', { className: 'sums' }, ...([[String(list.length), T('Orders', 'ऑर्डर')], [rupees(got), T('Received', 'मिला')], [rupees(left), T('Still to come', 'मिलना बाक़ी')]] as const).map(([n, name]) => h('div', { className: 'card' }, h('span', { className: 'big', textContent: n, style: n.length > 6 ? 'font-size:22px' : '' }), h('span', { className: 'soft', textContent: name })))),
+    when < 2 && h('p', { className: 'soft', textContent: T(`The ${days} days before that: ${before.length} orders, ${rupees(sum(before, (o) => o.paid))} received.`, `उससे पहले के ${days} दिन: ${before.length} ऑर्डर, ${rupees(sum(before, (o) => o.paid))} मिले।`) }),
+    list.length > 0 && h('p', { className: 'soft', textContent: T(`Customers who have ordered more than once: ${regulars}`, `एक से ज़्यादा बार मँगाने वाले ग्राहक: ${regulars}`) }),
+    table(T('Flavours asked for most', 'सबसे ज़्यादा माँगे गए फ़्लेवर'), top((o) => o.details.flavour)), table(T('What it was for', 'किस मौक़े के लिए'), top((o) => word(o.details.occasion ?? ''))),
+    table(T('Cakes people want again', 'जैसे केक लोग चाहते हैं'), top((o) => o.details.idea?.match(/^Like your (.+?)(?:\n|$)/)?.[1] ?? o.details.idea?.match(/^आपके (.+?) जैसा/)?.[1])), table(T('Where orders came from', 'ऑर्डर कहाँ से आए'), top((o) => ({ website: T('Website', 'वेबसाइट'), phone: T('Phone call', 'फ़ोन कॉल'), 'Phone call': T('Phone call', 'फ़ोन कॉल'), Instagram: T('Instagram', 'इंस्टाग्राम'), 'At the bakery': T('At the bakery', 'बेकरी पर') })[o.source] ?? o.source)),
+    !list.length && h('p', { className: 'card soft', textContent: T('No orders in these days yet. The numbers fill in by themselves.', 'इन दिनों में अभी कोई ऑर्डर नहीं। हिसाब अपने आप भरेगा।') }), h('p', { className: 'soft', textContent: T('Counted by the day the order was for.', 'ऑर्डर जिस दिन के लिए था, उसी दिन से गिना गया है।') }));
+}
+
 const openOrder = (o: Order) => !['done', 'cancelled'].includes(o.status);
 function orders() {
   const list = all.orders, open = list.filter(openOrder), groups: Record<string, Order[]> = {
@@ -154,6 +185,7 @@ function orders() {
     h('div', { className: 'sums' }, ...sums.map(([n, name]) => h('div', { className: 'card' }, h('span', { className: 'big', textContent: n, style: n.length > 6 ? 'font-size:22px' : '' }), h('span', { className: 'soft', textContent: name })))),
     canAlert && !alertsOn && button(T('🔔 Turn on alerts for new orders', '🔔 नए ऑर्डर की सूचना चालू करें'), () => go(alerts), 'btn wide'),
     button(T('👩‍🍳 Baking list', '👩‍🍳 बेकिंग लिस्ट'), () => go(baking), 'btn second wide'),
+    button(T('📊 My numbers', '📊 मेरा हिसाब'), () => go(numbers), 'btn second wide'),
     button(T('+ Add an order from a call or Instagram', '+ कॉल या इंस्टाग्राम वाला ऑर्डर जोड़ें'), () => go(newOrder), 'btn second wide'),
     h('div', { className: 'pills' }, ...Object.entries(names).map(([k, name]) => { const b = h('button', { type: 'button', textContent: `${name} (${groups[k]!.length})`, onclick: () => { show = k; orders(); } }); b.setAttribute('aria-pressed', String(k === show)); return b; })),
     ...groups[show]!.slice(0, 100).map((o) => h('button', { type: 'button', className: 'card', onclick: () => go(() => order(o.id)) },
@@ -286,10 +318,38 @@ function edit(i: Entry) {
 }
 
 /* ---------- website ---------- */
+const festivalNow = () => { const f = festivalFor(all.today, all.settings.festival); return f ? T(`Showing now: ${f.en}`, `अभी दिख रहा है: ${f.hi}`) : all.settings.festival === 'off' ? T('Off', 'बंद') : T('None today', 'आज कोई नहीं'); };
+const shortFestival = (f: { en: string; hi: string }) => T(f.en.replace(/^(Happy|Merry) /, ''), f.hi.replace(/ (की शुभकामनाएँ|मुबारक)$/, ''));
+/** Any look, on any day, with one tap to undo it. */
+function festive() {
+  const c = all.settings.festival ?? 'auto', byHand = typeof c === 'object' && c.until >= all.today, now = festivalFor(all.today, c), week = new Date(Date.parse(all.today) + 6 * 86_400_000).toISOString().slice(0, 10);
+  const set = async (festival: Choice, done: string) => { await save('settings', { festival }, done); festive(); };
+  const pick = pickOne(T('Choose a look', 'सजावट चुनें'), byHand ? c.id : null, festivals.map((f): [string, string] => [f.id, shortFestival(f)])), until = input(byHand ? c.until : week, { type: 'date', min: all.today });
+  const chosen = () => { const id = pick.get(); if (!id) throw new Error(T('Choose a look first.', 'पहले सजावट चुनें।')); return id; };
+  const next = [0, 1].flatMap((y) => festivals.flatMap((f) => festivalDates(f, Number(all.today.slice(0, 4)) + y).map(([from, to]) => ({ f, from, to })))).filter((x) => x.from > all.today && x.f !== now).sort((a, b) => a.from.localeCompare(b.from)).slice(0, 5);
+  frame(T('Festival look', 'त्योहार की सजावट'), home,
+    h('section', { className: 'card' }, h('h2', { textContent: now ? T(`Showing now: ${shortFestival(now)}`, `अभी दिख रहा है: ${shortFestival(now)}`) : T('No decoration right now', 'अभी कोई सजावट नहीं') }),
+      h('p', { textContent: byHand ? T(`You chose this. It comes down after ${near(c.until)}.`, `यह आपने चुना है। ${near(c.until)} के बाद हट जाएगा।`) : c === 'off' ? T('You have switched decorations off.', 'आपने सजावट बंद की हुई है।') : T('The website decorates itself for each festival, then goes back to normal.', 'वेबसाइट हर त्योहार पर अपने आप सजती है, फिर पहले जैसी हो जाती है।') }),
+      (byHand || c === 'off') && button(T('↩ Undo: go back to automatic', '↩ वापस: अपने आप वाली सजावट'), () => set('auto', T('Back to automatic', 'फिर से अपने आप'))), c !== 'off' && button(T('Switch decorations off', 'सजावट बंद करें'), () => set('off', T('Decorations are off', 'सजावट बंद हो गई')), 'btn second wide')),
+    h('section', { className: 'card' }, h('h2', { textContent: T('Show one today', 'आज कोई सजावट दिखाएँ') }), pick.row, field(T('Last day to show it', 'कब तक दिखे'), until),
+      button(T('Show it now', 'अभी दिखाएँ'), () => { const id = chosen(); if (!until.value || until.value < all.today) throw new Error(T('Choose the last day.', 'आख़िरी दिन चुनें।')); return set({ id, until: until.value }, T('It is on the homepage', 'होमपेज पर लग गई')); }), button(T('See it first', 'पहले देख लें'), () => { open(`${hi ? '/hi' : ''}/?look=${chosen()}`, '_blank'); }, 'btn second wide')),
+    h('section', { className: 'card' }, h('h2', { textContent: T('Coming up by itself', 'अपने आप आने वाली') }), ...next.map(({ f, from, to }) => h('div', { className: 'row' }, h('span', { textContent: shortFestival(f) }), h('span', { className: 'soft', textContent: `${near(from)} – ${near(to)}` })))));
+}
+function sizeGuide() {
+  const box = input(all.settings.perKg ?? 10, { inputMode: 'numeric', maxLength: 2 });
+  frame(T('Cake size guide', 'केक साइज़ गाइड'), home, h('p', { className: 'soft', textContent: T('The cake form uses this to suggest a weight. Customers are told it is a rough guide.', 'केक फ़ॉर्म इसी से वज़न सुझाता है। ग्राहक को बताया जाता है कि यह अंदाज़ा है।') }), h('section', { className: 'card' }, field(T('How many people does 1 kg serve?', '1 किलो केक कितने लोगों के लिए होता है?'), box)), button(T('Save', 'सेव करें'), async () => { await save('settings', { perKg: Number(box.value) }); close(); }));
+}
+function stories() {
+  const now = all.settings.stories ?? [], idea = photoPicker(''), cake = photoPicker(''), title = input('', { maxLength: 60 }), hin = input('', { maxLength: 60, lang: 'hi' });
+  frame(T('From idea to cake', 'आइडिया से केक तक'), home, h('p', { className: 'soft', textContent: T('Show a drawing or photo a customer sent, beside the cake you made. Ask the customer first. The homepage shows this part once you add one.', 'ग्राहक का भेजा चित्र या फ़ोटो, और आपका बनाया केक साथ में दिखाएँ। पहले ग्राहक से पूछ लें। एक जोड़ते ही यह होमपेज पर दिखने लगेगा।') }),
+    ...now.map((x, i) => h('section', { className: 'card' }, h('div', { className: 'two-up' }, ...[x.before, x.after].map((id) => h('img', { src: `/photo/${id}`, alt: '', style: 'width:100%;border-radius:14px' }))), h('div', { className: 'row' }, h('b', { textContent: T(x.title, x.hi || x.title) }), button(T('Remove', 'हटाएँ'), async () => { if (!sure(T('Take this off the website?', 'इसे वेबसाइट से हटाएँ?'))) return; await save('settings', { stories: now.filter((_, n) => n !== i) }); stories(); }, 'quiet')))),
+    now.length < 6 ? h('section', { className: 'card' }, h('h3', { textContent: T('1. What the customer sent', '1. ग्राहक ने क्या भेजा') }), idea.row, h('h3', { textContent: T('2. The cake you made', '2. आपका बनाया केक') }), cake.row, field(T('Name', 'नाम'), title, T('For example: Farm birthday cake', 'जैसे: Farm birthday cake')), field(T('Name in Hindi (optional)', 'हिन्दी में नाम (ज़रूरी नहीं)'), hin),
+      button(T('Add to the website', 'वेबसाइट पर जोड़ें'), async () => { if (!title.value.trim()) throw new Error(T('Write a name.', 'नाम लिखें।')); if (!idea.has() || !cake.has()) throw new Error(T('Add both photos.', 'दोनों फ़ोटो जोड़ें।')); await save('settings', { stories: [{ before: await idea.upload(''), after: await cake.upload(''), title: title.value.trim(), hi: hin.value.trim() }, ...now] }); stories(); })) : h('p', { className: 'tag new', textContent: T('Six is the most. Remove one to add another.', 'ज़्यादा से ज़्यादा छह। नया जोड़ने के लिए एक हटाएँ।') }));
+}
 function website() {
   const waiting = all.reviews.filter((r) => !r.shown).length, list: [string, string, () => void][] = [
     [T('📢 Announcement', '📢 सूचना'), T('A line across the top, like “Closed on Monday”', 'सबसे ऊपर एक लाइन, जैसे “सोमवार को बंद”'), news], [T('📅 Full days', '📅 भरे हुए दिन'), T('Days you cannot take more cakes', 'जिन दिनों और केक नहीं ले सकते'), fullDays], [T('💰 UPI payment', '💰 UPI भुगतान'), all.settings.upi || T('Not set up yet', 'अभी सेट नहीं है'), payment],
-    [T('⭐ Reviews', '⭐ रिव्यू'), waiting ? T(`${waiting} waiting for you`, `${waiting} आपके इंतज़ार में`) : T('Choose which ones to show', 'चुनें कौन-से दिखाने हैं'), reviews], [T('🍰 Flavours', '🍰 फ़्लेवर'), T('The choices in the cake form', 'केक फ़ॉर्म के विकल्प'), flavourList], [T('🖼️ Pictures', '🖼️ तस्वीरें'), T('Homepage, Shruti and menu pictures', 'होमपेज, श्रुति और मेन्यू की तस्वीरें'), pictures], [T('✏️ Words', '✏️ शब्द'), T('Titles, about Shruti, opening hours', 'शीर्षक, श्रुति के बारे में, समय'), words], [T('❓ Questions', '❓ सवाल-जवाब'), T('Change, add or delete answers', 'जवाब बदलें, जोड़ें या हटाएँ'), questions], [T('🔔 Phone alerts', '🔔 फ़ोन पर सूचना'), alertsOn ? T('On', 'चालू') : T('Off', 'बंद'), alerts]];
+    [T('⭐ Reviews', '⭐ रिव्यू'), waiting ? T(`${waiting} waiting for you`, `${waiting} आपके इंतज़ार में`) : T('Choose which ones to show', 'चुनें कौन-से दिखाने हैं'), reviews], [T('🍰 Flavours', '🍰 फ़्लेवर'), T('The choices in the cake form', 'केक फ़ॉर्म के विकल्प'), flavourList], [T('🎉 Festival look', '🎉 त्योहार की सजावट'), festivalNow(), festive], [T('💡 From idea to cake', '💡 आइडिया से केक तक'), T('A customer’s idea beside your cake', 'ग्राहक का आइडिया और आपका केक साथ में'), stories], [T('⚖️ Cake size guide', '⚖️ केक साइज़ गाइड'), T(`1 kg is enough for ${all.settings.perKg ?? 10} people`, `1 किलो ${all.settings.perKg ?? 10} लोगों के लिए`), sizeGuide], [T('🖼️ Pictures', '🖼️ तस्वीरें'), T('Homepage, Shruti and menu pictures', 'होमपेज, श्रुति और मेन्यू की तस्वीरें'), pictures], [T('✏️ Words', '✏️ शब्द'), T('Titles, about Shruti, opening hours', 'शीर्षक, श्रुति के बारे में, समय'), words], [T('❓ Questions', '❓ सवाल-जवाब'), T('Change, add or delete answers', 'जवाब बदलें, जोड़ें या हटाएँ'), questions], [T('🔔 Phone alerts', '🔔 फ़ोन पर सूचना'), alertsOn ? T('On', 'चालू') : T('Off', 'बंद'), alerts]];
   frame(T('Website', 'वेबसाइट'), null, ...list.map(([name, about, open]) => h('button', { type: 'button', className: 'card', onclick: () => go(open) }, h('h3', { textContent: name }), h('span', { className: 'soft', textContent: about }))), h('a', { className: 'btn second wide', href: '/', target: '_blank', textContent: T('See my website', 'मेरी वेबसाइट देखें') }));
 }
 const keep = (body: Settings, then: () => void = close) => save('settings', body, T('Saved. It is on the website now.', 'सेव हो गया। अब वेबसाइट पर है।')).then(then);

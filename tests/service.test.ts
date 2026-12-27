@@ -149,3 +149,11 @@ test('phone numbers, payments and messages', () => {
   assert.match(stepMessage(o, 'https://x.test', 'en', '2 January'), /₹1,200.*₹500 in advance/);
   assert.match(stepMessage({ ...o, status: 'ready', paid: 500 }, 'https://x.test', 'hi', '2 जनवरी'), /₹700 देना बाक़ी/);
 });
+
+test('festival looks come and go by date, and the owner can overrule them', async () => {
+  const { festivalFor } = await import('../src/lib/festival.ts');
+  assert.equal(festivalFor('2026-12-28')?.id, 'newyear'); assert.equal(festivalFor('2027-01-02')?.id, 'newyear'); assert.equal(festivalFor('2027-01-04'), null);
+  assert.equal(festivalFor('2027-10-29')?.id, 'diwali'); assert.equal(festivalFor('2028-10-29'), null); assert.equal(festivalFor('2027-12-25')?.id, 'christmas');
+  assert.equal(festivalFor('2026-12-28', 'off'), null); assert.equal(festivalFor('2027-05-01', { id: 'holi', until: '2027-05-02' })?.id, 'holi'); assert.equal(festivalFor('2027-05-03', { id: 'holi', until: '2027-05-02' }), null);
+  for (const [day, id] of [['2027-01-26', 'republic'], ['2027-08-15', 'independence'], ['2027-08-17', 'rakhi'], ['2027-08-25', 'janmashtami'], ['2027-05-09', 'mother'], ['2027-06-20', 'father'], ['2027-08-01', 'friend'], ['2028-01-26', 'republic'], ['2028-05-14', 'mother'], ['2027-11-04', 'chhath']] as const) assert.equal(festivalFor(day)?.id, id, day);
+});

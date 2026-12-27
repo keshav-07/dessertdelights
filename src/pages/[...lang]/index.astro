@@ -30,7 +30,7 @@ const lang = toLang(Astro.params.lang), t = translator(lang), to = linker(lang);
   <section class="hero">
     <div class="wrap">
       <img class="show" data-pic="hero" src={heroCake.src} width="600" height="640" fetchpriority="high" alt={t('Drawing of a three tier pink cake with strawberries, roses, macarons and a heart on top', 'स्ट्रॉबेरी, गुलाब, मैकरॉन और ऊपर दिल से सजे तीन मंज़िला गुलाबी केक का चित्र')} />
-      <div class="say">
+      <div class="say"><p class="wish" hidden><b></b> <span></span></p>
         <h1 data-text="home.title">{t<string>(texts['home.title'].en, texts['home.title'].hi)}</h1>
         <p class="lead" data-text="home.lead">{t<string>(texts['home.lead'].en, texts['home.lead'].hi)}</p>
         <div class="go"><a class="btn wide" href={to('/custom-cakes/')}>{t('Design your cake', 'अपना केक डिज़ाइन करें')}</a>
@@ -73,6 +73,11 @@ const lang = toLang(Astro.params.lang), t = translator(lang), to = linker(lang);
     <div class="wrap"><h2>{t('How ordering works', 'ऑर्डर कैसे करें')}</h2><Steps lang={lang} /></div>
   </section>
 
+  <section class="band" id="stories" hidden>
+    <div class="wrap"><h2>{t('From your idea to the cake', 'आपके आइडिया से केक तक')}</h2><p class="lead">{t('What a customer sent us, and what Shruti made.', 'ग्राहक ने क्या भेजा, और श्रुति ने क्या बनाया।')}</p>
+    <ul data-idea={t('The idea', 'आइडिया')} data-cake={t('The cake', 'केक')}></ul></div>
+  </section>
+
   <section class="band white">
     <div class="wrap two">
       <div class="baker"><a class="face" href={to('/shruti/')} tabindex="-1" aria-hidden="true"><Shruti lang={lang} sizes="(min-width: 700px) 170px, 116px" small /></a>
@@ -81,7 +86,38 @@ const lang = toLang(Astro.params.lang), t = translator(lang), to = linker(lang);
     </div>
   </section>
 </Base>
+<script>
+  import { site } from '../../lib/live.ts';
+  import { isoDate } from '../../lib/order.ts';
+  import { festivalFor, festivals, garland, type Choice } from '../../lib/festival.ts';
+  const hi = document.documentElement.lang === 'hi', hero = document.querySelector<HTMLElement>('.hero')!, wish = hero.querySelector<HTMLElement>('.wish')!;
+  function dress(choice?: Choice) {
+    const f = festivalFor(isoDate(new Date()), choice);
+    hero.querySelector('.garland')?.remove(); wish.hidden = !f; if (!f) return;
+    wish.querySelector('b')!.textContent = hi ? f.hi : f.en; wish.querySelector('span')!.textContent = hi ? f.lineHi : f.line;
+    const top = document.createElement('div'); top.className = 'garland'; top.innerHTML = garland(f, Math.ceil(Math.max(innerWidth, 400) / 60) + 1); hero.prepend(top);
+  }
+  // The owner can look at a festival before choosing it. Only her own screen changes.
+  const look = new URLSearchParams(location.search).get('look'), trying = festivals.some((f) => f.id === look) ? { id: look!, until: '9999-12-31' } : null;
+  // The owner's last choice is remembered, so a look she switched off does not flash up first.
+  const known = (): Choice | undefined => { try { return JSON.parse(localStorage.getItem('dd-look') ?? 'null') ?? undefined; } catch { return undefined; } };
+  dress(trying ?? known());
+  void site.then((s) => {
+    if (!trying && s) { const c = s.festival ?? 'auto'; if (JSON.stringify(c) !== JSON.stringify(known() ?? 'auto')) dress(c); try { localStorage.setItem('dd-look', JSON.stringify(c)); } catch { /* Only a memory aid. */ } }
+    const box = document.getElementById('stories')!, list = box.querySelector('ul')!;
+    if (!s?.stories?.length) return;
+    list.replaceChildren(...s.stories.map((x) => {
+      const li = document.createElement('li'), name = document.createElement('b'), pair = document.createElement('div'), title = (hi && x.hi) || x.title;
+      for (const [id, words] of [[x.before, list.dataset.idea!], [x.after, list.dataset.cake!]] as const) { const fig = document.createElement('figure'), pic = document.createElement('img'), cap = document.createElement('figcaption'); pic.src = `/photo/${id}`; pic.alt = `${words}: ${title}`; pic.loading = 'lazy'; pic.width = pic.height = 400; cap.textContent = words; fig.append(pic, cap); pair.append(fig); }
+      name.textContent = title; li.append(pair, name); return li;
+    }));
+    box.hidden = false;
+  });
+</script>
 <style>
+  .hero { position: relative; } .hero :global(.garland) { position: absolute; z-index: 1; inset: 0 0 auto; overflow: hidden; pointer-events: none; } .hero :global(.garland svg) { display: block; max-width: none; }
+  .wish { justify-self: center; width: fit-content; margin: 0 auto 14px; padding: 9px 18px; border-radius: 22px; background: #fffb; box-shadow: var(--shadow-sm); font-size: 15px; line-height: 1.4; } .wish[hidden] { display: none; } .wish b { display: block; color: var(--cherry); } .hero:has(:global(.garland)) .wrap { padding-top: 50px; } @media (min-width: 900px) { .wish { margin-left: 0; } }
+  #stories .lead { margin: 8px 0 22px; } #stories ul { display: grid; gap: 26px; } #stories :global(li > div) { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } #stories :global(figure) { position: relative; margin: 0; } #stories :global(img) { width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; border-radius: 22px; background: var(--photo); } #stories :global(figcaption) { position: absolute; left: 8px; bottom: 8px; padding: 4px 12px; border-radius: 99px; background: #fffaf0ee; color: var(--maroon); font-weight: 700; font-size: 14px; } #stories :global(li > b) { display: block; margin-top: 10px; font: 400 21px/1.2 var(--display); color: var(--maroon); } @media (min-width: 800px) { #stories ul { grid-template-columns: 1fr 1fr; } }
   .hero { overflow: hidden; } .show.own { aspect-ratio: 5 / 6; object-fit: cover; border: 5px solid #fff; border-radius: 50% 50% 22px 22px / 41.7% 41.7% 22px 22px; box-shadow: var(--shadow); }
   .hero .wrap { display: grid; gap: 14px; padding-block: 18px 36px; }
   .show { width: min(80vw, 340px); height: auto; margin-inline: auto; }

@@ -1,7 +1,7 @@
 /** Words the owner can change from her page. Whatever she saves replaces the wording here. */
 import { business as b } from '../config/business.ts';
 export const texts = {
-  'home.title': { where: 'Homepage: big title', en: 'Homemade cakes, boxed for your day', hi: 'आपके ख़ास दिन के लिए घर का बना केक' },
+  'home.title': { where: 'Homepage: big title', en: 'Cakes made with love', hi: 'प्यार से बने केक' },
   'home.lead': { where: 'Homepage: line under the title', en: 'Eggless, and made in any shape or colour you ask for.', hi: 'बिना अंडे का, आपके मनचाहे आकार और रंग में।' },
   'home.shruti': { where: 'Homepage: about Shruti', en: 'She is the one who started this bakery, and she still bakes every cake herself.', hi: 'इस बेकरी की शुरुआत उन्होंने ही की, और आज भी हर केक ख़ुद बनाती हैं।' },
   'shruti.lead': { where: "Shruti's page: first lines", en: 'She is the one who started Dessert Delights, at home in Naugachhia. Every cake that leaves this bakery is baked by her.', hi: 'Dessert Delights की शुरुआत उन्होंने ही की, नवगछिया में अपने घर से। यहाँ से निकलने वाला हर केक उन्हीं का बनाया होता है।' },

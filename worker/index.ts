@@ -28,7 +28,7 @@ const random = (bytes = 16) => [...crypto.getRandomValues(new Uint8Array(bytes))
 const hash = async (s: string) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map((b) => b.toString(16).padStart(2, '0')).join('');
 
 /** Settings visitors may see. Everything else in the table stays on the owner's page. */
-const openSettings = ['texts', 'fullDates', 'flavours', 'news', 'newsHi', 'pictures', 'sections', 'questions', 'perKg'];
+const openSettings = ['texts', 'fullDates', 'flavours', 'news', 'newsHi', 'pictures', 'sections', 'questions', 'perKg', 'festival', 'stories'];
 const allSettings = [...openSettings, 'upi', 'payee', 'advance'];
 
 async function settings(db: Database): Promise<Row> {
@@ -210,6 +210,8 @@ async function saveSettings(db: Database, body: Body) {
     if (!allSettings.includes(key)) throw new Problem(400, 'Unknown setting.');
     if (key === 'upi' && value !== '' && !/^[\w.-]{2,}@[a-z][\w.-]+$/i.test(String(value))) throw new Problem(400, 'That UPI ID does not look right. It looks like name@bank.');
     if (key === 'perKg' && !(Number.isInteger(value) && (value as number) >= 4 && (value as number) <= 20)) throw new Problem(400, 'Write a number from 4 to 20.');
+    if (key === 'festival' && !(value === 'auto' || value === 'off' || (value && typeof value === 'object' && /^[a-z]{2,20}$/.test(String((value as Body).id)) && isDate(String((value as Body).until))))) throw new Problem(400, 'Choose a festival and a last day.');
+    if (key === 'stories' && !(Array.isArray(value) && value.length <= 6 && value.every((x) => x && [x.before, x.after].every((id) => /^[0-9a-f]{32}$/.test(String(id))) && text(x.title, 80)))) throw new Problem(400, 'Add both photos and a name.');
     if (key === 'fullDates' && !(Array.isArray(value) && value.every((d) => typeof d === 'string' && isDate(d)))) throw new Problem(400, 'Choose dates from the calendar.');
   }
   if (changes.length) await db.batch(changes.map(([k, v]) => db.prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').bind(k, JSON.stringify(v))));
@@ -225,7 +227,12 @@ const deleteOrders = (db: Database, where: string, id: number) => ['reviews', 'e
 async function morning(db: Database, origin: string) {
   const now = today(), row = await db.prepare("SELECT SUM(status IN ('confirmed', 'baking', 'ready') AND due = ?) AS due, SUM(status = 'new' OR claim != '') AS wait FROM orders WHERE status NOT IN ('done', 'cancelled')").bind(now).first();
   const due = row?.due ?? 0, wait = row?.wait ?? 0;
-  await db.prepare("DELETE FROM photos WHERE created < ? AND id NOT IN (SELECT photo FROM items) AND NOT EXISTS (SELECT 1 FROM settings WHERE key = 'pictures' AND instr(value, photos.id))").bind(new Date(Date.now() - 86_400_000).toISOString()).run();
+  await db.prepare("DELETE FROM photos WHERE created < ? AND id NOT IN (SELECT photo FROM items) AND NOT EXISTS (SELECT 1 FROM settings WHERE key IN ('pictures', 'stories') AND instr(value, photos.id))").bind(new Date(Date.now() - 86_400_000).toISOString()).run();
+  // On Mondays the alert also looks back at the week that ended.
+  if (new Date(`${now}T00:00Z`).getUTCDay() === 1) {
+    const back = (days: number) => today(Date.now() - days * 86_400_000), week = await db.prepare("SELECT COUNT(*) AS n, COALESCE(SUM(paid), 0) AS got FROM orders WHERE status = 'done' AND due BETWEEN ? AND ?").bind(back(7), back(1)).first();
+    if (week?.n) await alertPhones(db, origin, `Last week: ${week.n} orders finished, ${rupees(week.got)} received.`, `पिछला हफ़्ता: ${week.n} ऑर्डर पूरे, ${rupees(week.got)} मिले।`);
+  }
   if (due || wait) await alertPhones(db, origin, `Good morning. Orders for today: ${due}.${wait ? ` Waiting for you: ${wait}.` : ''}`, `सुप्रभात। आज के ऑर्डर: ${due}।${wait ? ` आपके इंतज़ार में: ${wait}।` : ''}`);
 }
 

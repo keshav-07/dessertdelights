@@ -3,9 +3,11 @@ export interface Item { id: string; kind: 'cake' | 'menu'; category: string; nam
 /** Changes to the menu's sections: new names, ones taken off, and ones the owner added. */
 export interface Sections { names?: Record<string, { name: string; hi: string }>; hidden?: string[]; added?: string[] }
 export interface Question { q: string; a: string; qh: string; ah: string }
+/** A customer's idea beside the finished cake. */
+export interface Story { before: string; after: string; title: string; hi: string }
 export interface Site {
   texts?: Record<string, { en: string; hi: string }>; pictures?: Record<string, string>; fullDates?: string[]; flavours?: { en: string; hi: string }[]; news?: string; newsHi?: string;
-  sections?: Sections; questions?: Question[] | null; perKg?: number;
+  sections?: Sections; questions?: Question[] | null; perKg?: number; festival?: import('./festival.ts').Choice; stories?: Story[];
   items: Item[]; reviews: { name: string; stars: number; text: string; month: string }[];
 }
 export const site: Promise<Site | null> = fetch('/api/site', { signal: AbortSignal.timeout(8000) }).then((r) => (r.ok ? r.json() : null)).catch(() => null);

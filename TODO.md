@@ -43,3 +43,4 @@
 - [x] Order message for WhatsApp, reviewed before sending
 - [x] Yearly reminder saved to the customer's own calendar
 - [x] Fourteen real cake photos, eleven with the background removed
+- [ ] By December 2027: add 2028 dates for the festivals that move (Holi, Eid, Rakhi, Janmashtami, Ganesh Chaturthi, Durga Puja, Diwali, Chhath) in `src/lib/festival.ts`
