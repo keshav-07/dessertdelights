@@ -1,0 +1,17 @@
+---
+/** Opens in a new tab so nobody loses a half-designed cake. */
+import { business } from '../config/business.ts';
+import { translator, type Lang } from '../lib/i18n.ts';
+interface Props { lang: Lang; class?: string; iconOnly?: boolean; label?: string }
+const { lang, class: extra, iconOnly = false, label } = Astro.props;
+const t = translator(lang);
+const text = label ?? t('Instagram', 'इंस्टाग्राम');
+---
+<a class:list={['insta', extra]} href={business.instagram} target="_blank" rel="noopener" aria-label={iconOnly ? t('See our cakes on Instagram', 'इंस्टाग्राम पर हमारे केक देखें') : undefined}>
+  <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="5" /><circle cx="12" cy="12" r="4" /><path d="M17 7h.01" /></svg>{!iconOnly && text}
+</a>
+<style>
+  .insta { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 50px; min-width: 48px; padding: 10px 20px; border: 2px solid var(--ring); border-radius: var(--r); background: var(--ring); color: var(--maroon) !important; font: 700 16px/1.2 var(--text); text-align: center; text-decoration: none; }
+  .insta:hover { background: var(--blush); }
+  svg { flex: none; width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+</style>

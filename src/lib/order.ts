@@ -10,14 +10,27 @@ export interface CakeOrder {
 /** Local calendar date as YYYY-MM-DD (never UTC, which is a day behind in the Indian morning). */
 export const isoDate = (d: Date) => [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-');
 
+export function addDays(iso: string, days: number): string {
+  const d = new Date(`${iso}T00:00`);
+  d.setDate(d.getDate() + days);
+  return isoDate(d);
+}
+
+/** '1 day' or '2 days', in either language. */
+export const dayCount = (n: number, lang: Lang = 'en') => (lang === 'hi' ? `${n} दिन` : `${n} day${n === 1 ? '' : 's'}`);
+
 export const niceDate = (iso: string, lang: Lang = 'en') =>
   new Date(`${iso}T00:00`).toLocaleDateString(`${lang}-IN`, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 
 /** Returns what is wrong with a date, or '' when it is fine. */
-export function dateProblem(iso: string, today: string, fullDates: readonly string[], lang: Lang = 'en'): string {
+export function dateProblem(iso: string, today: string, fullDates: readonly string[], lang: Lang = 'en', notice = 0): string {
   const hi = lang === 'hi';
   if (!iso) return hi ? 'वह तारीख़ चुनें जब केक चाहिए।' : 'Choose the date you need it.';
   if (iso < today) return hi ? 'यह तारीख़ बीत चुकी है। आगे की तारीख़ चुनें।' : 'That date has passed. Choose a later one.';
+  const earliest = addDays(today, notice);
+  if (iso < earliest) return hi
+    ? `कस्टम केक के लिए यह तारीख़ बहुत जल्दी है। सबसे पहली तारीख़: ${niceDate(earliest, lang)}।`
+    : `That is too soon for a custom cake. The earliest date is ${niceDate(earliest)}.`;
   if (fullDates.includes(iso)) return hi ? 'उस दिन की सारी बुकिंग हो चुकी है। दूसरी तारीख़ चुनें या हमें कॉल करें।' : 'We are fully booked that day. Choose another date, or call us.';
   return '';
 }

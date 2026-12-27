@@ -15,6 +15,8 @@ export const business = {
   addressHi: 'गजाधर भगत रोड, वोडाफ़ोन टावर के पास, नवगछिया, बिहार\u00a0853204',
   instagram: 'https://www.instagram.com/dessertdelights10/',
   maps: 'https://www.google.com/maps/search/?api=1&query=Dessert+Delights+Gajadhar+Bhagat+Road+Naugachhia+853204',
+  /** Fewest days between ordering and the celebration. */
+  noticeDays: { cake: 1, custom: 2 },
   /** Dates that cannot take another cake, as 'YYYY-MM-DD'. */
   fullDates: [] as string[],
 };

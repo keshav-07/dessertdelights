@@ -2,7 +2,7 @@
 
 ## Before launch
 - [ ] Reconsider the two photos with cartoon characters (`castle`, `twotheme`): possible copyright complaint
-- [ ] Confirm days off, notice needed, and pickup or delivery charges
+- [ ] Confirm days off, notice for items other than cakes, and pickup or delivery charges
 - [ ] Confirm whether the house number should be shown
 - [ ] Prices, flavours and allergens: add to `src/data/products.ts`
 - [ ] A Hindi speaker at the bakery reads the Hindi pages once
@@ -18,6 +18,8 @@
 - [ ] Original logo files
 
 ## Done
+- [x] Order notice: 1 day for regular cakes, 2 days for custom cakes
+- [x] Instagram highlighted in the header, homepage, designer and contact page
 - [x] Search listing and box card QR codes switched on
 - [x] Test order received on WhatsApp
 - [x] Automatic deployment to Cloudflare from GitHub Actions

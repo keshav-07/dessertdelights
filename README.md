@@ -18,7 +18,7 @@ Needs Node 22.18 or newer.
 
 | To change | Edit |
 | --- | --- |
-| Phone, WhatsApp, hours, address, fully booked dates | `src/config/business.ts` |
+| Phone, WhatsApp, hours, address, order notice, fully booked dates | `src/config/business.ts` |
 | Cake photos and captions | `src/data/portfolio.ts`, photos in `src/assets/cakes/` |
 | Price list | `src/data/products.ts` |
 | Menu categories | `src/data/categories.ts` |
