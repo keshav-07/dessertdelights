@@ -1,6 +1,6 @@
 ---
 import '../styles/global.css';
-import '../styles/looks.css';
+import '../styles/look.css';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import BottomBar from '../components/BottomBar.astro';
@@ -20,7 +20,7 @@ const data = Astro.site && {
 };
 ---
 <!doctype html>
-<html lang={lang === 'hi' ? 'hi' : 'en-IN'} data-look="silk">
+<html lang={lang === 'hi' ? 'hi' : 'en-IN'}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -39,7 +39,9 @@ const data = Astro.site && {
     {canonical && <meta property="og:url" content={canonical} />}
     {Astro.site && <meta property="og:image" content={new URL('/share.jpg', Astro.site)} />}
     <meta name="twitter:card" content="summary_large_image" />
+    <script is:inline type="speculationrules" set:html={JSON.stringify({ prefetch: [{ where: { href_matches: '/*' }, eagerness: 'moderate' }] })} />
     {data && <script is:inline type="application/ld+json" set:html={JSON.stringify(data).replace(/</g, '\\u003c')} />}
+    <script is:inline>if ('IntersectionObserver' in window) document.documentElement.classList.add('later')</script>
   </head>
   <body>
     <a class="skip" href="#main">{lang === 'hi' ? 'सीधे सामग्री पर जाएँ' : 'Skip to content'}</a>
@@ -47,5 +49,11 @@ const data = Astro.site && {
     <main id="main"><slot /></main>
     <Footer lang={lang} />
     <BottomBar lang={lang} />
+    <script>
+      const watch = new IntersectionObserver((seen) => {
+        for (const { isIntersecting, target } of seen) if (isIntersecting) { target.classList.add('near'); watch.unobserve(target); }
+      }, { rootMargin: '350px' });
+      for (const item of document.querySelectorAll('[data-later] li')) watch.observe(item);
+    </script>
   </body>
 </html>

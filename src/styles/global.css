@@ -1,6 +1,8 @@
 @font-face{font-family:'Yeseva One';src:url(/fonts/YesevaOne-latin.woff2) format('woff2');font-display:swap}
 @font-face{font-family:Figtree;src:url(/fonts/Figtree-latin.woff2) format('woff2');font-weight:300 900;font-display:swap}
-/* Devanagari headings and Hindi names on the cake. Downloaded only when such letters appear. */
+/* Hindi main titles: a small cut of Rozha One holding only the letters those titles use. Any other letter falls back to the full file. */
+@font-face{font-family:'Rozha Title';src:url(/fonts/RozhaOne-title.woff2) format('woff2');font-display:swap}
+/* Hindi names typed on the cake. Downloaded only when such letters appear. */
 @font-face{font-family:'Yeseva One';src:url(/fonts/RozhaOne-devanagari.woff2) format('woff2');font-display:swap;unicode-range:U+0900-097F,U+200C-200D,U+20B9,U+25CC}
 /* Figtree has no rupee sign, so these one-character files supply it. */
 @font-face{font-family:Figtree;src:url(/fonts/Rupee-400.woff2) format('woff2');font-weight:300 599;unicode-range:U+20B9}
@@ -36,5 +38,6 @@ main{flex:1 0 auto}
 .pad-bar{height:calc(60px + env(safe-area-inset-bottom,0px));background:var(--maroon-deep)}
 @media(min-width:700px){:root{--edge:32px}}@media(min-width:1040px){.pad-bar{display:none}}
 @media(prefers-reduced-motion:no-preference){.btn,.chip span{transition:background-color .15s,color .15s}}
-/* The Devanagari display face has hairlines that vanish at small sizes, so small Hindi titles use the text face. */
-[lang=hi] :is(.gallery b,.occasions a>span:last-child,li h2,h3,form h2){font-family:var(--text)!important;font-weight:700!important}
+/* Other Hindi headings use the phone's own Devanagari font: nothing to download, and clearer at small sizes. */
+[lang=hi]{--display:'Rozha Title','Yeseva One',Georgia,serif}[lang=hi] .stage[data-idle] text{font-family:'Rozha Title'}
+[lang=hi] :is(h2,h3,.gallery b,[data-name]):not(footer h2){font-family:var(--text)!important;font-weight:700!important}

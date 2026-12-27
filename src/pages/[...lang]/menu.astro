@@ -16,10 +16,10 @@ const lang = toLang(Astro.params.lang), t = translator(lang), to = linker(lang);
     <h1>{t('The menu', 'मेन्यू')}</h1>
     <p class="lead">{t('All homemade and vegetarian. Pick something and ask us for flavours and prices.', 'सब कुछ घर का बना और शाकाहारी। जो पसंद हो चुनें, फ़्लेवर और क़ीमत हमसे पूछें।')}</p>
     <div class="tabs"><Filters label={t('Show', 'दिखाएँ')} target="menu-list" options={[['all', t('Everything', 'सब कुछ')], ['cakes', t('Cakes', 'केक')], ['treats', t('Small treats', 'छोटी मिठाइयाँ')], ['gifts', t('Gifts', 'उपहार')]]} /></div>
-    <ul id="menu-list">
+    <ul id="menu-list" data-later>
       {categories.map((c) => (
         <li id={c.id} data-groups={`all ${kind(c.id)}`}>
-          <CategoryPicture id={c.id} sizes="160px" />
+          <CategoryPicture id={c.id} sizes="(min-width: 1040px) 160px, 80px" />
           <div><h2>{t<string>(c.name, c.hi)}</h2>
           {(c.id === 'cakes' || c.id === 'custom-cakes') && <p class="small notice">{t(`Order ${dayCount(b.noticeDays[c.id === 'cakes' ? 'cake' : 'custom'])} ahead`, `${dayCount(b.noticeDays[c.id === 'cakes' ? 'cake' : 'custom'], 'hi')} पहले ऑर्डर करें`)}</p>}
           {products.some((p) => p.category === c.id) && (

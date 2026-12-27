@@ -1,0 +1,40 @@
+/* The Strawberry cream look: peach and pink gradients, arched photos, maroon for headings and buttons. */
+:root{
+  --shadow:0 18px 40px -26px rgb(96 9 25/.55);
+  --shadow-sm:0 10px 26px -18px rgb(96 9 25/.5);
+  --btn:linear-gradient(135deg,#a51c3f,#600919 75%);
+  --btn-hover:linear-gradient(135deg,#8a1230,#450e14 75%);
+  --insta:linear-gradient(120deg,#ffc3ae,#fda7a8 50%,#f6a5c4);
+  --hero:radial-gradient(60% 70% at 12% 12%,#ffe3cf 0,transparent 70%),radial-gradient(60% 80% at 92% 22%,#fbc4cf 0,transparent 72%),linear-gradient(#fff4ea,#fdeceb);
+  --promise:radial-gradient(70% 120% at 0 100%,#b52a4d 0,transparent 70%),linear-gradient(120deg,#7c1230,#600919);
+  --s-cream:linear-gradient(#fdeceb,#fffaf0);
+  --s-band:linear-gradient(#fffaf0,#fde3dc);
+  --s-white:linear-gradient(#fffaf0,#fdeceb);
+  --photo:linear-gradient(170deg,#fff6ea,#fbccd0);
+  --photo-r:50% 50% 22px 22px;
+  --card-r:22px;
+  --ring-a:#ffd0c4;
+  --ring-b:#e2637c;
+  --plate-a:#fff;
+  --plate-b:#ffe6dc;
+  --foot:linear-gradient(#450e14,#2f070d);
+}
+body{background:#fde9e4}
+.dark{background:var(--maroon)}.hero{background:var(--hero)}.promise.dark{background:var(--promise)}footer.dark{background:var(--foot)!important}
+.band{background:var(--s-band)}.band.cream{background:var(--s-cream)}.band.white{background:var(--s-white)}
+.btn{border-radius:999px;border-color:transparent;background:var(--btn) border-box}.btn:hover{background:var(--btn-hover) border-box}
+.btn.second{border-color:var(--maroon);background:#fffc}.btn.light{border-color:transparent;background:linear-gradient(#fff,#fff0d8) border-box}.btn.light:hover{background:#fff}
+.chip span{border-radius:999px}.field input:not([type=radio]),.field textarea{border-radius:14px}
+.chip input:checked+span{background:var(--btn) border-box;border-color:transparent}
+
+/* Pages cross-fade, and the cake glides from the homepage into the designer. Browsers without support just navigate. */
+@media (prefers-reduced-motion:no-preference){
+  @view-transition{navigation:auto}
+  .stage{view-transition-name:cake}
+  .flame{transform-box:fill-box;transform-origin:50% 100%;animation:flame 1.7s ease-in-out 4 alternate}.flame:nth-of-type(4n){animation-delay:-.8s}
+  @keyframes flame{0%{transform:scale(1)}40%{transform:scale(.88,1.08) rotate(-3deg)}100%{transform:scale(1.05,.92) rotate(3deg)}}
+}
+
+/* Photos in long lists wait until they are nearly on screen (see Base.astro). Without JavaScript they load as usual. */
+.later [data-later] li:not(.near) img{display:none}
+picture{display:contents}

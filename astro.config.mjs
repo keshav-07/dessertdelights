@@ -7,5 +7,7 @@ const site = process.env.SITE_URL || undefined;
 export default defineConfig({
   site,
   trailingSlash: 'always',
+  // Styles travel inside the page, which saves a round trip on slow mobile connections.
+  build: { inlineStylesheets: 'always' },
   integrations: site ? [sitemap({ filter: (page) => !page.includes('/box-card/') })] : [],
 });

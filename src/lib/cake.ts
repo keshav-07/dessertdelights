@@ -84,7 +84,7 @@ function heartCake(side: string, top: string) {
 }
 
 function topper(occasion: string, x: number, y: number) {
-  const candle = (dx: number) => `<path d="M${dx - 3} 2h6v-32h-6z" fill="#e2637c"/><path d="M${dx}-47q9 10 0 16-9-6 0-16" fill="#ffb71b"/>`;
+  const candle = (dx: number) => `<path d="M${dx - 3} 2h6v-32h-6z" fill="#e2637c"/><path class="flame" d="M${dx}-47q9 10 0 16-9-6 0-16" fill="#ffb71b"/>`;
   const heart = (dx: number, s: number) => `<path transform="translate(${dx}-22)scale(${s})" d="M0 22C-34-2-16-24 0-8 16-24 34-2 0 22z" fill="#e2637c" stroke="${MAROON}" stroke-width="2"/>`;
   const cherry = (dx: number) => `<circle cx="${dx}" cy="-6" r="9" fill="#a3122f"/><circle cx="${dx - 3}" cy="-9" r="2.5" fill="#fff" opacity=".8"/>`;
   const items: Record<string, string> = {

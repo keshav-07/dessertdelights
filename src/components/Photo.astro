@@ -1,15 +1,15 @@
 ---
-import { Image } from 'astro:assets';
+import { Picture } from 'astro:assets';
 import type { Work } from '../data/portfolio.ts';
 import type { Lang } from '../lib/i18n.ts';
-interface Props { item: Work; sizes: string; alt?: string; lang?: Lang }
-const { item, sizes, lang = 'en', alt = lang === 'hi' ? item.altHi : item.alt } = Astro.props;
-const widths = [240, 360, 480, 720].filter((w) => w <= item.photo.width);
+interface Props { item: Work; sizes: string; alt?: string; lang?: Lang; eager?: boolean }
+const { item, sizes, lang = 'en', eager = false, alt = lang === 'hi' ? item.altHi : item.alt } = Astro.props;
+const widths = [160, 240, 320, 400, 560].filter((w) => w <= item.photo.width);
 ---
-<span class:list={['photo', { full: !item.cutout }]}><Image src={item.photo} alt={alt} widths={widths} sizes={sizes} quality={76} /></span>
+<span class:list={['photo', { full: !item.cutout }]}><Picture src={item.photo} formats={['avif']} fallbackFormat="webp" alt={alt} widths={widths} sizes={sizes} quality={52} loading={eager ? 'eager' : 'lazy'} decoding="async" /></span>
 <style>
   .photo { display: block; aspect-ratio: 1; overflow: hidden; border-radius: var(--photo-r); background: var(--photo); box-shadow: var(--shadow-sm); }
   .photo :global(img) { width: 100%; height: 100%; object-fit: contain; transition: transform .5s cubic-bezier(.2,.7,.2,1); }
-  .photo { position: relative; } .photo::after { content: ''; position: absolute; inset: 8px; border-radius: inherit; box-shadow: var(--frame); pointer-events: none; }
-  @media (prefers-reduced-motion: no-preference) { :global(a:hover) > .photo :global(img) { transform: scale(1.05); } } .full :global(img) { object-fit: cover; }
+  .full :global(img) { object-fit: cover; }
+  @media (prefers-reduced-motion: no-preference) { :global(li:hover) .photo :global(img) { transform: scale(1.05); } }
 </style>
