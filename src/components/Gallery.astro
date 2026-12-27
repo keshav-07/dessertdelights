@@ -4,28 +4,34 @@ import { portfolio } from '../data/portfolio.ts';
 import { business as b } from '../config/business.ts';
 import { whatsappLink } from '../lib/order.ts';
 import { linker, translator, type Lang } from '../lib/i18n.ts';
-interface Props { ids?: string[]; lang: Lang }
-const { ids, lang } = Astro.props;
+import Filters from './Filters.astro';
+/** `top` picks what shows first; the tabs reveal the rest. */
+interface Props { top?: string[]; skip?: string[]; lang: Lang; id: string }
+const { top, skip = [], lang, id } = Astro.props;
 const t = translator(lang), to = linker(lang);
-const items = ids ? ids.map((id) => portfolio.find((p) => p.id === id)!) : portfolio;
+const rank = (p: { id: string }) => (top?.includes(p.id) ? top.indexOf(p.id) : 99);
+const items = portfolio.filter((p) => !skip.includes(p.id)).sort((a, b) => rank(a) - rank(b));
+const group = (p: (typeof portfolio)[number]) => (p.occasion === 'Birthday' ? 'birthday' : p.occasion === 'Anniversary' ? 'anniversary' : p.occasion ? 'baby' : 'treats');
+const first = (p: (typeof portfolio)[number]) => !top || top.includes(p.id);
+const count = items.filter(first).length;
+const tabs = [['all', top ? t('Our picks', 'हमारी पसंद') : t('All', 'सभी')], ['birthday', t('Birthday', 'जन्मदिन')], ['anniversary', t('Anniversary', 'सालगिरह')], ['baby', t('Baby', 'शिशु')], ['treats', t('Everyday treats', 'रोज़ की मिठास')]] as const;
 const isCake = (name: string) => name.endsWith('cake');
 const href = (p: (typeof portfolio)[number]) => isCake(p.name) || !b.whatsapp
   ? `${to('/custom-cakes/')}?${new URLSearchParams({ ...(p.occasion && { occasion: p.occasion }), idea: t(`Like your ${p.name}`, `आपके ${p.nameHi} जैसा`) })}`
   : whatsappLink(b.whatsapp, t(`Hello Dessert Delights, I would like something like your ${p.name}. What are the price and options?`, `नमस्ते Dessert Delights, मुझे आपके ${p.nameHi} जैसा कुछ चाहिए। क़ीमत और विकल्प बताइए।`));
 ---
-<ul class="gallery">
+<Filters label={t('Choose an occasion', 'मौक़ा चुनें')} target={id} options={tabs} />
+<ul class="gallery" id={id}>
   {items.map((p) => (
-    <li><a href={href(p)}><Photo item={p} lang={lang} sizes="(min-width: 1200px) 370px, (min-width: 700px) 31vw, 46vw" /><b>{t(p.name, p.nameHi)}</b><span>{isCake(p.name) ? t('Make one like this', 'ऐसा केक बनवाएँ') : t('Ask about these', 'इनके बारे में पूछें')}</span></a></li>
+    <li data-groups={`${first(p) ? 'all ' : ''}${group(p)}`} hidden={!first(p)}><a href={href(p)}><Photo item={p} lang={lang} sizes="(min-width: 1200px) 370px, (min-width: 700px) 31vw, 46vw" /><b>{t(p.name, p.nameHi)}</b><span>{isCake(p.name) ? t('Make one like this', 'ऐसा केक बनवाएँ') : t('Ask about these', 'इनके बारे में पूछें')}</span></a></li>
   ))}
-  {items.length % 3 === 2 && (
-    <li class="yours"><a href={to('/custom-cakes/')}><span class="blank"><b>{t('Your idea goes here', 'यहाँ आपका आइडिया')}</b><span class="btn light">{t('Design a cake', 'केक डिज़ाइन करें')}</span></span></a></li>
-  )}
+    <li class="yours" data-fill={`${count % 2 ? 'two' : ''} ${count % 3 === 2 ? 'three' : ''}`}><a href={to('/custom-cakes/')}><span class="blank"><b>{t('Your idea goes here', 'यहाँ आपका आइडिया')}</b><span class="btn light">{t('Design a cake', 'केक डिज़ाइन करें')}</span></span></a></li>
 </ul>
 <style>
   .gallery { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 12px; }
   a { display: block; color: var(--maroon); text-decoration: none; } b { display: block; margin-top: 10px; font: 400 clamp(17px, 4.6vw, 23px)/1.2 var(--display); }
   a > span:last-child { font-size: 15px; color: var(--cherry); text-decoration: underline; text-underline-offset: 3px; }
-  /* Fills the last gap in rows of three. Rows of two on phones have no gap to fill. */
-  .yours { display: none; } .yours b { margin: 0; color: var(--cream); } .blank { display: grid; place-content: center; justify-items: center; gap: 18px; aspect-ratio: 1; padding: 16px; border-radius: 10px; background: var(--maroon); color: var(--cream); text-align: center; text-decoration: none !important; }
-  @media (min-width: 700px) { .yours { display: block; } .gallery { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px 24px; } }
+  /* Fills the last gap in a row: rows of two on phones, rows of three above that. */
+  .yours { display: none; } .yours[data-fill~='two'] { display: block; } .yours b { margin: 0; color: var(--cream); } .blank { display: grid; place-content: center; justify-items: center; gap: 18px; aspect-ratio: 1; padding: 16px; border-radius: var(--photo-r); background: var(--promise); color: var(--cream); text-align: center; text-decoration: none !important; }
+  @media (min-width: 700px) { .yours, .yours[data-fill~='two'] { display: none; } .yours[data-fill~='three'] { display: block; } .gallery { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px 24px; } }
 </style>

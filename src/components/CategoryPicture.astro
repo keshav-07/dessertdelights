@@ -8,4 +8,4 @@ const { id, sizes } = Astro.props;
 const photo = categoryPhotos[id];
 ---
 {photo ? <Photo item={work(photo)} alt="" sizes={sizes} /> : <svg viewBox="-12 -12 124 124" aria-hidden="true" set:html={art[id]} />}
-<style>svg { width: 100%; aspect-ratio: 1; border-radius: 10px; background: var(--cream); }</style>
+<style>svg { width: 100%; aspect-ratio: 1; border-radius: var(--photo-r); background: var(--photo); }</style>

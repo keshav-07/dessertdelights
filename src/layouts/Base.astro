@@ -1,5 +1,6 @@
 ---
 import '../styles/global.css';
+import '../styles/looks.css';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import BottomBar from '../components/BottomBar.astro';
@@ -19,7 +20,7 @@ const data = Astro.site && {
 };
 ---
 <!doctype html>
-<html lang={lang === 'hi' ? 'hi' : 'en-IN'}>
+<html lang={lang === 'hi' ? 'hi' : 'en-IN'} data-look="silk">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />

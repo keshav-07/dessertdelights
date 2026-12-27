@@ -6,6 +6,6 @@ const { id, name, href } = Astro.props;
 ---
 <a href={href}><CategoryPicture id={id} sizes="(min-width: 1200px) 210px, (min-width: 700px) 18vw, 44vw" /><span>{name}</span></a>
 <style>
-  a { display: block; height: 100%; padding: 8px 8px 14px; background: var(--white); border-radius: 10px; color: var(--maroon); font-weight: 700; line-height: 1.25; text-align: center; text-decoration: none; }
+  a { display: block; height: 100%; padding: 8px 8px 14px; background: #fffc; border-radius: var(--card-r); box-shadow: var(--shadow-sm); color: var(--maroon); font-weight: 700; line-height: 1.25; text-align: center; text-decoration: none; }
   a > span:last-child { display: block; margin-top: 10px; } a:hover > span:last-child { text-decoration: underline; }
 </style>

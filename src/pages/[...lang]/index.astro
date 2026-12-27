@@ -1,16 +1,15 @@
 ---
+import { Image } from 'astro:assets';
 import Base from '../../layouts/Base.astro';
 import CakeStage from '../../components/CakeStage.astro';
 import Tile from '../../components/Tile.astro';
 import Gallery from '../../components/Gallery.astro';
-import Photo from '../../components/Photo.astro';
 import InstagramLink from '../../components/InstagramLink.astro';
 import Steps from '../../components/Steps.astro';
 import { categories } from '../../data/categories.ts';
 import { work } from '../../data/portfolio.ts';
 import { business as b } from '../../config/business.ts';
-import { defaultCake, hindi } from '../../lib/cake.ts';
-const occasions = [['Birthday', 'blueflowers'], ['Anniversary', 'anniv-ombre'], ['Baby shower', 'babyshower'], ['Annaprashan', 'annaprashan']] as const;
+import { defaultCake } from '../../lib/cake.ts';
 const link = (c: { id: string }) => (c.id === 'custom-cakes' ? '/custom-cakes/' : `/menu/#${c.id}`);
 import { langPaths, linker, toLang, translator } from '../../lib/i18n.ts';
 export const getStaticPaths = () => langPaths;
@@ -19,6 +18,7 @@ const lang = toLang(Astro.params.lang), t = translator(lang), to = linker(lang);
 <Base lang={lang} title={t('Dessert Delights | Homemade eggless cakes in Naugachhia', 'Dessert Delights | नवगछिया में घर के बने बिना अंडे के केक')} description={t('Homemade, eggless birthday, wedding and custom cakes in Naugachhia, Bihar. See the name on your cake, then order on WhatsApp.', 'नवगछिया, बिहार में जन्मदिन, शादी और हर मौक़े के लिए बिना अंडे के केक। केक पर नाम देखें और WhatsApp पर ऑर्डर करें।')}>
   <section class="hero dark">
     <div class="wrap">
+      {['rainbow', 'heartrose'].map((id) => <Image class={`flank ${id}`} src={work(id).photo} alt="" widths={[240, 360, 480]} sizes="(min-width: 1040px) 25vw, 40vw" loading="lazy" />)}
       <div class="stage-box"><CakeStage lang={lang} design={{ ...defaultCake, name: t('Your name', 'आपका नाम') }} /></div>
       <div class="say">
         <h1>{t('Homemade cakes, boxed for your day', 'आपके ख़ास दिन के लिए घर का बना केक')}</h1>
@@ -35,19 +35,8 @@ const lang = toLang(Astro.params.lang), t = translator(lang), to = linker(lang);
   <section class="band cream">
     <div class="wrap">
       <h2>{t('Real cakes from our kitchen', 'हमारी रसोई के असली केक')}</h2>
-      <Gallery lang={lang} ids={['heartrose', 'rainbow', 'anniv-tier', 'gym', 'teacher', 'brownies']} />
+      <Gallery lang={lang} id="cakes" top={['heartrose', 'rainbow', 'anniv-tier', 'gym', 'teacher', 'brownies']} skip={['castle', 'twotheme']} />
       <p class="more btns"><InstagramLink lang={lang} label={t('More cakes on Instagram', 'इंस्टाग्राम पर और केक')} /><a class="btn second" href={to('/custom-cakes/#gallery')}>{t('See all our cakes', 'सारे केक देखें')}</a></p>
-    </div>
-  </section>
-
-  <section class="band white">
-    <div class="wrap">
-      <h2>{t('What are you celebrating?', 'क्या मना रहे हैं?')}</h2>
-      <ul class="occasions">
-        {occasions.map(([name, id]) => (
-          <li><a href={`${to('/custom-cakes/')}?${new URLSearchParams({ occasion: name })}`}><Photo item={work(id)} alt="" sizes="(min-width: 1200px) 270px, (min-width: 700px) 23vw, 46vw" /><span>{t(name, hindi[name]!)}</span></a></li>
-        ))}
-      </ul>
     </div>
   </section>
 
@@ -85,19 +74,29 @@ const lang = toLang(Astro.params.lang), t = translator(lang), to = linker(lang);
   .stage-box { width: min(76vw, 330px); margin-inline: auto; }
   form { display: grid; gap: 12px; margin-block: 24px 12px; } .say :global(.hero-insta) { max-width: 440px; } .after { margin-top: 14px; } h1 + form { max-width: 440px; }
   h2 { margin-bottom: 22px; }
-  .occasions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 12px; }
-  .occasions a { display: block; color: var(--maroon); font: 400 clamp(19px, 5vw, 26px)/1.2 var(--display); text-align: center; text-decoration: none; }
-  .occasions a > span:last-child { display: block; margin-top: 10px; } .occasions a:hover > span:last-child { text-decoration: underline; }
   .more { margin-top: 32px; }
   .tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
   .promise { padding-block: clamp(56px, 9vw, 112px); } .promise .lead + .lead { margin-top: 14px; }
   .two { display: grid; gap: 48px; } .two .btns { margin-top: 20px; } .two h2 { margin-bottom: 12px; }
-  @media (min-width: 700px) { .tiles { grid-template-columns: repeat(5, minmax(0, 1fr)); } .occasions { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; } .two { grid-template-columns: 1fr 1fr; } }
-  @media (min-width: 700px) and (max-width: 1039px) { .occasions a { font-size: 19px; } h1 { font-size: 40px; } }
+  @media (min-width: 700px) { .tiles { grid-template-columns: repeat(5, minmax(0, 1fr)); } .two { grid-template-columns: 1fr 1fr; } }
+  @media (min-width: 700px) and (max-width: 1039px) { h1 { font-size: 40px; } }
   @media (min-width: 700px) {
     .hero .wrap { grid-template-columns: 1fr minmax(0, 44%); align-items: center; gap: clamp(32px, 5vw, 64px); padding-block: 48px 56px; } .stage-box { width: 100%; order: 2; }
     .promise .wrap { display: grid; grid-template-columns: 1.1fr 1fr; gap: 64px; align-items: center; } .promise h2 { margin: 0; }
   }
+  .flank { display: none; } .stage-box { filter: drop-shadow(0 26px 34px #2a060c66); }
+  /* Strawberry cream: everything centred, real cakes either side. */
+  :global([data-look='cream']) .hero .wrap { grid-template-columns: 1fr; justify-items: center; text-align: center; } :global([data-look='cream']) .stage-box { order: 0; width: min(66vw, 330px); filter: drop-shadow(0 22px 26px #a5304a40); }
+  :global([data-look='cream']) .say { width: 100%; max-width: 620px; } :global([data-look='cream']) .say form { margin-inline: auto; } :global([data-look='cream']) .hero .field { text-align: left; }
+  :global([data-look='cream']) .hero .wrap { position: relative; }
+  @media (max-width: 1039px) {
+    :global([data-look='cream']) .hero .wrap { padding-top: 22px; }
+    :global([data-look='cream']) .flank { display: block; position: absolute; z-index: 1; width: min(27vw, 135px); height: auto; top: calc(22px + min(37vw, 185px)); filter: drop-shadow(0 10px 9px #a5304a4d); }
+    .rainbow { right: calc(50% + min(22vw, 110px)); } .heartrose { left: calc(50% + min(22vw, 110px)); }
+  }
+  @media (min-width: 1040px) { :global([data-look='cream']) .flank { display: block; position: absolute; width: 25%; height: auto; bottom: 90px; filter: drop-shadow(0 20px 18px #a5304a40); } .rainbow { left: 24px; } .heartrose { right: 24px; } :global([data-look='cream']) .hero form { grid-template-columns: 1fr auto; align-items: end; max-width: 560px; } :global([data-look='cream']) .hero form .wide { width: auto; } }
+  /* Evening gold: cake on the left. */
+  @media (min-width: 700px) { :global([data-look='gold']) .hero .wrap { grid-template-columns: minmax(0, 44%) 1fr; } :global([data-look='gold']) .stage-box { order: 0; } }
 </style>
 <script>
   import { paint } from '../../lib/stage.ts';

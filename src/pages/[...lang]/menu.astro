@@ -2,20 +2,23 @@
 import Base from '../../layouts/Base.astro';
 import { categories } from '../../data/categories.ts';
 import { business as b } from '../../config/business.ts';
+import Filters from '../../components/Filters.astro';
 import CategoryPicture from '../../components/CategoryPicture.astro';
 import { products } from '../../data/products.ts';
 import { dayCount, whatsappLink } from '../../lib/order.ts';
 import { langPaths, linker, toLang, translator } from '../../lib/i18n.ts';
 export const getStaticPaths = () => langPaths;
+const kind = (id: string) => (id === 'gift-hampers' ? 'gifts' : ['cakes', 'custom-cakes', 'cheesecakes', 'pastries'].includes(id) ? 'cakes' : 'treats');
 const lang = toLang(Astro.params.lang), t = translator(lang), to = linker(lang);
 ---
 <Base lang={lang} title={t('Menu | Dessert Delights, Naugachhia', 'मेन्यू | Dessert Delights, नवगछिया')} description={t('Cakes, brownies, cupcakes, cookies, cheesecakes, pastries, dessert jars, gift hampers and macarons, made at home in Naugachhia.', 'केक, ब्राउनी, कपकेक, कुकीज़, चीज़केक, पेस्ट्री, डेज़र्ट जार, गिफ़्ट हैम्पर और मैकरॉन, नवगछिया में घर पर बने।')}>
   <section class="band"><div class="wrap">
     <h1>{t('The menu', 'मेन्यू')}</h1>
     <p class="lead">{t('All homemade and vegetarian. Pick something and ask us for flavours and prices.', 'सब कुछ घर का बना और शाकाहारी। जो पसंद हो चुनें, फ़्लेवर और क़ीमत हमसे पूछें।')}</p>
-    <ul>
+    <div class="tabs"><Filters label={t('Show', 'दिखाएँ')} target="menu-list" options={[['all', t('Everything', 'सब कुछ')], ['cakes', t('Cakes', 'केक')], ['treats', t('Small treats', 'छोटी मिठाइयाँ')], ['gifts', t('Gifts', 'उपहार')]]} /></div>
+    <ul id="menu-list">
       {categories.map((c) => (
-        <li id={c.id}>
+        <li id={c.id} data-groups={`all ${kind(c.id)}`}>
           <CategoryPicture id={c.id} sizes="160px" />
           <div><h2>{t<string>(c.name, c.hi)}</h2>
           {(c.id === 'cakes' || c.id === 'custom-cakes') && <p class="small notice">{t(`Order ${dayCount(b.noticeDays[c.id === 'cakes' ? 'cake' : 'custom'])} ahead`, `${dayCount(b.noticeDays[c.id === 'cakes' ? 'cake' : 'custom'], 'hi')} पहले ऑर्डर करें`)}</p>}
@@ -38,8 +41,8 @@ const lang = toLang(Astro.params.lang), t = translator(lang), to = linker(lang);
 <style>
   dl { margin-bottom: 14px; } dl div { padding-block: 10px; border-top: 1px solid var(--line, #efbfc0); } dt { font-weight: 700; } small { display: block; font-weight: 400; font-size: 14px; color: var(--ink-muted); } dd { display: flex; justify-content: space-between; gap: 12px; }
   .notice { margin: -6px 0 10px; }
-  h1 { margin-bottom: 10px; } ul { display: grid; gap: 12px; margin-top: 28px; }
-  li { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 14px; align-items: center; background: var(--white); border-radius: 10px; padding: 14px; } li:target { outline: 3px solid var(--maroon); }
+  h1 { margin-bottom: 10px; } ul { display: grid; gap: 12px; } .tabs { margin-top: 24px; }
+  li { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 14px; align-items: center; background: #fffc; border-radius: var(--card-r); box-shadow: var(--shadow-sm); padding: 14px; } li:target { outline: 3px solid var(--maroon); }
   h2 { font-size: clamp(21px, 6.4vw, 24px); margin-bottom: 10px; } .btn { padding-inline: 16px; }
   @media (min-width: 740px) { ul { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; } }
   @media (min-width: 1040px) { ul { gap: 20px; } li { grid-template-columns: 160px minmax(0, 1fr); gap: 24px; padding: 20px; } h2 { font-size: 30px; } }

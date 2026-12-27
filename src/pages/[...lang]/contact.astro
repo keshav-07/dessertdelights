@@ -24,9 +24,9 @@ const lang = toLang(Astro.params.lang), t = translator(lang);
   </div><div class="pic"><Photo item={work('heartrose')} lang={lang} sizes="(min-width: 1000px) 440px, 1px" /></div></div></section>
 </Base>
 <style>
-  .card { background: var(--cream); border: 2px solid var(--maroon); border-radius: var(--r); outline: 1px solid var(--ring); outline-offset: -8px; padding: 28px 22px; }
+  .card { background: #fffcf5; border-radius: var(--card-r); box-shadow: var(--shadow); padding: 28px 22px; }
   dl { margin-block: 20px 24px; } dl div { padding-block: 14px; border-top: 1px solid #efbfc0; } dt { font-weight: 700; } dd { font-size: 18px; } dd a { display: inline-block; padding-block: 8px; margin-block: -8px; font-weight: 700; }
-  .pic { display: none; } .pic :global(.photo) { background: var(--cream); border-radius: 50%; border: 10px solid var(--ring); }
+  .pic { display: none; } 
   @media (min-width: 700px) { .card { padding: 40px; } dl div { display: grid; grid-template-columns: 200px 1fr; } }
   @media (min-width: 1000px) { .grid { display: grid; grid-template-columns: minmax(0, 1fr) 420px; gap: 64px; align-items: center; } .pic { display: block; } }
 </style>
