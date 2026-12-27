@@ -2,8 +2,7 @@
 
 ## Before launch
 - [ ] Send a test message to WhatsApp 62022 07689 from the site
-- [ ] Confirm permission for photos showing customers' names (four photos held back)
-- [ ] Decide on cakes with film or cartoon characters (two of those four)
+- [ ] Reconsider the two photos with cartoon characters (`castle`, `twotheme`): possible copyright complaint
 - [ ] Confirm days off, notice needed, and pickup or delivery charges
 - [ ] Confirm whether the house number should be shown
 - [ ] Prices, flavours and allergens for each product
@@ -20,8 +19,9 @@
 - [ ] Original logo files
 
 ## Done
+- [x] Owner confirmed the families agreed to names showing in cake photos
 - [x] Homepage, menu, custom cakes, contact, privacy and 404
 - [x] Live cake with shapes, tiers, any colour, and name
 - [x] Order message for WhatsApp, reviewed before sending
 - [x] Yearly reminder saved to the customer's own calendar
-- [x] Ten real cake photos, seven with the background removed
+- [x] Fourteen real cake photos, eleven with the background removed
