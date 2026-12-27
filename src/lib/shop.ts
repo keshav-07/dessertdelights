@@ -37,3 +37,5 @@ export function stepMessage(o: Told, link: string, lang: Lang, date: string): st
   };
   return [`${hi ? 'नमस्ते' : 'Hello'} ${o.name},`, '', say[o.status][hi ? 1 : 0], ...(o.note ? ['', o.note] : []), '', link, '', 'Dessert Delights'].join('\n');
 }
+/** '17:30' becomes '5:30 pm'. */
+export const clock = (time: string | undefined, lang: Lang) => (time && /^\d\d:\d\d$/.test(time) ? new Date(`2026-01-01T${time}`).toLocaleTimeString(lang === 'hi' ? 'hi-IN' : 'en-IN', { hour: 'numeric', minute: '2-digit' }) : '');

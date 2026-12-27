@@ -106,6 +106,40 @@ test('the owner adds a cake with a photo, edits it and removes a customer', asyn
   const after = (await call('/api/owner/customer-delete', { id: 1 }, me)).data;
   assert.equal(after.orders.length + after.customers.length, 0);
 });
+test('alerts reach her phone, signed, without holding up or leaking the order', async () => {
+  const { call, signIn, env } = shop(), me = await signIn(), sent: { url: string; init: any }[] = [], real = globalThis.fetch;
+  globalThis.fetch = (async (url: string, init: any) => { sent.push({ url, init }); return new Response(null, { status: sent.length > 2 ? 410 : 201 }); }) as any;
+  try {
+    const phone = 'https://fcm.googleapis.com/fcm/send/abc', settle = () => new Promise((r) => setTimeout(r, 50));
+    for (const bad of ['https://evil.test/x', 'http://fcm.googleapis.com/x', 'https://fcm.googleapis.com.evil.test/', 'https://127.0.0.1/']) assert.equal((await call('/api/owner/phone', { endpoint: bad }, me)).status, 400);
+    assert.equal((await call('/api/owner/phone', { endpoint: phone })).status, 401);
+    const { key } = (await call('/api/owner/alert-key', undefined, me)).data;
+    await call('/api/owner/phone', { endpoint: phone }, me);
+    await call('/api/orders', order); await settle();
+    assert.equal(sent.length, 2); assert.equal(sent[1]!.init.body, undefined);
+    const [, head, body, signed, pub] = sent[1]!.init.headers.Authorization.match(/^vapid t=([^.]+)\.([^.]+)\.([^,]+), k=(.+)$/)!;
+    assert.equal(pub, key); assert.equal(JSON.parse(Buffer.from(body, 'base64url').toString()).aud, 'https://fcm.googleapis.com');
+    const check = await crypto.subtle.importKey('raw', Buffer.from(key, 'base64url'), { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']);
+    assert.ok(await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, check, Buffer.from(signed, 'base64url'), new TextEncoder().encode(`${head}.${body}`)));
+    assert.equal((await call('/api/owner/alerts')).status, 401);
+    assert.match((await call('/api/owner/alerts', undefined, me)).data[0].en, /DD-1001: Asha/);
+    assert.doesNotMatch((await call('/api/owner/backup', undefined, me)).raw, /"priv"/);
+    await call('/api/owner/order', { id: 1, status: 'confirmed', due: today(), time: '17:30' }, me);
+    await service.scheduled(null, env); assert.match((await call('/api/owner/alerts', undefined, me)).data[0].en, /today: 1/);
+    await call('/api/orders', order); await settle(); assert.equal(sent.length, 3, 'a phone that turned alerts off is forgotten');
+  } finally { globalThis.fetch = real; }
+});
+test('deleting: the bin can be undone, a deleted order is gone and its number is never reused', async () => {
+  const { call, signIn } = shop(), me = await signIn();
+  await call('/api/owner/item', { id: 'heartrose', kind: 'cake', name: 'Secret', hidden: 2 }, me);
+  assert.deepEqual((await call('/api/site')).data.items, [{ id: 'heartrose', kind: 'cake', hidden: 1 }]);
+  await call('/api/owner/item', { id: 'heartrose', kind: 'cake', name: 'Back', hidden: 0 }, me);
+  assert.equal((await call('/api/site')).data.items[0].name, 'Back');
+  const { token } = (await call('/api/orders', order)).data;
+  assert.equal((await call('/api/owner/order-delete', { id: 1 }, me)).data.orders.length, 0);
+  assert.equal((await call('/api/order', undefined, { 'X-Order': token })).status, 404);
+  assert.equal((await call('/api/orders', order)).data.no, 'DD-1002');
+});
 test('phone numbers, payments and messages', () => {
   for (const p of ['98765 43210', '+91 98765-43210', '09876543210', '919876543210']) assert.equal(cleanPhone(p), '919876543210');
   for (const p of ['12345', '5876543210', '']) assert.equal(cleanPhone(p), '');

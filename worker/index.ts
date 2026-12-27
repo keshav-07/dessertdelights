@@ -1,9 +1,11 @@
 /** The bakery's service: orders, status, payments, reviews and the owner's page. Every other address is a plain static file. */
+import { alertKey, alertPhones, isPhone } from './alerts.ts';
 import { cleanPhone, isStatus, orderNo, rupees } from '../src/lib/shop.ts';
 
 interface Statement { bind(...v: unknown[]): Statement; first<T = Row>(): Promise<T | null>; all<T = Row>(): Promise<{ results: T[] }>; run(): Promise<unknown> }
 export interface Database { prepare(sql: string): Statement; batch(s: Statement[]): Promise<unknown> }
-export interface Env { DB: Database; ADMIN_KEY?: string; ASSETS?: { fetch(r: Request): Promise<Response> } }
+export interface Env { DB: Database; ADMIN_KEY?: string; SITE?: string; ASSETS?: { fetch(r: Request): Promise<Response> } }
+interface Later { waitUntil(p: Promise<unknown>): void }
 type Row = Record<string, any>;
 type Body = Record<string, unknown>;
 
@@ -26,7 +28,7 @@ const random = (bytes = 16) => [...crypto.getRandomValues(new Uint8Array(bytes))
 const hash = async (s: string) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map((b) => b.toString(16).padStart(2, '0')).join('');
 
 /** Settings visitors may see. Everything else in the table stays on the owner's page. */
-const openSettings = ['texts', 'fullDates', 'flavours', 'news', 'newsHi', 'pictures'];
+const openSettings = ['texts', 'fullDates', 'flavours', 'news', 'newsHi', 'pictures', 'sections', 'questions'];
 const allSettings = [...openSettings, 'upi', 'payee', 'advance'];
 
 async function settings(db: Database): Promise<Row> {
@@ -55,10 +57,10 @@ async function site(db: Database) {
   const [all, items, reviews] = await Promise.all([settings(db),
     db.prepare('SELECT id, kind, category, name, name_hi, about, about_hi, price, unit, photo, home, hidden FROM items ORDER BY created DESC').all(),
     db.prepare('SELECT name, stars, text, substr(created, 1, 7) AS month FROM reviews WHERE shown = 1 ORDER BY id DESC LIMIT 12').all()]);
-  return reply({ ...Object.fromEntries(openSettings.filter((k) => k in all).map((k) => [k, all[k]])), items: items.results, reviews: reviews.results }, 200, { 'Cache-Control': 'public, max-age=30, stale-while-revalidate=600' });
+  return reply({ ...Object.fromEntries(openSettings.filter((k) => k in all).map((k) => [k, all[k]])), items: items.results.map((i) => (i.hidden ? { id: i.id, kind: i.kind, hidden: 1 } : i)), reviews: reviews.results }, 200, { 'Cache-Control': 'public, max-age=30, stale-while-revalidate=600' });
 }
 
-const detailKeys = ['occasion', 'shape', 'tiers', 'colour', 'flavour', 'name', 'size', 'idea', 'photo', 'handover', 'sketch', 'what'];
+const detailKeys = ['occasion', 'shape', 'tiers', 'colour', 'flavour', 'name', 'size', 'idea', 'photo', 'handover', 'sketch', 'what', 'time'];
 function readDetails(v: unknown): string {
   const from = (v && typeof v === 'object' ? v : {}) as Body, out: Record<string, string> = {};
   for (const key of detailKeys) { const t = text(from[key], key === 'idea' || key === 'what' || key === 'sketch' ? 500 : 80); if (t) out[key] = t; }
@@ -79,7 +81,7 @@ async function addOrder(db: Database, body: Body, source: string, extra: { price
   await log(db, order!.id, 'new').run();
   return { id: order!.id as number, no: orderNo(order!.id), token };
 }
-async function placeOrder(db: Database, request: Request) {
+async function placeOrder(db: Database, request: Request, tell: Tell) {
   const body = await readBody(request);
   if (text(body.website, 50)) return reply({ no: 'DD-1000', token: random() }); // Only robots fill this hidden box.
   const due = text(body.due, 10), hi = body.lang === 'hi', now = today();
@@ -88,6 +90,8 @@ async function placeOrder(db: Database, request: Request) {
   if (Array.isArray(full) && full.includes(due)) throw new Problem(400, hi ? 'उस दिन की सारी बुकिंग हो चुकी है। दूसरी तारीख़ चुनें।' : 'We are fully booked that day. Choose another date.');
   await limit(db, request, 'order', 6, 60);
   const { no, token } = await addOrder(db, body, 'website');
+  const name = text(body.customer, 60), day = `${due.slice(8)}/${due.slice(5, 7)}`;
+  tell(`New order ${no}: ${name}, for ${day}`, `नया ऑर्डर ${no}: ${name}, ${day} के लिए`);
   return reply({ no, token }, 201);
 }
 async function findOrder(db: Database, request: Request): Promise<Row> {
@@ -102,24 +106,28 @@ async function showOrder(db: Database, request: Request) {
   return reply({ no: orderNo(o.id), name: o.name, status: o.status, due: o.due, details: JSON.parse(o.details), price: o.price, advance: o.advance, paid: o.paid, claim: o.claim, note: o.note,
     events: events.results.filter((e) => isStatus(e.what)), reviewed: Boolean(review), upi: all.upi ?? '', payee: all.payee || 'Dessert Delights' });
 }
+type Tell = (en: string, hi: string) => void;
 /** The customer agrees to the price, says they have paid, or leaves a review. */
-async function customerSays(db: Database, request: Request, what: string) {
+async function customerSays(db: Database, request: Request, what: string, tell: Tell) {
   const body = await readBody(request), o = await findOrder(db, request), now = stamp();
   await limit(db, request, 'say', 20, 60);
   if (what === 'accept') {
     if (o.status !== 'quoted') throw new Problem(409, 'This order has moved on. Open the page again.');
     if (o.advance > o.paid) throw new Problem(409, 'Please pay the advance to book this order.');
     await db.batch([db.prepare("UPDATE orders SET status = 'confirmed', updated = ? WHERE id = ? AND status = 'quoted'").bind(now, o.id), log(db, o.id, 'confirmed')]);
+    tell(`${o.name} agreed to the price of ${orderNo(o.id)}`, `${o.name} ने ${orderNo(o.id)} की क़ीमत मान ली`);
   } else if (what === 'paid') {
     if (!o.price || ['new', 'cancelled'].includes(o.status)) throw new Problem(409, 'There is nothing to pay yet.');
     const ref = text(body.ref, 40);
     // Only a claim. The order counts as paid once the owner has seen the money.
     await db.batch([db.prepare('UPDATE orders SET claim = ?, updated = ? WHERE id = ?').bind(ref || 'yes', now, o.id), log(db, o.id, `claim ${ref}`)]);
+    tell(`${o.name} says they paid for ${orderNo(o.id)}. Please check.`, `${o.name} ने ${orderNo(o.id)} का भुगतान बताया है। कृपया जाँचें।`);
   } else {
     if (o.status !== 'done') throw new Problem(409, 'You can review after you receive the order.');
     const stars = Number(body.stars), words = text(body.text, 600);
     if (!(Number.isInteger(stars) && stars >= 1 && stars <= 5)) throw new Problem(400, 'Choose the stars.');
     await db.prepare('INSERT INTO reviews (order_id, name, stars, text, created) VALUES (?, ?, ?, ?, ?) ON CONFLICT(order_id) DO UPDATE SET stars = excluded.stars, text = excluded.text, shown = 0').bind(o.id, text(body.name, 40) || o.name, stars, words, now).run();
+    tell(`${o.name} wrote a review`, `${o.name} ने रिव्यू लिखा`);
   }
   return showOrder(db, request);
 }
@@ -168,6 +176,7 @@ async function changeOrder(db: Database, body: Body) {
   if ('note' in body) next.note = text(body.note, 400);
   if ('private_note' in body) next.private_note = text(body.private_note, 400);
   if ('due' in body) { next.due = text(body.due, 10); if (!isDate(next.due)) throw new Problem(400, 'Choose a date.'); }
+  if ('time' in body) next.details = JSON.stringify({ ...JSON.parse(o.details), time: text(body.time, 5) || undefined });
   if ('received' in body) { const got = money(body.received) ?? 0; next.paid += got; next.claim = ''; notes.push(`paid ${rupees(got)}`); }
   if ('paid' in body) { next.paid = money(body.paid) ?? 0; next.claim = ''; notes.push(`paid total ${rupees(next.paid)}`); }
   if ('claim' in body) next.claim = '';
@@ -175,14 +184,14 @@ async function changeOrder(db: Database, body: Body) {
   if ('status' in body) { if (!isStatus(body.status)) throw new Problem(400, 'Unknown step.'); next.status = body.status; }
   if (next.status === 'quoted' && !next.price) throw new Problem(400, 'Write the price first.');
   if (next.status !== o.status) notes.push(next.status);
-  await db.batch([db.prepare('UPDATE orders SET price = ?, advance = ?, note = ?, private_note = ?, due = ?, paid = ?, claim = ?, status = ?, updated = ? WHERE id = ?')
-    .bind(next.price, next.advance, next.note, next.private_note, next.due, next.paid, next.claim, next.status, stamp(), o.id), ...notes.map((n) => log(db, o.id, n))]);
+  await db.batch([db.prepare('UPDATE orders SET price = ?, advance = ?, note = ?, private_note = ?, details = ?, due = ?, paid = ?, claim = ?, status = ?, updated = ? WHERE id = ?')
+    .bind(next.price, next.advance, next.note, next.private_note, next.details, next.due, next.paid, next.claim, next.status, stamp(), o.id), ...notes.map((n) => log(db, o.id, n))]);
 }
 async function saveItem(db: Database, body: Body) {
   const id = text(body.id, 60) || random(8), kind = body.kind === 'menu' ? 'menu' : 'cake', name = text(body.name, 80);
   if (!/^[a-z0-9-]+$/.test(id)) throw new Problem(400, 'Wrong name.');
   if (!name) throw new Problem(400, 'Write a name.');
-  const values = [kind, text(body.category, 40), name, text(body.name_hi, 80), text(body.about, 400), text(body.about_hi, 400), money(body.price), text(body.unit, 40), text(body.photo, 32), flag(body.home), flag(body.hidden)];
+  const values = [kind, text(body.category, 40), name, text(body.name_hi, 80), text(body.about, 400), text(body.about_hi, 400), money(body.price), text(body.unit, 40), text(body.photo, 32), flag(body.home), Math.min(2, Math.max(0, Math.trunc(Number(body.hidden)) || 0))];
   await db.prepare(`INSERT INTO items (id, kind, category, name, name_hi, about, about_hi, price, unit, photo, home, hidden, created) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT(id) DO UPDATE SET kind = excluded.kind, category = excluded.category, name = excluded.name, name_hi = excluded.name_hi, about = excluded.about, about_hi = excluded.about_hi, price = excluded.price, unit = excluded.unit, photo = excluded.photo, home = excluded.home, hidden = excluded.hidden`).bind(id, ...values, stamp()).run();
 }
@@ -210,6 +219,15 @@ async function backup(db: Database) {
   return reply(out, 200, { 'Content-Disposition': `attachment; filename="dessert-delights-${today()}.json"` });
 }
 
+const deleteOrders = (db: Database, where: string, id: number) => ['reviews', 'events'].map((table) => db.prepare(`DELETE FROM ${table} WHERE order_id IN (SELECT id FROM orders WHERE ${where} = ?)`).bind(id)).concat(db.prepare(`DELETE FROM orders WHERE ${where} = ?`).bind(id), db.prepare('DELETE FROM alerts'));
+/** Every morning at 7 in India: today's work as an alert, and photos nothing uses any more are cleared out. */
+async function morning(db: Database, origin: string) {
+  const now = today(), row = await db.prepare("SELECT SUM(status IN ('confirmed', 'baking', 'ready') AND due = ?) AS due, SUM(status = 'new' OR claim != '') AS wait FROM orders WHERE status NOT IN ('done', 'cancelled')").bind(now).first();
+  const due = row?.due ?? 0, wait = row?.wait ?? 0;
+  await db.prepare("DELETE FROM photos WHERE created < ? AND id NOT IN (SELECT photo FROM items) AND NOT EXISTS (SELECT 1 FROM settings WHERE key = 'pictures' AND instr(value, photos.id))").bind(new Date(Date.now() - 86_400_000).toISOString()).run();
+  if (due || wait) await alertPhones(db, origin, `Good morning. Orders for today: ${due}.${wait ? ` Waiting for you: ${wait}.` : ''}`, `सुप्रभात। आज के ऑर्डर: ${due}।${wait ? ` आपके इंतज़ार में: ${wait}।` : ''}`);
+}
+
 async function owner(env: Env, request: Request, what: string) {
   const db = env.DB;
   if (what === 'login') return login(env, request);
@@ -217,28 +235,39 @@ async function owner(env: Env, request: Request, what: string) {
   if (request.method === 'GET') {
     if (what === 'all') return everything(db);
     if (what === 'backup') return backup(db);
+    if (what === 'alert-key') return reply({ key: (await alertKey(db)).pub });
+    if (what === 'alerts') return reply((await db.prepare('SELECT id, en, hi FROM alerts WHERE at > ? ORDER BY id DESC LIMIT 5').bind(new Date(Date.now() - 600_000).toISOString()).all()).results);
     throw new Problem(404, 'Not found.');
   }
   if (what === 'photo') return savePhoto(db, request);
   const body = await readBody(request);
   if (what === 'logout') { await db.prepare('DELETE FROM sessions WHERE hash = ?').bind(await hash(sessionOf(request) + env.ADMIN_KEY)).run(); return reply({ ok: true }, 200, { 'Set-Cookie': cookie('', 0) }); }
+  if (what === 'phone') {
+    const endpoint = String(body.endpoint ?? '');
+    if (!isPhone(endpoint)) throw new Problem(400, 'Alerts do not work in this browser. Try Chrome.');
+    await (body.off ? db.prepare('DELETE FROM phones WHERE endpoint = ?').bind(endpoint) : db.prepare('INSERT INTO phones (endpoint, created) VALUES (?, ?) ON CONFLICT(endpoint) DO NOTHING').bind(endpoint, stamp())).run();
+    if (!body.off) await alertPhones(db, new URL(request.url).origin, 'Alerts are on. New orders will appear like this.', 'सूचनाएँ चालू हैं। नए ऑर्डर ऐसे ही दिखेंगे।');
+    return reply({ ok: true });
+  }
   if (what === 'order') await changeOrder(db, body);
   else if (what === 'new-order') await addOrder(db, body, text(body.source, 20) || 'phone', { price: money(body.price), advance: money(body.advance) ?? 0, note: text(body.private_note, 400) });
   else if (what === 'item') await saveItem(db, body);
   else if (what === 'item-delete') await db.prepare('DELETE FROM items WHERE id = ?').bind(text(body.id, 60)).run();
   else if (what === 'review') await db.prepare('UPDATE reviews SET shown = ? WHERE id = ?').bind(flag(body.shown), Number(body.id)).run();
   else if (what === 'review-delete') await db.prepare('DELETE FROM reviews WHERE id = ?').bind(Number(body.id)).run();
-  else if (what === 'customer-delete') {
-    const mine = '(SELECT id FROM orders WHERE customer = ?)', id = Number(body.id);
-    await db.batch([`DELETE FROM reviews WHERE order_id IN ${mine}`, `DELETE FROM events WHERE order_id IN ${mine}`, 'DELETE FROM orders WHERE customer = ?', 'DELETE FROM customers WHERE id = ?'].map((sql) => db.prepare(sql).bind(id)));
-  } else if (what === 'settings') await saveSettings(db, body);
+  else if (what === 'order-delete') await db.batch(deleteOrders(db, 'id', Number(body.id)));
+  else if (what === 'customer-delete') await db.batch([...deleteOrders(db, 'customer', Number(body.id)), db.prepare('DELETE FROM customers WHERE id = ?').bind(Number(body.id))]);
+  else if (what === 'settings') await saveSettings(db, body);
   else throw new Problem(404, 'Not found.');
   return everything(db);
 }
 
 export default {
-  async fetch(request: Request, env: Env): Promise<Response> {
+  async scheduled(_: unknown, env: Env): Promise<void> { await morning(env.DB, env.SITE ?? 'https://example.com'); },
+  async fetch(request: Request, env: Env, later?: Later): Promise<Response> {
     const url = new URL(request.url), path = url.pathname, post = request.method === 'POST';
+    // Sent after the customer has their answer, so an alert can never slow down or break an order.
+    const tell: Tell = (en, hi) => { const sent = alertPhones(env.DB, url.origin, en, hi).catch((e: Error) => console.error('alert', e.message)); later?.waitUntil(sent); };
     try {
       if (!post && request.method !== 'GET') throw new Problem(405, 'Not allowed.');
       // Other websites cannot send orders or changes on someone's behalf.
@@ -246,10 +275,10 @@ export default {
       if (!post && path.startsWith('/photo/')) return await photo(env.DB, path.slice(7));
       if (path.startsWith('/api/owner/')) return await owner(env, request, path.slice(11));
       if (!post && path === '/api/site') return await site(env.DB);
-      if (post && path === '/api/orders') return await placeOrder(env.DB, request);
+      if (post && path === '/api/orders') return await placeOrder(env.DB, request, tell);
       if (!post && path === '/api/order') return await showOrder(env.DB, request);
       const say = path.match(/^\/api\/order\/(accept|paid|review)$/)?.[1];
-      if (post && say) return await customerSays(env.DB, request, say);
+      if (post && say) return await customerSays(env.DB, request, say, tell);
       throw new Problem(404, 'Not found.');
     } catch (error) {
       if (error instanceof Problem) return reply({ error: error.message }, error.status);

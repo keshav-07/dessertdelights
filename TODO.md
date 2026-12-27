@@ -14,6 +14,7 @@
 - [ ] Cloudflare token: add Account, D1, Edit
 - [ ] GitHub secret `ADMIN_KEY`: the owner's password, 12 letters or more
 - [ ] Merge `orders-system` into `main`
+- [ ] Turn on alerts on the owner's phone and send a test alert
 - [ ] Owner adds her UPI ID on her page, then one real ₹1 test payment
 
 ## Next

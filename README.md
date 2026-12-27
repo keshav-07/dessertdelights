@@ -21,12 +21,15 @@ Needs Node 22.18 or newer.
 | Owner's page, at `/admin/` | `src/admin/app.ts`, `src/pages/admin.astro` |
 | Customer's order page, at `/order/#code` | `src/pages/[...lang]/order.astro` |
 | Service (every `/api/` and `/photo/` address) | `worker/index.ts` |
+| Phone alerts (free web push; the signing key makes itself) | `worker/alerts.ts`, `public/admin/sw.js` |
 | Order steps and WhatsApp wording | `src/lib/shop.ts` |
 | Putting the owner's changes on the pages | `src/lib/live.ts` |
 | Database tables | `migrations/` (add a new file, never edit an old one) |
 
 The owner changes cakes, prices, words, pictures, flavours, full days and UPI details at `/admin/`. What she saves replaces what is in the code.
 A payment counts only when the owner says the money arrived. Customers pay her UPI ID directly; the website never handles money.
+Every morning at 7 in India the service sends the day's summary and clears out unused photos.
+WhatsApp messages stay one-tap and free: do not add the paid WhatsApp API unless the owner asks.
 Pages work without the service: if it is down, orders still go through on WhatsApp.
 
 To try it locally: put `ADMIN_KEY=some-long-password` in `.dev.vars`, then `npm run build`, `npx wrangler d1 migrations apply dessertdelights --local` and `npx wrangler dev`.

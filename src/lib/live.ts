@@ -1,7 +1,11 @@
 /** Puts the owner's changes on the page. The page is complete without this, so a lost connection only means older content. */
 export interface Item { id: string; kind: 'cake' | 'menu'; category: string; name: string; name_hi: string; about: string; about_hi: string; price: number | null; unit: string; photo: string; home: number; hidden: number }
+/** Changes to the menu's sections: new names, ones taken off, and ones the owner added. */
+export interface Sections { names?: Record<string, { name: string; hi: string }>; hidden?: string[]; added?: string[] }
+export interface Question { q: string; a: string; qh: string; ah: string }
 export interface Site {
   texts?: Record<string, { en: string; hi: string }>; pictures?: Record<string, string>; fullDates?: string[]; flavours?: { en: string; hi: string }[]; news?: string; newsHi?: string;
+  sections?: Sections; questions?: Question[] | null;
   items: Item[]; reviews: { name: string; stars: number; text: string; month: string }[];
 }
 export const site: Promise<Site | null> = fetch('/api/site', { signal: AbortSignal.timeout(8000) }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
@@ -60,8 +64,36 @@ function menu(list: HTMLElement, items: Item[]) {
     if (!dl.isConnected) li.querySelector('.btn')!.before(dl);
   }
 }
+const askLink = (href: string, name: string) => { const u = new URL(href); u.searchParams.set('text', hi ? `नमस्ते Dessert Delights, मुझे ${name} चाहिए। कौन-से फ़्लेवर हैं और क़ीमत क्या है?` : `Hello Dessert Delights, I would like to order ${name}. What flavours and prices do you have?`); return u.href; };
+/** The same sections appear on the menu (as rows) and on the homepage (as tiles). */
+function sections({ names = {}, hidden = [], added = [] }: Sections) {
+  for (const list of document.querySelectorAll<HTMLElement>('#menu-list, ul.tiles')) {
+    const find = (id: string) => (list.id ? list.querySelector<HTMLElement>(`:scope > li[id="${CSS.escape(id)}"]`) : list.querySelector(`[data-pic="menu-${CSS.escape(id)}"]`)?.closest('li')) ?? null;
+    const model = find('cookies');
+    for (const id of added) {
+      if (!model || !names[id]) continue;
+      const li = model.cloneNode(true) as HTMLElement;
+      li.classList.add('near');
+      if (list.id) { li.id = id; li.dataset.groups = 'all treats'; li.querySelectorAll('dl, .small').forEach((x) => x.remove()); }
+      const pic = li.querySelector<HTMLElement>('[data-pic]')!, link = li.querySelector('a')!;
+      pic.dataset.pic = `menu-${id}`;
+      if (!list.id) link.href = `${hi ? '/hi' : ''}/menu/#${id}`;
+      list.append(li);
+    }
+    for (const [id, n] of Object.entries(names)) {
+      const li = find(id), title = li?.querySelector(list.id ? 'h2' : 'a > span:last-child'), name = pick(n.name, n.hi), link = li?.querySelector('a');
+      if (!title) continue;
+      title.textContent = name;
+      if (link?.host === 'wa.me') { link.href = askLink(link.href, name); link.setAttribute('aria-label', hi ? `WhatsApp पर ${name} की क़ीमत पूछें` : `Ask the price of ${name} on WhatsApp`); }
+    }
+    for (const id of hidden) find(id)?.remove();
+  }
+}
 void site.then((s) => {
   if (!s) return;
+  if (s.sections) sections(s.sections);
+  const asked = document.querySelector<HTMLElement>('[data-questions]');
+  if (asked && s.questions?.length) asked.replaceChildren(...s.questions.map((x, i) => el('details', { open: i === 0 }, el('summary', {}, el('h2', { textContent: pick(x.q, x.qh) })), el('p', { textContent: pick(x.a, x.ah) }))));
   for (const spot of document.querySelectorAll<HTMLElement>('[data-text]')) { const t = s.texts?.[spot.dataset.text!]; const words = t && pick(t.en, t.hi); if (words) spot.textContent = words; }
   for (const spot of document.querySelectorAll<HTMLElement>('[data-pic]')) {
     const id = s.pictures?.[spot.dataset.pic!];
