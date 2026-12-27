@@ -1,4 +1,6 @@
 /** Draws the live cake. Pure text output, so the build and the browser share it. */
+import type { Lang } from './i18n.ts';
+
 export const shapes = ['Round', 'Square', 'Heart'] as const;
 export const occasions = ['Birthday', 'Anniversary', 'Wedding', 'Baby shower', 'Annaprashan', 'Other'] as const;
 export const colours = [
@@ -12,6 +14,13 @@ export const colours = [
   { name: 'Lavender', hex: '#c5b0e0' },
   { name: 'Sunshine', hex: '#ffd166' },
 ] as const;
+
+export const hindi: Record<string, string> = {
+  Round: 'गोल', Square: 'चौकोर', Heart: 'दिल', 'Another shape': 'कोई और आकार',
+  Birthday: 'जन्मदिन', Anniversary: 'सालगिरह', Wedding: 'शादी', 'Baby shower': 'गोद भराई', Annaprashan: 'अन्नप्राशन', Other: 'कुछ और',
+  'One tier': 'एक मंज़िल', 'Two tiers': 'दो मंज़िल', 'Three tiers': 'तीन मंज़िल',
+  Blush: 'हल्का गुलाबी', Strawberry: 'स्ट्रॉबेरी', Chocolate: 'चॉकलेट', Cream: 'क्रीम', White: 'सफ़ेद', Sky: 'आसमानी', Mint: 'पुदीना हरा', Lavender: 'लैवेंडर', Sunshine: 'पीला',
+};
 
 export interface CakeDesign {
   name: string;
@@ -108,7 +117,8 @@ export function drawCake(design: CakeDesign): string {
   return stand + out + topper(design.occasion, 200, bottom) + text(textX, 306 - heights[0]! * 0.1, 180, Math.min(44, heights[0]! * 0.38), letterColour(side));
 }
 
-export function describeCake(d: CakeDesign): string {
+export function describeCake(d: CakeDesign, lang: Lang = 'en'): string {
+  if (lang === 'hi') return `केक का स्केच: ${[hindi[d.occasion], hindi[d.shape], d.shape === 'Heart' ? '' : hindi[['One tier', 'Two tiers', 'Three tiers'][d.tiers - 1]!], d.name && `नाम ${d.name}`].filter(Boolean).join(', ')}`;
   const tiers = d.shape === 'Heart' ? '' : `${['one', 'two', 'three'][d.tiers - 1]} tier `;
   return `Sketch of a ${tiers}${d.shape.toLowerCase()} ${d.occasion === 'Other' ? '' : d.occasion.toLowerCase() + ' '}cake${d.name ? ` with the name ${d.name}` : ''}`;
 }

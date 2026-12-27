@@ -1,7 +1,10 @@
 ---
-interface Props { legend: string; name: string; options: string[]; selected?: number; id?: string }
-const { legend, name, options, selected = 0, id } = Astro.props;
+import { hindi } from '../lib/cake.ts';
+import type { Lang } from '../lib/i18n.ts';
+interface Props { legend: string; name: string; options: string[]; selected?: number; id?: string; lang?: Lang; labels?: string[] }
+const { legend, name, options, selected = 0, id, lang = 'en', labels } = Astro.props;
+const shown = labels ?? options.map((o) => (lang === 'hi' ? hindi[o] ?? o : o));
 ---
 <fieldset id={id}><legend>{legend}</legend>
-  <div class="chips">{options.map((o, i) => <label class="chip"><input type="radio" name={name} value={o} checked={i === selected} /><span>{o}</span></label>)}</div>
+  <div class="chips">{options.map((o, i) => <label class="chip"><input type="radio" name={name} value={o} checked={i === selected} /><span>{shown[i]}</span></label>)}</div>
 </fieldset>

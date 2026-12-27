@@ -1,8 +1,9 @@
 ---
 import { Image } from 'astro:assets';
 import type { Work } from '../data/portfolio.ts';
-interface Props { item: Work; sizes: string; alt?: string }
-const { item, sizes, alt = item.alt } = Astro.props;
+import type { Lang } from '../lib/i18n.ts';
+interface Props { item: Work; sizes: string; alt?: string; lang?: Lang }
+const { item, sizes, lang = 'en', alt = lang === 'hi' ? item.altHi : item.alt } = Astro.props;
 const widths = [240, 360, 480, 720].filter((w) => w <= item.photo.width);
 ---
 <span class:list={['photo', { full: !item.cutout }]}><Image src={item.photo} alt={alt} widths={widths} sizes={sizes} quality={76} /></span>

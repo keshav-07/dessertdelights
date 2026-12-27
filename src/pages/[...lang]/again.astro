@@ -1,0 +1,55 @@
+---
+import Base from '../../layouts/Base.astro';
+import Chips from '../../components/Chips.astro';
+import { business as b } from '../../config/business.ts';
+import { occasions } from '../../lib/cake.ts';
+import { whatsappLink } from '../../lib/order.ts';
+import { langPaths, linker, toLang, translator } from '../../lib/i18n.ts';
+export const getStaticPaths = () => langPaths;
+const lang = toLang(Astro.params.lang), t = translator(lang), to = linker(lang);
+---
+<Base lang={lang} title={t('Order again | Dessert Delights, Naugachhia', 'फिर से मँगाएँ | Dessert Delights, नवगछिया')} description={t('Order another cake from Dessert Delights, or save a yearly reminder before the next celebration.', 'Dessert Delights से फिर केक मँगाएँ, या अगले मौक़े से पहले का रिमाइंडर सेव करें।')}>
+  <section class="band"><div class="wrap grid">
+    <div>
+      <h1>{t('Hope the cake was good', 'उम्मीद है केक पसंद आया')}</h1>
+      <p class="lead">{t('Order another, or tell others what you thought.', 'एक और मँगाएँ, या औरों को बताएँ कि कैसा लगा।')}</p>
+      <p class="btns">
+        <a class="btn" href={to('/custom-cakes/')}>{t('Design another cake', 'नया केक डिज़ाइन करें')}</a>
+        {b.whatsapp && <a class="btn second" href={whatsappLink(b.whatsapp, t('Hello Dessert Delights, I have ordered from you before and would like to order again.', 'नमस्ते Dessert Delights, मैंने पहले भी आपसे ऑर्डर किया है और फिर से ऑर्डर करना है।'))}>{t('Order on WhatsApp', 'WhatsApp पर ऑर्डर करें')}</a>}
+        <a class="btn second" href={b.maps}>{t('Review us on Google', 'Google पर रिव्यू दें')}</a>
+      </p>
+    </div>
+    <form id="reminder" novalidate>
+      <h2>{t('Never forget the next one', 'अगला मौक़ा न भूलें')}</h2>
+      <p>{t('We will put a yearly reminder in your own calendar, two weeks before the day. Nothing is sent to us.', 'आपके अपने कैलेंडर में हर साल, दो हफ़्ते पहले का रिमाइंडर। हमें कुछ नहीं भेजा जाता।')}</p>
+      <label class="field"><b>{t('Who is it for?', 'किसके लिए?')}</b><input id="who" maxlength="40" autocomplete="off" /></label>
+      <Chips lang={lang} legend={t('Occasion', 'अवसर')} name="occasion" options={[...occasions]} />
+      <label class="field"><b>{t('Date of the celebration', 'जश्न की तारीख़')}</b><input type="date" id="when" required aria-describedby="when-error" /><span class="error" id="when-error" role="alert"></span></label>
+      <button class="btn wide">{t('Add to my calendar', 'मेरे कैलेंडर में जोड़ें')}</button>
+      <p class="small" id="saved" role="status"></p>
+    </form>
+  </div></section>
+</Base>
+<style>
+  .grid { display: grid; gap: 40px; align-items: start; } .lead { margin-block: 12px 24px; }
+  form { display: grid; gap: 22px; background: var(--cream); border: 2px solid var(--maroon); border-radius: var(--r); padding: 22px 18px; }
+  @media (min-width: 900px) { .grid { grid-template-columns: 1fr minmax(0, 500px); gap: 64px; } form { padding: 32px; } }
+</style>
+<script>
+  import { toLang } from '../../lib/i18n.ts';
+  import { saveReminder } from '../../lib/order.ts';
+  const hi = toLang(document.documentElement.lang) === 'hi';
+  const form = document.querySelector<HTMLFormElement>('#reminder')!;
+  const when = form.querySelector<HTMLInputElement>('#when')!;
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const missing = !when.value;
+    form.querySelector('#when-error')!.textContent = missing ? (hi ? 'तारीख़ चुनें।' : 'Choose the date.') : '';
+    when.setAttribute('aria-invalid', String(missing));
+    if (missing) return when.focus();
+    const who = form.querySelector<HTMLInputElement>('#who')!.value.trim();
+    const occasion = form.querySelector('input[name="occasion"]:checked + span')!.textContent;
+    saveReminder(when.value, hi ? `केक ऑर्डर करें${who && `: ${who}`} (${occasion})` : `Order a cake${who && ` for ${who}`} (${occasion})`, `${location.origin}${hi ? '/hi' : ''}/custom-cakes/`);
+    form.querySelector('#saved')!.textContent = hi ? 'फ़ाइल डाउनलोड हो गई। कैलेंडर में जोड़ने के लिए उसे खोलें।' : 'The reminder file has downloaded. Open it to add it to your calendar.';
+  });
+</script>

@@ -1,7 +1,12 @@
+---
+import { translator, type Lang } from '../lib/i18n.ts';
+interface Props { lang: Lang }
+const t = translator(Astro.props.lang);
+---
 <ol>
-  <li><i>1</i><div><h3>Fill in the label</h3><p>Tell us the date and what you have in mind.</p></div></li>
-  <li><i>2</i><div><h3>Send it on WhatsApp</h3><p>You see the message before it goes. Add photos in the chat.</p></div></li>
-  <li><i>3</i><div><h3>We confirm</h3><p>Price, availability, and pickup or delivery. Nothing is booked before this.</p></div></li>
+  <li><i>1</i><div><h3>{t('Fill in the label', 'लेबल भरें')}</h3><p>{t('Tell us the date and what you have in mind.', 'तारीख़ और अपनी पसंद बताएँ।')}</p></div></li>
+  <li><i>2</i><div><h3>{t('Send it on WhatsApp', 'WhatsApp पर भेजें')}</h3><p>{t('You see the message before it goes. Add photos in the chat.', 'भेजने से पहले आप पूरा मैसेज देखेंगे। फ़ोटो चैट में जोड़ें।')}</p></div></li>
+  <li><i>3</i><div><h3>{t('We confirm', 'हम पक्का करते हैं')}</h3><p>{t('Price, availability, and pickup or delivery. Nothing is booked before this.', 'क़ीमत, तारीख़ और पिकअप या डिलीवरी। इससे पहले कोई बुकिंग नहीं होती।')}</p></div></li>
 </ol>
 <style>
   ol { display: grid; gap: 24px; } li { display: grid; grid-template-columns: 46px 1fr; gap: 14px; }

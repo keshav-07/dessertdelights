@@ -3,17 +3,19 @@ import Photo from './Photo.astro';
 import { portfolio } from '../data/portfolio.ts';
 import { business as b } from '../config/business.ts';
 import { whatsappLink } from '../lib/order.ts';
-interface Props { ids?: string[] }
-const { ids } = Astro.props;
+import { linker, translator, type Lang } from '../lib/i18n.ts';
+interface Props { ids?: string[]; lang: Lang }
+const { ids, lang } = Astro.props;
+const t = translator(lang), to = linker(lang);
 const items = ids ? ids.map((id) => portfolio.find((p) => p.id === id)!) : portfolio;
 const isCake = (name: string) => name.endsWith('cake');
 const href = (p: (typeof portfolio)[number]) => isCake(p.name) || !b.whatsapp
-  ? `/custom-cakes/?${new URLSearchParams({ ...(p.occasion && { occasion: p.occasion }), idea: `Like your ${p.name}` })}`
-  : whatsappLink(b.whatsapp, `Hello Dessert Delights, I would like something like your ${p.name}. What are the price and options?`);
+  ? `${to('/custom-cakes/')}?${new URLSearchParams({ ...(p.occasion && { occasion: p.occasion }), idea: t(`Like your ${p.name}`, `आपके ${p.nameHi} जैसा`) })}`
+  : whatsappLink(b.whatsapp, t(`Hello Dessert Delights, I would like something like your ${p.name}. What are the price and options?`, `नमस्ते Dessert Delights, मुझे आपके ${p.nameHi} जैसा कुछ चाहिए। क़ीमत और विकल्प बताइए।`));
 ---
 <ul class="gallery">
   {items.map((p) => (
-    <li><a href={href(p)}><Photo item={p} sizes="(min-width: 1200px) 370px, (min-width: 700px) 31vw, 46vw" /><b>{p.name}</b><span>{isCake(p.name) ? 'Make one like this' : 'Ask about these'}</span></a></li>
+    <li><a href={href(p)}><Photo item={p} lang={lang} sizes="(min-width: 1200px) 370px, (min-width: 700px) 31vw, 46vw" /><b>{t(p.name, p.nameHi)}</b><span>{isCake(p.name) ? t('Make one like this', 'ऐसा केक बनवाएँ') : t('Ask about these', 'इनके बारे में पूछें')}</span></a></li>
   ))}
 </ul>
 <style>

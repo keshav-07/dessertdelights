@@ -11,6 +11,8 @@ export const business = {
   state: 'Bihar',
   postcode: '853204',
   hours: '10 AM to 9 PM',
+  hoursHi: 'सुबह 10 से रात 9 बजे तक',
+  addressHi: 'गजाधर भगत रोड, वोडाफ़ोन टावर के पास, नवगछिया, बिहार 853204',
   instagram: 'https://www.instagram.com/dessertdelights10/',
   maps: 'https://www.google.com/maps/search/?api=1&query=Dessert+Delights+Gajadhar+Bhagat+Road+Naugachhia+853204',
   /** Dates that cannot take another cake, as 'YYYY-MM-DD'. */

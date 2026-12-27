@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { cakeMessage, dateProblem, isoDate, reminderFile, whatsappLink } from '../src/lib/order.ts';
-import { colours, drawCake, letterColour, luminance, shapes } from '../src/lib/cake.ts';
+import { colours, drawCake, hindi, occasions, letterColour, luminance, shapes } from '../src/lib/cake.ts';
 
 const order = { occasion: 'Birthday', date: '2027-02-14', shape: 'Heart', tiers: '', colour: 'Mint', name: ' Aarav ', size: '', idea: 'Rockets & stars', photo: 'No', handover: 'Pickup' };
 
@@ -37,4 +37,15 @@ test('lettering is readable on every cake colour', () => {
     const [a, b] = [luminance(hex), luminance(letterColour(hex))].sort((x, y) => x - y) as [number, number];
     assert.ok((b + 0.05) / (a + 0.05) >= 3, name);
   }
+});
+test('Hindi order is Hindi throughout', () => {
+  const text = cakeMessage({ ...order, occasion: 'जन्मदिन', shape: 'दिल', colour: 'आसमानी', name: 'प्रिया', idea: '', photo: 'नहीं', handover: 'पिकअप' }, 'hi');
+  assert.match(text, /नाम या संदेश: प्रिया/);
+  assert.match(text, /फ़रवरी|फरवरी/);
+  assert.doesNotMatch(text.replace('Dessert Delights', ''), /[a-z]/i);
+  for (const choice of [...shapes, ...occasions, ...colours.map((c) => c.name)]) assert.ok(hindi[choice], choice);
+});
+test('reminder for an old date starts in the future', () => {
+  const file = reminderFile('2015-06-20', 'x', 'https://x.test/', new Date(2026, 11, 27));
+  assert.match(file, /DATE:20270606/);
 });

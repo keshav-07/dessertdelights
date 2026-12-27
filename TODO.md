@@ -5,20 +5,23 @@
 - [ ] Reconsider the two photos with cartoon characters (`castle`, `twotheme`): possible copyright complaint
 - [ ] Confirm days off, notice needed, and pickup or delivery charges
 - [ ] Confirm whether the house number should be shown
-- [ ] Prices, flavours and allergens for each product
+- [ ] Prices, flavours and allergens: add to `src/data/products.ts`
+- [ ] A Hindi speaker at the bakery reads the Hindi pages once
+- [ ] Scan one printed box card before printing a batch
 - [ ] FSSAI number, if registered
 - [ ] Connect Cloudflare and set `SITE_URL`
 
 ## Next
-- [ ] Product pages with prices
+- [ ] Product pages, if the price list is long enough to need them
 - [ ] Our Story, once the owner's story is supplied
 - [ ] Real reviews, with permission
-- [ ] QR code for the cake box, linking to the yearly reminder
-- [ ] Hindi version
 - [ ] Larger original photos (current files are about 460 to 770 px wide)
 - [ ] Original logo files
 
 ## Done
+- [x] Hindi version of every page and of the WhatsApp order
+- [x] Menu ready for prices
+- [x] Order again page and printable QR cards
 - [x] Owner confirmed the families agreed to names showing in cake photos
 - [x] Homepage, menu, custom cakes, contact, privacy and 404
 - [x] Live cake with shapes, tiers, any colour, and name

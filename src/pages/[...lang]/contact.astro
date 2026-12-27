@@ -1,0 +1,22 @@
+---
+import Base from '../../layouts/Base.astro';
+import { business as b } from '../../config/business.ts';
+import { whatsappLink } from '../../lib/order.ts';
+import { langPaths, toLang, translator } from '../../lib/i18n.ts';
+export const getStaticPaths = () => langPaths;
+const lang = toLang(Astro.params.lang), t = translator(lang);
+---
+<Base lang={lang} title={t('Contact and directions | Dessert Delights, Naugachhia', 'संपर्क और रास्ता | Dessert Delights, नवगछिया')} description={t(`Call or message Dessert Delights on ${b.phoneDisplay}. ${b.street}, ${b.town}. Open ${b.hours}.`, `Dessert Delights को ${b.phoneDisplay} पर कॉल या मैसेज करें। ${b.addressHi}। समय: ${b.hoursHi}।`)}>
+  <section class="band"><div class="wrap">
+    <h1>{t('Contact', 'संपर्क')}</h1>
+    <dl>
+      <div><dt>{t('WhatsApp and phone', 'WhatsApp और फ़ोन')}</dt><dd>{b.phoneDisplay}</dd></div>
+      <div><dt>{t('Open', 'समय')}</dt><dd>{t(b.hours, b.hoursHi)}</dd></div>
+      <div><dt>{t('Address', 'पता')}</dt><dd>{t(`${b.street}, ${b.landmark}, ${b.town}, ${b.state} ${b.postcode}`, b.addressHi)}</dd></div>
+      <div><dt>{t('Area we serve', 'सेवा क्षेत्र')}</dt><dd>{t(`${b.town} (also written Naugachia)`, 'नवगछिया')}</dd></div>
+      <div><dt>{t('Pickup and delivery', 'पिकअप और डिलीवरी')}</dt><dd>{t('We agree this with you when we confirm your order.', 'ऑर्डर पक्का करते समय आपसे बात करके तय करते हैं।')}</dd></div>
+    </dl>
+    <div class="btns">{b.whatsapp && <a class="btn" href={whatsappLink(b.whatsapp, t('Hello Dessert Delights, I have a question.', 'नमस्ते Dessert Delights, मुझे कुछ पूछना है।'))}>{t('Message on WhatsApp', 'WhatsApp पर मैसेज करें')}</a>}<a class="btn second" href={`tel:${b.phone}`}>{t('Call the bakery', 'कॉल करें')}</a><a class="btn second" href={b.maps}>{t('Get directions', 'रास्ता देखें')}</a></div>
+  </div></section>
+</Base>
+<style>dl { margin-block: 24px 28px; max-width: 760px; } dl div { padding-block: 14px; border-top: 1px solid var(--control); } dt { font-weight: 700; } dd { font-size: 18px; } @media (min-width: 700px) { dl div { display: grid; grid-template-columns: 220px 1fr; } }</style>

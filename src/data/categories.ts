@@ -1,13 +1,13 @@
 export const categories = [
-  { id: 'cakes', name: 'Cakes', ask: 'cakes' },
-  { id: 'brownies', name: 'Brownies', ask: 'brownies' },
-  { id: 'cupcakes', name: 'Cupcakes', ask: 'cupcakes' },
-  { id: 'cookies', name: 'Cookies', ask: 'cookies' },
-  { id: 'cheesecakes', name: 'Cheesecakes', ask: 'cheesecakes' },
-  { id: 'pastries', name: 'Pastries', ask: 'pastries' },
-  { id: 'dessert-jars', name: 'Dessert Jars', ask: 'dessert jars' },
-  { id: 'custom-cakes', name: 'Custom Cakes', ask: 'a custom cake' },
-  { id: 'gift-hampers', name: 'Gift Hampers', ask: 'gift hampers' },
-  { id: 'macarons', name: 'Macarons', ask: 'macarons' },
+  { id: 'cakes', name: 'Cakes', hi: 'केक', ask: 'cakes' },
+  { id: 'brownies', name: 'Brownies', hi: 'ब्राउनी', ask: 'brownies' },
+  { id: 'cupcakes', name: 'Cupcakes', hi: 'कपकेक', ask: 'cupcakes' },
+  { id: 'cookies', name: 'Cookies', hi: 'कुकीज़', ask: 'cookies' },
+  { id: 'cheesecakes', name: 'Cheesecakes', hi: 'चीज़केक', ask: 'cheesecakes' },
+  { id: 'pastries', name: 'Pastries', hi: 'पेस्ट्री', ask: 'pastries' },
+  { id: 'dessert-jars', name: 'Dessert Jars', hi: 'डेज़र्ट जार', ask: 'dessert jars' },
+  { id: 'custom-cakes', name: 'Custom Cakes', hi: 'कस्टम केक', ask: 'a custom cake' },
+  { id: 'gift-hampers', name: 'Gift Hampers', hi: 'गिफ़्ट हैम्पर', ask: 'gift hampers' },
+  { id: 'macarons', name: 'Macarons', hi: 'मैकरॉन', ask: 'macarons' },
 ] as const;
 export type CategoryId = (typeof categories)[number]['id'];

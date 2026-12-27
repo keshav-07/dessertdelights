@@ -1,0 +1,132 @@
+---
+import Base from '../../layouts/Base.astro';
+import CakeStage from '../../components/CakeStage.astro';
+import Gallery from '../../components/Gallery.astro';
+import Chips from '../../components/Chips.astro';
+import { business as b } from '../../config/business.ts';
+import { colours, hindi, defaultCake, occasions, shapes } from '../../lib/cake.ts';
+import { langPaths, toLang, translator } from '../../lib/i18n.ts';
+export const getStaticPaths = () => langPaths;
+const lang = toLang(Astro.params.lang), t = translator(lang);
+---
+<Base lang={lang} title={t('Design a custom eggless cake in Naugachhia | Dessert Delights', 'नवगछिया में अपना बिना अंडे का केक डिज़ाइन करें | Dessert Delights')} description={t('Choose a shape, colour and name, watch your cake change, and send the order to Dessert Delights in Naugachhia on WhatsApp.', 'आकार, रंग और नाम चुनें, केक को बदलते देखें और WhatsApp पर ऑर्डर भेजें।')}>
+  <div class="top"><div class="wrap"><h1>{t('A cake made for you', 'आपके लिए बना केक')}</h1><p class="lead">{t('Any shape, any colour, always eggless. Start with a sketch and we will take it from there.', 'कोई भी आकार, कोई भी रंग, हमेशा बिना अंडे का। स्केच आप बनाइए, आगे का काम हमारा।')}</p></div></div>
+  <noscript><div class="wrap"><p class="lead">{t('The cake designer needs JavaScript. You can still', 'केक डिज़ाइनर के लिए JavaScript चाहिए। तब तक')} <a href={`https://wa.me/${b.whatsapp}`}>{t('message us on WhatsApp', 'WhatsApp पर मैसेज करें')}</a> {t('or call', 'या कॉल करें:')} <a href={`tel:${b.phone}`}>{b.phoneDisplay}</a>.</p></div></noscript>
+  <form id="order" class="wrap" novalidate data-whatsapp={b.whatsapp} data-full={JSON.stringify(b.fullDates)}>
+    <div class="preview"><div><CakeStage lang={lang} design={defaultCake} /></div></div>
+    <div class="label"><div class="inner">
+      <label class="field"><b>{t('Name or message on the cake', 'केक पर नाम या संदेश')}</b><input id="c-name" name="name" maxlength="18" autocomplete="off" /></label>
+      <Chips lang={lang} legend={t('What is it for?', 'किस मौक़े के लिए?')} name="occasion" options={[...occasions]} />
+      <Chips lang={lang} legend={t('Shape', 'आकार')} name="shape" options={[...shapes, 'Another shape']} />
+      <Chips lang={lang} legend={t('Tiers', 'मंज़िलें')} name="tiers" options={['One tier', 'Two tiers', 'Three tiers']} selected={1} id="tiers" />
+      <fieldset><legend>{t('Colour', 'रंग')}</legend>
+        <div class="swatches">
+          {colours.map((c, i) => <label title={t<string>(c.name, hindi[c.name]!)}><input type="radio" name="colour" value={c.hex} data-name={t<string>(c.name, hindi[c.name]!)} checked={i === 0} aria-label={t<string>(c.name, hindi[c.name]!)} /><i style={`background:${c.hex}`}></i></label>)}
+          <label class="any"><input type="radio" name="colour" value="any" data-name={t('My own colour', 'मेरा अपना रंग')} aria-label={t('Any other colour', 'कोई और रंग')} /><i></i></label>
+        </div>
+        <p class="small" id="colour-name" aria-live="polite">{t('Blush', hindi.Blush!)}</p>
+        <label class="field pick" id="pick" hidden><b>{t('Pick any colour', 'कोई भी रंग चुनें')}</b><input type="color" id="c-any" value="#7fb7a3" /></label>
+      </fieldset>
+      <label class="field"><b>{t('Which date?', 'किस तारीख़ को?')}</b><input type="date" id="c-date" name="date" required aria-describedby="date-error" /><span class="error" id="date-error" role="alert"></span></label>
+      <label class="field"><b>{t('How many people, or what weight?', 'कितने लोग, या कितना वज़न?')}</b><input id="c-size" name="size" maxlength="60" /><span class="small">{t('Leave empty and we will help you choose.', 'ख़ाली छोड़ दें, हम चुनने में मदद करेंगे।')}</span></label>
+      <label class="field"><b>{t('Your idea', 'आपका आइडिया')}</b><textarea id="c-idea" name="idea" rows="3" maxlength="300"></textarea><span class="small">{t('Theme, flavour, decorations, or another shape.', 'थीम, फ़्लेवर, सजावट या कोई और आकार।')}</span></label>
+      <Chips legend={t('Do you have a photo to show us?', 'दिखाने के लिए कोई फ़ोटो है?')} labels={t(undefined, ['नहीं', 'हाँ, चैट में भेजूँगा/भेजूँगी'])} name="photo" options={['No', 'Yes, I will add it in the chat']} />
+      <Chips legend={t('Pickup or delivery', 'पिकअप या डिलीवरी')} labels={t(undefined, ['पिकअप', 'डिलीवरी', 'अभी तय नहीं'])} name="handover" options={['Pickup', 'Delivery', 'Not sure yet']} selected={2} />
+      <button class="btn wide">{t('Check my order', 'मेरा ऑर्डर देखें')}</button>
+      <div id="review" hidden>
+        <h2 tabindex="-1" id="review-title">{t('Your message', 'आपका मैसेज')}</h2>
+        <p class="message" id="message"></p>
+        {b.whatsapp ? <a class="btn wide" id="send" href="#">{t('Open WhatsApp', 'WhatsApp खोलें')}</a> : <a class="btn wide" href={`tel:${b.phone}`}>{t(`Call ${b.phoneDisplay} to order`, `ऑर्डर के लिए कॉल करें: ${b.phoneDisplay}`)}</a>}
+        <p class="small">{t('Nothing is booked until we confirm the price and date.', 'जब तक हम क़ीमत और तारीख़ पक्की न करें, बुकिंग नहीं होती।')}</p>
+        <button type="button" class="btn second wide" id="remind">{t('Remind me next year', 'अगले साल याद दिलाएँ')}</button>
+        <p class="small">{t('Adds a yearly reminder to your own calendar, two weeks before. We never see it.', 'आपके अपने कैलेंडर में हर साल दो हफ़्ते पहले का रिमाइंडर। हम इसे नहीं देखते।')}</p>
+      </div>
+    </div></div>
+  </form>
+  <section class="band white" id="gallery"><div class="wrap"><h2 class="gh">{t('Made in our kitchen', 'हमारी रसोई से')}</h2><Gallery lang={lang} /></div></section>
+</Base>
+<style>
+  .top { padding-block: 36px 20px; } h1 { margin-bottom: 10px; }
+  @media (max-width: 899px) { form :is(input, textarea, button, a, h2) { scroll-margin-top: calc(max(170px, min(56vw, 31vh)) + 36px); } }
+  .gh { margin-bottom: 24px; } form { padding-bottom: 64px; }
+  .preview { position: sticky; top: 0; z-index: 2; margin-inline: calc(var(--edge) * -1); padding: 10px; background: var(--maroon); } .preview div { width: min(56vw, 31vh); min-width: 170px; margin: auto; }
+  .label { background: var(--cream); border: 2px solid var(--maroon); border-radius: var(--r); padding: 4px; margin-top: 16px; } .inner { display: grid; gap: 24px; border: 1px solid var(--ring); border-radius: 3px; padding: 18px 14px; }
+  .swatches { display: flex; flex-wrap: wrap; gap: 6px; } .swatches label { position: relative; width: 48px; height: 48px; } .swatches input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+  .swatches i { display: block; width: 40px; height: 40px; margin: 4px; border-radius: 50%; border: 2px solid var(--control); } .any i { background: conic-gradient(#e2637c, #ffd166, #a9d8bf, #9cc9e8, #c5b0e0, #e2637c); }
+  .swatches input:checked + i { box-shadow: 0 0 0 3px var(--cream), 0 0 0 6px var(--maroon); } .swatches input:focus-visible + i { outline: 3px solid var(--focus); outline-offset: 7px; }
+  #colour-name { margin-top: 8px; } .pick { margin-top: 10px; } .field .small { display: block; margin-top: 5px; } #c-any { padding: 4px; }
+  #review { display: grid; gap: 12px; border-top: 1px solid var(--control); padding-top: 22px; } #review h2 { font-size: 26px; } .message { background: var(--white); border-radius: var(--r); padding: 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
+  @media (min-width: 900px) {
+    form { display: grid; grid-template-columns: 1fr minmax(0, 520px); gap: 48px; align-items: start; }
+    .preview { top: 24px; margin: 16px 0 0; padding: 32px; border-radius: 10px; } .preview div { width: min(100%, 72vh); } .inner { padding: 28px; }
+  }
+</style>
+<script>
+  import { paint } from '../../lib/stage.ts';
+  import { defaultCake } from '../../lib/cake.ts';
+  import { toLang } from '../../lib/i18n.ts';
+  import { cakeMessage, dateProblem, isoDate, saveReminder, whatsappLink } from '../../lib/order.ts';
+
+  const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+  const form = $<HTMLFormElement>('order');
+  const stage = form.querySelector('[data-cake-stage]')!;
+  const date = $<HTMLInputElement>('c-date');
+  const review = $('review');
+  const tierNames = ['One tier', 'Two tiers', 'Three tiers'];
+  const full: string[] = JSON.parse(form.dataset.full!);
+  const lang = toLang(document.documentElement.lang);
+  /** What the customer sees on the chosen chip, in the page's language. */
+  const label = (name: string) => form.querySelector(`input[name="${name}"]:checked:not(:disabled) + span`)?.textContent ?? '';
+  const value = (name: string) => String(new FormData(form).get(name) ?? '');
+  const check = (name: string, wanted: string | null) => {
+    for (const radio of form.querySelectorAll<HTMLInputElement>(`input[name="${name}"]`)) if (radio.value === wanted) radio.checked = true;
+  };
+
+  // Answers carried over from the homepage.
+  const start = new URLSearchParams(location.search);
+  if (start.has('name')) $<HTMLInputElement>('c-name').value = start.get('name')!.slice(0, 18);
+  if (start.has('idea')) $<HTMLTextAreaElement>('c-idea').value = start.get('idea')!.slice(0, 300);
+  for (const key of ['occasion', 'shape', 'colour']) check(key, start.get(key));
+  check('tiers', tierNames[Number(start.get('tiers')) - 1] ?? null);
+  date.min = isoDate(new Date());
+
+  const colour = () => {
+    const picked = form.querySelector<HTMLInputElement>('input[name="colour"]:checked')!;
+    const any = picked.value === 'any';
+    const hex = any ? $<HTMLInputElement>('c-any').value : picked.value;
+    return { any, hex, label: any ? `${picked.dataset.name} (${hex})` : picked.dataset.name! };
+  };
+  const draw = () => {
+    const c = colour();
+    const oneTier = value('shape') === 'Heart';
+    for (const radio of form.querySelectorAll<HTMLInputElement>('input[name="tiers"]')) radio.disabled = oneTier;
+    $('pick').hidden = !c.any;
+    $('colour-name').textContent = c.label;
+    paint(stage, { ...defaultCake, name: value('name'), occasion: value('occasion'), shape: value('shape'), tiers: tierNames.indexOf(value('tiers')) + 1 || 1, colour: c.hex });
+  };
+  const showProblem = () => {
+    const problem = dateProblem(date.value, isoDate(new Date()), full, lang);
+    $('date-error').textContent = problem;
+    date.setAttribute('aria-invalid', String(Boolean(problem)));
+    return problem;
+  };
+
+  form.addEventListener('input', () => { review.hidden = true; draw(); });
+  date.addEventListener('change', () => date.value && showProblem());
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    if (showProblem()) return date.focus();
+    const message = cakeMessage({ occasion: label('occasion'), date: date.value, shape: label('shape'), tiers: label('tiers').toLowerCase(), colour: colour().label, name: value('name'), size: value('size'), idea: value('idea'), photo: label('photo'), handover: label('handover') }, lang);
+    $('message').textContent = message;
+    const send = document.getElementById('send') as HTMLAnchorElement | null;
+    if (send) send.href = whatsappLink(form.dataset.whatsapp!, message);
+    review.hidden = false;
+    $('review-title').focus();
+  });
+  $('remind').addEventListener('click', () => {
+    const who = value('name').trim();
+    saveReminder(date.value, lang === 'hi' ? `केक ऑर्डर करें${who && `: ${who}`} (${label('occasion')})` : `Order a cake${who && ` for ${who}`} (${label('occasion')})`, location.origin + location.pathname);
+  });
+  draw();
+  document.fonts.addEventListener('loadingdone', draw);
+</script>

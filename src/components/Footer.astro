@@ -1,11 +1,15 @@
 ---
 import { business as b } from '../config/business.ts';
+import { linker, translator, type Lang } from '../lib/i18n.ts';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = translator(lang), to = linker(lang);
 ---
 <footer class="dark">
   <div class="wrap">
-    <div><h2>Dessert Delights</h2><p>Homemade, 100% vegetarian, with eggless cakes.</p></div>
-    <address>{b.street}, {b.landmark}<br />{b.town}, {b.state} {b.postcode}<br />{b.hours}<br /><a href={`tel:${b.phone}`}>{b.phoneDisplay}</a></address>
-    <ul><li><a href={b.maps}>Directions</a></li><li><a href={b.instagram}>Instagram</a></li><li><a href="/contact/">Contact</a></li><li><a href="/privacy/">Privacy</a></li></ul>
+    <div><h2>Dessert Delights</h2><p>{t('Homemade, 100% vegetarian, with eggless cakes.', 'घर का बना, 100% शाकाहारी, और बिना अंडे के केक।')}</p></div>
+    <address>{t(`${b.street}, ${b.landmark}, ${b.town}, ${b.state} ${b.postcode}`, b.addressHi)}<br />{t(b.hours, b.hoursHi)}<br /><a href={`tel:${b.phone}`}>{b.phoneDisplay}</a></address>
+    <ul><li><a href={b.maps}>{t('Directions', 'रास्ता')}</a></li><li><a href={b.instagram}>{t('Instagram', 'इंस्टाग्राम')}</a></li><li><a href={to('/contact/')}>{t('Contact', 'संपर्क')}</a></li><li><a href={to('/privacy/')}>{t('Privacy', 'गोपनीयता')}</a></li><li><a href={to('/again/')}>{t('Order again', 'फिर से मँगाएँ')}</a></li></ul>
   </div>
 </footer>
 <div class="pad-bar"></div>

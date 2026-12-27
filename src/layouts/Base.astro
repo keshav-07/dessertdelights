@@ -5,8 +5,11 @@ import Footer from '../components/Footer.astro';
 import BottomBar from '../components/BottomBar.astro';
 import { business } from '../config/business.ts';
 
-interface Props { title: string; description: string; noindex?: boolean }
-const { title, description, noindex = false } = Astro.props;
+import type { Lang } from '../lib/i18n.ts';
+
+interface Props { title: string; description: string; noindex?: boolean; lang?: Lang }
+const { title, description, noindex = false, lang = 'en' } = Astro.props;
+const english = Astro.url.pathname.replace(/^\/hi\//, '/');
 const canonical = Astro.site && new URL(Astro.url.pathname, Astro.site);
 const data = Astro.site && {
   '@context': 'https://schema.org', '@type': 'Bakery', '@id': `${Astro.site}#bakery`,
@@ -16,7 +19,7 @@ const data = Astro.site && {
 };
 ---
 <!doctype html>
-<html lang="en-IN">
+<html lang={lang === 'hi' ? 'hi' : 'en-IN'}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -29,6 +32,7 @@ const data = Astro.site && {
     <link rel="preload" href="/fonts/Figtree-latin.woff2" as="font" type="font/woff2" crossorigin />
     {(noindex || !canonical) && <meta name="robots" content="noindex" />}
     {canonical && <link rel="canonical" href={canonical} />}
+    {Astro.site && !noindex && [['en-IN', english], ['hi-IN', `/hi${english}`], ['x-default', english]].map(([code, path]) => <link rel="alternate" hreflang={code} href={new URL(path!, Astro.site).href} />)}
     <meta property="og:type" content="website" /><meta property="og:site_name" content={business.name} />
     <meta property="og:title" content={title} /><meta property="og:description" content={description} />
     {canonical && <meta property="og:url" content={canonical} />}
@@ -37,10 +41,10 @@ const data = Astro.site && {
     {data && <script is:inline type="application/ld+json" set:html={JSON.stringify(data).replace(/</g, '\\u003c')} />}
   </head>
   <body>
-    <a class="skip" href="#main">Skip to content</a>
-    <Header />
+    <a class="skip" href="#main">{lang === 'hi' ? 'सीधे सामग्री पर जाएँ' : 'Skip to content'}</a>
+    <Header lang={lang} translated={!noindex} />
     <main id="main"><slot /></main>
-    <Footer />
-    <BottomBar />
+    <Footer lang={lang} />
+    <BottomBar lang={lang} />
   </body>
 </html>

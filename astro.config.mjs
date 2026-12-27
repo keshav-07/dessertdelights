@@ -7,5 +7,5 @@ const site = process.env.SITE_URL;
 export default defineConfig({
   site,
   trailingSlash: 'always',
-  integrations: site ? [sitemap()] : [],
+  integrations: site ? [sitemap({ filter: (page) => !page.includes('/box-card/') })] : [],
 });

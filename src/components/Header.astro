@@ -3,24 +3,31 @@ import { Image } from 'astro:assets';
 import wordmark from '../assets/wordmark.webp';
 import { business } from '../config/business.ts';
 import { whatsappLink } from '../lib/order.ts';
-const links = [['Menu', '/menu/'], ['Custom cakes', '/custom-cakes/'], ['Contact', '/contact/']] as const;
+import { linker, translator, type Lang } from '../lib/i18n.ts';
+interface Props { lang: Lang; translated: boolean }
+const { lang, translated } = Astro.props;
+const t = translator(lang), to = linker(lang);
+const links = [[t('Menu', 'मेन्यू'), to('/menu/')], [t('Custom cakes', 'कस्टम केक'), to('/custom-cakes/')], [t('Contact', 'संपर्क'), to('/contact/')]] as const;
 const here = Astro.url.pathname;
+const other = !translated ? '/hi/' : lang === 'hi' ? here.replace(/^\/hi\//, '/') : `/hi${here}`;
 ---
 <header>
   <div class="wrap">
-    <a class="logo" href="/"><Image src={wordmark} alt="Dessert Delights Bakery, home" width={90} densities={[1, 2, 3]} loading="eager" /></a>
-    <p>100% vegetarian<br />Eggless cakes</p>
-    <nav aria-label="Main">
+    <a class="logo" href={to('/')}><Image src={wordmark} alt={t('Dessert Delights Bakery, home', 'Dessert Delights Bakery, होम पेज')} width={90} densities={[1, 2, 3]} loading="eager" /></a>
+    <p>{t('100% vegetarian', '100% शाकाहारी')}<br />{t('Eggless cakes', 'बिना अंडे के केक')}</p>
+    <nav aria-label={t('Main', 'मुख्य')}>
       {links.map(([name, href]) => <a href={href} aria-current={here === href ? 'page' : undefined}>{name}</a>)}
-      {business.whatsapp && <a class="btn" href={whatsappLink(business.whatsapp, 'Hello Dessert Delights, I have a question.')}>Message us</a>}
+      {business.whatsapp && <a class="btn" href={whatsappLink(business.whatsapp, t('Hello Dessert Delights, I have a question.', 'नमस्ते Dessert Delights, मुझे कुछ पूछना है।'))}>{t('Message us', 'मैसेज करें')}</a>}
     </nav>
+    <a class="language" href={other} lang={t('hi', 'en')} hreflang={t('hi', 'en')}>{t('हिन्दी', 'English')}</a>
   </div>
 </header>
 <style>
   header { background: var(--cream); }
-  .wrap { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-block: 8px; }
+  .wrap { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding-block: 8px; }
   .logo img { width: 78px; height: auto; }
-  p { font-weight: 700; font-size: 14px; line-height: 1.35; color: var(--leaf); text-align: right; }
+  p { font-weight: 700; font-size: 14px; line-height: 1.35; color: var(--leaf); text-align: left; margin-right: auto; }
+  .language { display: grid; place-items: center; min-height: 48px; padding: 0 12px; border: 2px solid var(--control); border-radius: var(--r); background: var(--white); color: var(--maroon); font-weight: 700; font-size: 15px; text-decoration: none; }
   nav { display: none; }
   @media (min-width: 1040px) {
     .logo img { width: 90px; }
