@@ -35,8 +35,8 @@ jobs:
       - name: Build
         run: npm run build
         env:
-          # Empty until launch, which keeps the site out of search engines.
-          SITE_URL: ${{ vars.SITE_URL }}
+          # Lets search engines list the site and points the box card QR codes at it.
+          SITE_URL: ${{ env.LIVE_URL }}
       # The secrets reach this step only, never the install or build.
       - name: Deploy to Cloudflare
         run: npx wrangler deploy

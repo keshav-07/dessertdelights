@@ -39,7 +39,7 @@ If a test or the build fails, the live site stays as it was.
 - Live address: <https://dessertdelights.dessertdelights100.workers.dev>
 - Cloudflare: the Worker `dessertdelights` in the account used only for this bakery.
 - GitHub Actions secrets: `CLOUDFLARE_API_TOKEN` (Workers Scripts: Edit, this account only) and `CLOUDFLARE_ACCOUNT_ID`.
-- At launch, add the repository variable `SITE_URL` with the live address and run the workflow again. Until then the site asks search engines not to list it.
+- The site is open to search engines. To move to another address, change `LIVE_URL` in the workflow: canonical links, the sitemap and the QR codes all follow it. Printed cards keep the old address.
 
-Once `SITE_URL` is set, `/box-card/` is a print-ready sheet of QR cards for cake boxes.
+`/box-card/` is a print-ready sheet of QR cards for cake boxes.
 Fully booked dates and the content are baked in at build time, so push a change to update them.
