@@ -30,7 +30,7 @@ body{background:#fde9e4}
 /* Pages cross-fade, and the cake glides from the homepage into the designer. Browsers without support just navigate. */
 @media (prefers-reduced-motion:no-preference){
   @view-transition{navigation:auto}
-  .stage{view-transition-name:cake}.baker .stage{view-transition-name:none}
+  .stage{view-transition-name:cake}
   .flame{transform-box:fill-box;transform-origin:50% 100%;animation:flame 1.7s ease-in-out 4 alternate}.flame:nth-of-type(4n){animation-delay:-.8s}
   @keyframes flame{0%{transform:scale(1)}40%{transform:scale(.88,1.08) rotate(-3deg)}100%{transform:scale(1.05,.92) rotate(3deg)}}
 }
