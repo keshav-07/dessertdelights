@@ -18,7 +18,7 @@ This list is kept up to date with every change: finished items move to Done, new
 - [ ] Should the house number be shown?
 - [ ] FSSAI number, if registered
 - [ ] Someone reads the Hindi pages once
-- [ ] Buy the domain, connect it, then connect Google Search Console and submit the sitemap
+- [ ] Buy the domain (suggested: dessertdelightsbakery.in, free on 28 December 2026), connect it, then connect Google Search Console and submit the sitemap
 - [ ] Put the new link on the Google listing, the Instagram bio and in `marketing/captions.md`, then post the launch posts
 - [ ] Shruti's OK for the "Meet Shruti" post
 - [ ] Scan one printed box card before printing a batch
@@ -34,6 +34,7 @@ This list is kept up to date with every change: finished items move to Done, new
 - [ ] By December 2027: 2028 dates for the festivals that move (Holi, Eid, Rakhi, Janmashtami, Ganesh Chaturthi, Durga Puja, Diwali, Chhath) in `src/lib/festival.ts`
 
 ### Done
+- [x] On phones, the cake picture scrolls away in both steps of the cake form
 - [x] One-page guide for the owner (`/admin/guide/`, PDF in `marketing/`), launch posts with captions, speed check on a slow phone
 - [x] Photos in the order form, calendar, weekly day off, finished cake photo, price helper, ready replies, customer notes, ingredient costs, box slip, date change requests
 - [x] Festival looks (automatic, or chosen by the owner), idea to cake, sales numbers, photo background clean-up

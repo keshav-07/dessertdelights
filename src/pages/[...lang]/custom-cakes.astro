@@ -85,7 +85,7 @@ const cakeFlavours = flavours.cakes ?? [];
 </Base>
 <style>
   .top { padding-block: 24px 16px; } h1 { margin-bottom: 6px; } @media (max-width: 699px) { h1 { font-size: 31px; } }
-  @media (max-width: 899px) { form :is(input, textarea, button, a, h2, .steps) { scroll-margin-top: calc(max(170px, min(56vw, 31vh)) + 36px); } }
+  @media (max-width: 899px) { form :is(input, textarea, button, a, h2, .steps) { scroll-margin-top: 16px; } }
   .date-help { margin-top: -12px; } .date-help a { font-weight: 700; }
   .quick { display: flex; flex-wrap: wrap; gap: 8px; margin-top: -12px; } .quick :global(button) { min-height: 46px; padding: 0 16px; border: 2px solid var(--control); border-radius: 999px; background: var(--white); color: var(--maroon); font: 700 15px/1.2 var(--text); cursor: pointer; } .quick :global([aria-pressed='true']) { background: var(--btn) border-box; border-color: transparent; color: var(--cream); }
   .you { display: grid; gap: 18px; padding: 18px 16px; border-radius: 18px; background: #ffeeea; } .tick { display: flex; gap: 12px; align-items: center; min-height: 44px; } .tick input { flex: none; width: 24px; height: 24px; accent-color: var(--maroon); } .trap { position: absolute; left: -9999px; width: 1px; height: 1px; }
@@ -95,13 +95,11 @@ const cakeFlavours = flavours.cakes ?? [];
   .step { display: grid; gap: 24px; }
   .steps { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 18px; background: #fbd9d8; scroll-margin-top: 110px; }
   .steps button { min-height: 50px; padding: 6px 8px; border: 0; border-radius: 14px; background: none; color: var(--maroon); font: 700 15px/1.25 var(--text); cursor: pointer; } .steps [aria-selected='true'] { background: var(--btn); color: var(--cream); }
-  @media (max-height: 500px) and (max-width: 899px) { .preview { position: static; } }
-  /* Step 2 is all typing, so the picture scrolls away and gives the form the whole screen. */
-  @media (max-width: 899px) { :global(body:has(#step-2:not([hidden]))) .preview { position: static; } :global(body:has(#step-2:not([hidden]))) form :is(input, textarea, button, a, h2, .steps) { scroll-margin-top: 16px; } }
+  /* On phones the picture scrolls away with the page, so the form gets the whole screen. It stays beside the form on wide screens. */
   #share-note { margin-top: 6px; overflow-wrap: anywhere; }
   .saved { display: grid; gap: 10px; padding: 16px; border-radius: 18px; background: #e4f3e4; } .saved[hidden] { display: none; }
   .gh { margin-bottom: 18px; } form { padding-bottom: 64px; }
-  .preview { position: sticky; top: 0; z-index: 2; margin-inline: calc(var(--edge) * -1); padding: 10px; background: var(--hero); } .preview div { width: min(56vw, 31vh); min-width: 170px; margin: auto; }
+  .preview { margin-inline: calc(var(--edge) * -1); padding: 10px; background: var(--hero); } .preview div { width: min(56vw, 31vh); min-width: 170px; margin: auto; }
   .label { background: #fffcf5; border-radius: var(--card-r); box-shadow: var(--shadow); padding: 4px; margin-top: 16px; } .inner { display: grid; gap: 24px; padding: 14px; }
   .swatches { display: flex; flex-wrap: wrap; gap: 6px; } .swatches label { position: relative; width: 48px; height: 48px; } .swatches input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
   .swatches i { display: block; width: 40px; height: 40px; margin: 4px; border-radius: 50%; border: 2px solid var(--control); } .any i { background: conic-gradient(#e2637c, #ffd166, #a9d8bf, #9cc9e8, #c5b0e0, #e2637c); }
@@ -110,7 +108,7 @@ const cakeFlavours = flavours.cakes ?? [];
   #review { display: grid; gap: 12px; border-top: 1px solid var(--control); padding-top: 22px; } #review h2 { font-size: 26px; } .message { background: var(--white); border-radius: var(--r); padding: 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
   @media (min-width: 900px) {
     form { display: grid; grid-template-columns: 1fr minmax(0, 520px); gap: 48px; align-items: start; }
-    .preview { top: 124px; margin: 16px 0 0; padding: 32px; border-radius: var(--card-r); } .preview div { width: min(100%, 64vh); } .inner { padding: 28px; }
+    .preview { position: sticky; top: 124px; margin: 16px 0 0; padding: 32px; border-radius: var(--card-r); } .preview div { width: min(100%, 64vh); } .inner { padding: 28px; }
   }
 </style>
 <script>
