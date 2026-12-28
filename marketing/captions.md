@@ -4,7 +4,7 @@ Post one a day, in this order. `instagram-` pictures are for the Instagram feed,
 Replace **[website link]** with the new domain. Links do not open from an Instagram caption, so put the link in the bio too. In a Story, add it with the Link sticker.
 
 ## 1. Our website is here (`launch`)
-Dessert Delights now has its own website. 🎂 Choose the shape, colour and flavour, see your cake drawn as you go, and send the order on WhatsApp. No login needed.
+Dessert Delights now has its own website. 🎂 Add a photo of the cake you want, choose the flavour and date, and send the order on WhatsApp. No login needed.
 
 Link in bio.
 

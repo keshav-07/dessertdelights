@@ -56,7 +56,7 @@ test('design link survives a round trip and rejects nonsense', () => {
   assert.deepEqual(designFromHash(designToHash(d)), d);
   assert.deepEqual(designFromHash('#gallery'), {});
   assert.deepEqual(designFromHash('#shape=<b>&tiers=99&colour=red&occasion=x'), {});
-  assert.match(cakeMessage({ ...order, sketch: 'https://x.test/#a' }), /See the sketch: https:\/\/x\.test\/#a\n/);
+  assert.deepEqual(designFromHash(designToHash({ name: '', occasion: 'Birthday', shape: '', tiers: 0, colour: '' })), { occasion: 'Birthday' }, 'nothing chosen stays not chosen');
 });
 test('custom cakes need their notice period', () => {
   assert.match(dateProblem('2026-12-31', '2026-12-30', [], 'en', 2), /too soon.*1 January/);

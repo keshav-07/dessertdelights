@@ -4,7 +4,7 @@ interface Props { lang: Lang }
 const t = translator(Astro.props.lang);
 ---
 <ol>
-  <li><i>1</i><div><h3>{t('Design your cake', 'केक डिज़ाइन करें')}</h3><p>{t('Pick the look, then tell us the date.', 'रूप चुनें, फिर तारीख़ बताएँ।')}</p></div></li>
+  <li><i>1</i><div><h3>{t('Design your cake', 'केक डिज़ाइन करें')}</h3><p>{t('Add a photo or choose the look, then tell us the date.', 'फ़ोटो जोड़ें या रूप चुनें, फिर तारीख़ बताएँ।')}</p></div></li>
   <li><i>2</i><div><h3>{t('Send it on WhatsApp', 'WhatsApp पर भेजें')}</h3><p>{t('You see the message before it goes. Add photos in the chat.', 'भेजने से पहले आप पूरा मैसेज देखेंगे। फ़ोटो चैट में जोड़ें।')}</p></div></li>
   <li><i>3</i><div><h3>{t('We confirm', 'हम पक्का करते हैं')}</h3><p>{t('Price, availability, and pickup or delivery. Nothing is booked before this.', 'क़ीमत, तारीख़ और पिकअप या डिलीवरी। इससे पहले कोई बुकिंग नहीं होती।')}</p></div></li>
 </ol>

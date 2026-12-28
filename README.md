@@ -22,6 +22,7 @@ This list is kept up to date with every change: finished items move to Done, new
 - [ ] Put the new link on the Google listing, the Instagram bio and in `marketing/captions.md`, then post the launch posts
 - [ ] Shruti's OK for the "Meet Shruti" post
 - [ ] Scan one printed box card before printing a batch
+- [ ] Decide what to say when customers ask for cartoon characters (Mickey and others are protected)
 - [ ] Decide on the two cakes with cartoon characters (`castle`, `twotheme`): a copyright complaint is possible
 - [ ] Original logo files in full size (the repo has 480 px copies)
 
@@ -34,6 +35,7 @@ This list is kept up to date with every change: finished items move to Done, new
 - [ ] By December 2027: 2028 dates for the festivals that move (Holi, Eid, Rakhi, Janmashtami, Ganesh Chaturthi, Durga Puja, Diwali, Chhath) in `src/lib/festival.ts`
 
 ### Done
+- [x] Customers show cake photos first instead of a sketch, the bakery can send pictures back on the order, and Home is in the phone bar
 - [x] On phones, the cake picture scrolls away in both steps of the cake form
 - [x] One-page guide for the owner (`/admin/guide/`, PDF in `marketing/`), launch posts with captions, speed check on a slow phone
 - [x] Photos in the order form, calendar, weekly day off, finished cake photo, price helper, ready replies, customer notes, ingredient costs, box slip, date change requests
@@ -42,7 +44,7 @@ This list is kept up to date with every change: finished items move to Done, new
 - [x] Orders, payments, reviews, phone alerts, baking list and the owner's page
 - [x] Meet Shruti, real Google reviews, location button on every phone screen, safety page
 - [x] Strawberry cream look, cartoon cake on the homepage, logo in the browser tab
-- [x] English and Hindi, live cake designer, WhatsApp order, yearly reminder, printable QR cards
+- [x] English and Hindi, cake form, WhatsApp order, yearly reminder, printable QR cards
 - [x] 28 real cake photos; families agreed to names showing
 - [x] Automatic deployment to Cloudflare, search listing on
 
@@ -88,7 +90,7 @@ To try it locally: put `ADMIN_KEY=some-long-password` in `.dev.vars`, then `npm 
 | Cake photos and captions | `src/data/portfolio.ts`, photos in `src/assets/cakes/`, untouched originals in `originals/` (not published on the website) |
 | Price list | `src/data/products.ts` |
 | Menu categories | `src/data/categories.ts` |
-| Live cake colours, shapes and occasions | `src/lib/cake.ts` |
+| Cake colours, shapes and occasions | `src/lib/cake.ts` |
 | WhatsApp message wording | `src/lib/order.ts` |
 | Colours, type and buttons | `src/styles/global.css` |
 

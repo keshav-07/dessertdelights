@@ -1,5 +1,4 @@
 /** Draws the live cake. Pure text output, so the build and the browser share it. */
-import type { Lang } from './i18n.ts';
 
 export const shapes = ['Round', 'Square', 'Heart'] as const;
 export const occasions = ['Birthday', 'Anniversary', 'Wedding', 'Baby shower', 'Annaprashan', 'Other'] as const;
@@ -115,12 +114,6 @@ export function drawCake(design: CakeDesign): string {
   });
   const textX = design.shape === 'Square' ? 188 : 200;
   return stand + out + topper(design.occasion, 200, bottom) + text(textX, 306 - heights[0]! * 0.1, 180, Math.min(44, heights[0]! * 0.38), letterColour(side));
-}
-
-export function describeCake(d: CakeDesign, lang: Lang = 'en'): string {
-  if (lang === 'hi') return `केक का स्केच: ${[hindi[d.occasion], hindi[d.shape], d.shape === 'Heart' ? '' : hindi[['One tier', 'Two tiers', 'Three tiers'][d.tiers - 1]!], d.name && `नाम ${d.name}`].filter(Boolean).join(', ')}`;
-  const tiers = d.shape === 'Heart' ? '' : `${['one', 'two', 'three'][d.tiers - 1]} tier `;
-  return `Sketch of a ${tiers}${d.shape.toLowerCase()} ${d.occasion === 'Other' ? '' : d.occasion.toLowerCase() + ' '}cake${d.name ? ` with the name ${d.name}` : ''}`;
 }
 
 /**

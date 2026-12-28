@@ -28,7 +28,7 @@ function shop() {
   return { env, call, signIn };
 }
 const soon = today(Date.now() + 5 * 86_400_000);
-const order = { customer: 'Asha', phone: '98765 43210', due: soon, lang: 'en', details: { occasion: 'Birthday', flavour: 'Rasmalai', evil: 'x', sketch: 'javascript:alert(1)' } };
+const order = { customer: 'Asha', phone: '98765 43210', due: soon, lang: 'en', details: { occasion: 'Birthday', flavour: 'Rasmalai', evil: 'x' } };
 
 test('an order goes from website to handed over, with payment and a review', async () => {
   const { call, signIn } = shop();
@@ -220,4 +220,22 @@ test('the price helper finds cakes like this one', () => {
   const past = [o(1, '1 kg', 'Rasmalai', 900), o(2, '2 kg', 'Rasmalai', 1700), o(3, '2 kg', 'Mango', 1500), o(4, '2 kg', 'Rasmalai', 9999, 'quoted'), o(5, '', '', 100)];
   assert.deepEqual(similar(o(9, '2 kg', 'Rasmalai', null, 'new'), past).map((x) => x.id), [2, 1, 3]);
   assert.deepEqual(similar(o(9, '', '', null, 'new'), past), []);
+});
+test('the owner sends pictures back, and the customer says which one', async () => {
+  const { call, signIn, env } = shop(), me = await signIn(), jpeg = new Uint8Array([0xff, 0xd8, 1, 2, 3]);
+  const mine = { 'X-Order': (await call('/api/orders', order)).data.token };
+  const [a, b] = [(await call('/api/owner/photo', jpeg, me)).data.id, (await call('/api/owner/photo', jpeg, me)).data.id];
+  assert.equal((await call('/api/owner/order', { id: 1, offer: { pics: [a] } })).status, 401);
+  assert.equal((await call('/api/owner/order', { id: 1, offer: { pics: ['../x'] } }, me)).status, 400);
+  assert.equal((await call('/api/owner/order', { id: 1, offer: { pics: [a, a, b, b] } }, me)).status, 400);
+  assert.equal((await call('/api/order/like', { pic: a }, mine)).status, 409, 'nothing was sent yet');
+  await call('/api/owner/order', { id: 1, offer: { pics: [a, b], words: 'Like this?' } }, me);
+  assert.deepEqual((await call('/api/order', undefined, mine)).data.offer, { pics: [a, b], words: 'Like this?', liked: '' });
+  assert.equal((await call('/api/order/like', { pic: b }, mine)).data.offer.liked, b);
+  assert.equal((await call('/api/owner/order', { id: 1, price: 900 }, me)).data.orders[0].offer.liked, b, 'other changes keep the answer');
+  await env.DB.prepare("UPDATE photos SET created = '2020-01-01'").run(); await service.scheduled(null, env);
+  assert.equal((await call(`/photo/${b}`)).status, 200, 'pictures in use stay');
+  assert.equal((await call('/api/owner/order', { id: 1, offer: { pics: [a], words: '' } }, me)).data.orders[0].offer.liked, '');
+  await call('/api/owner/order-delete', { id: 1 }, me);
+  assert.equal((await call(`/photo/${a}`)).status, 404, 'a deleted order takes them along');
 });

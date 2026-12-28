@@ -36,6 +36,12 @@ export function wishMessage(o: { id: number; name: string }, yes: boolean, link:
   const hi = lang === 'hi', no = orderNo(o.id);
   return [`${hi ? 'नमस्ते' : 'Hello'} ${o.name},`, '', yes ? (hi ? `हो गया। आपका ऑर्डर ${no} अब ${date} के लिए है।` : `Done. Your order ${no} is now for ${date}.`) : (hi ? `माफ़ कीजिए, हम ऑर्डर ${no} में यह बदलाव नहीं कर पाएँगे। ऑर्डर ${date} के लिए ही है।` : `Sorry, we cannot make that change to order ${no}. It is still for ${date}.`), '', link, '', 'Dessert Delights'].join('\n');
 }
+/** Pictures the bakery sends back, up to 3. `liked` is the one the customer chose. */
+export interface Offer { pics: string[]; words: string; liked: string }
+export function offerMessage(o: { id: number; name: string }, link: string, lang: Lang): string {
+  const hi = lang === 'hi', no = orderNo(o.id);
+  return [`${hi ? 'नमस्ते' : 'Hello'} ${o.name},`, '', hi ? `हमने आपके ऑर्डर ${no} के लिए एक फ़ोटो भेजी है। देखकर बताइए, कैसी लगी:` : `We have sent a picture for your order ${no}. Have a look and tell us if you like it:`, '', link, '', 'Dessert Delights'].join('\n');
+}
 /** Kilos from words like '2 kg', '1.5 किलो' or '30 people'. 0 when it cannot tell. */
 export function kilosIn(size: string | undefined, perKg = 10): number {
   const kg = size?.match(/(\d+(?:\.\d+)?)\s*(?:kgs?|kilos?|किलो|किग्रा)/i), grams = size?.match(/(\d{3,4})\s*(?:gm?s?|grams?|ग्राम)(?![a-z])/i), people = size?.match(/(\d+)\s*(?:people|persons?|guests?|लोग)/i);
