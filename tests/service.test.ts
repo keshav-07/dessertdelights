@@ -144,11 +144,18 @@ test('deleting: the bin can be undone, a deleted order is gone and its number is
 test('phone numbers, payments and messages', () => {
   for (const p of ['98765 43210', '+91 98765-43210', '09876543210', '919876543210']) assert.equal(cleanPhone(p), '919876543210');
   for (const p of ['12345', '5876543210', '']) assert.equal(cleanPhone(p), '');
-  assert.equal(dueNow({ price: 1000, advance: 300, paid: 0 }), 300); assert.equal(dueNow({ price: 1000, advance: 300, paid: 300 }), 700); assert.equal(dueNow({ price: null, advance: 0, paid: 0 }), 0);
+  const owed = { status: 'quoted' as const, price: 1000, advance: 300, paid: 0 };
+  assert.equal(dueNow(owed), 300); assert.equal(dueNow({ ...owed, paid: 300 }), 700); assert.equal(dueNow({ ...owed, price: null, advance: 0 }), 0); assert.equal(dueNow({ ...owed, status: 'ready' }), 1000);
   assert.equal(upiLink({ upi: 'a@b', payee: 'D D', amount: 300, no: 'DD-1001' }), 'upi://pay?pa=a%40b&pn=D%20D&am=300.00&cu=INR&tn=DD-1001');
   const o = { id: 1, name: 'Asha', status: 'quoted' as const, price: 1200, advance: 500, paid: 0, note: '' };
   assert.match(stepMessage(o, 'https://x.test', 'en', '2 January'), /₹1,200.*₹500 in advance/);
   assert.match(stepMessage({ ...o, status: 'ready', paid: 500 }, 'https://x.test', 'hi', '2 जनवरी'), /₹700 देना बाक़ी/);
+  // Nobody is asked for an advance twice, or for one the owner set to 0.
+  const say = (x: object, fresh = '') => stepMessage({ ...o, note: 'Pay advance and share ss', ...x }, 'https://x.test', 'en', '2 January', fresh), begging = /advance|share ss|Please pay/i;
+  assert.match(say({}), /₹500 in advance[^]*share ss/); assert.match(say({ paid: 200 }), /received ₹200[^]*₹300 more/);
+  for (const paid of [0, 500, 1200]) for (const status of ['confirmed', 'baking', 'ready', 'done', 'cancelled']) assert.doesNotMatch(say({ status, paid }), begging, `${status} ${paid}`);
+  assert.doesNotMatch(say({ paid: 500 }), begging); assert.doesNotMatch(say({ advance: 0, note: '' }), begging); assert.match(say({ status: 'confirmed', paid: 500 }), /received ₹500/);
+  assert.match(say({ status: 'confirmed' }, 'Come at 5'), /Come at 5/);
 });
 
 test('festival looks come and go by date, and the owner can overrule them', async () => {
@@ -238,4 +245,11 @@ test('the owner sends pictures back, and the customer says which one', async () 
   assert.equal((await call('/api/owner/order', { id: 1, offer: { pics: [a], words: '' } }, me)).data.orders[0].offer.liked, '');
   await call('/api/owner/order-delete', { id: 1 }, me);
   assert.equal((await call(`/photo/${a}`)).status, 404, 'a deleted order takes them along');
+});
+test('enough money books the order, and part of it does not', async () => {
+  const { call, signIn } = shop(), me = await signIn(); await call('/api/orders', order);
+  const set = async (body: object) => (await call('/api/owner/order', { id: 1, ...body }, me)).data.orders[0];
+  await set({ price: 1200, advance: 500, status: 'quoted' });
+  assert.equal((await set({ received: 200 })).status, 'quoted'); assert.equal((await set({ received: 300 })).status, 'confirmed');
+  await set({ status: 'quoted', paid: 0, advance: 0 }); assert.equal((await set({ paid: 100 })).status, 'confirmed');
 });

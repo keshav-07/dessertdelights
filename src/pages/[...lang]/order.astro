@@ -27,7 +27,7 @@ const lang = toLang(Astro.params.lang), t = translator(lang);
   import { hindi } from '../../lib/cake.ts';
   import { dateProblem, isoDate, niceDate, whatsappLink } from '../../lib/order.ts';
   import { site } from '../../lib/live.ts';
-  import { canMove, clock, dueNow, isDayOff, rupees, stepNames, steps, upiLink, type Offer, type Status, type Wish } from '../../lib/shop.ts';
+  import { advanceDue, canMove, clock, dueNow, isDayOff, priceNote, rupees, stepNames, steps, upiLink, type Offer, type Status, type Wish } from '../../lib/shop.ts';
   interface View { no: string; name: string; status: Status; due: string; details: Record<string, string>; price: number | null; advance: number; paid: number; claim: string; note: string; events: { at: string; what: Status }[]; pics: string[]; cake: string; wish: Wish | null; offer: Offer | null; reviewed: boolean; upi: string; payee: string }
   const page = document.getElementById('order-page')!, lang = toLang(document.documentElement.lang), t = translator(lang), hi = lang === 'hi';
   const saved = (): { no: string; token: string }[] => { try { return JSON.parse(localStorage.getItem('dd-orders') ?? '[]'); } catch { return []; } };
@@ -45,8 +45,9 @@ const lang = toLang(Astro.params.lang), t = translator(lang);
     const amount = dueNow(o), problem = h('p', { className: 'error', role: 'alert' });
     if (!amount || ['new', 'cancelled'].includes(o.status)) return null;
     if (o.claim) return h('div', { className: 'card' }, h('p', { className: 'good', textContent: t('Thank you. We will check your payment and update this page.', 'धन्यवाद। हम आपका भुगतान देखकर यह पेज अपडेट करेंगे।') }));
-    const box = h('div', { className: 'card' }, h('h2', { textContent: o.paid < o.advance ? t('Pay the advance', 'एडवांस दें') : t('Pay', 'भुगतान करें') }), h('p', { className: 'sum', textContent: rupees(amount) }));
-    const canWait = o.status === 'quoted' && o.advance <= o.paid;
+    // Once the order is booked nothing is asked for until the cake is ready. Paying early stays possible, folded away.
+    const later = ['confirmed', 'baking'].includes(o.status), canWait = o.status === 'quoted' && !advanceDue(o), got = o.paid > 0 && h('p', { className: 'good', textContent: t(`We have received ${rupees(o.paid)}. Thank you.`, `${rupees(o.paid)} मिल गए हैं। धन्यवाद।`) });
+    const box = h('div', { className: later ? 'inside' : 'card' }, !later && got, h('h2', { textContent: advanceDue(o) ? t('Pay the advance', 'एडवांस दें') : canWait ? t('Confirm your order', 'ऑर्डर पक्का करें') : t('Left to pay', 'बाक़ी भुगतान') }), h('p', { className: 'sum', textContent: rupees(amount) }));
     if (canWait) { const yes = h('button', { className: 'btn wide', type: 'button', textContent: t('Confirm, I will pay at pickup', 'पक्का करें, केक लेते समय दूँगा/दूँगी') }); act(yes, problem, '/accept', () => ({})); box.append(yes); }
     if (o.upi) {
       const link = upiLink({ upi: o.upi, payee: o.payee, amount, no: o.no }), qr = h('div', { className: 'qr' }), copy = h('button', { className: 'mini', type: 'button', textContent: t('Copy', 'कॉपी') });
@@ -58,7 +59,7 @@ const lang = toLang(Astro.params.lang), t = translator(lang);
         h('label', { className: 'field' }, h('b', { textContent: t('UPI payment number (optional)', 'UPI पेमेंट नंबर (ज़रूरी नहीं)') }), ref), paid);
     } else if (!canWait) box.append(h('p', { textContent: t('Message us on WhatsApp to pay.', 'भुगतान के लिए हमें WhatsApp पर मैसेज करें।') }));
     box.append(problem);
-    return box;
+    return later ? h('div', { className: 'card' }, got, h('p', { textContent: t(`Nothing to pay now. ${rupees(amount)} is left for when you get the cake.`, `अभी कुछ नहीं देना है। ${rupees(amount)} केक लेते समय दें।`) }), o.upi && h('details', {}, h('summary', { textContent: t('Pay the rest early', 'बाक़ी पहले ही दे दें') }), box)) : box;
   }
   function review(o: View): HTMLElement | null {
     if (o.status !== 'done') return null;
@@ -103,7 +104,7 @@ const lang = toLang(Astro.params.lang), t = translator(lang);
     const track = o.status === 'cancelled' ? h('p', { textContent: t('This order was cancelled.', 'यह ऑर्डर रद्द हो गया।') }) : h('ol', { className: 'track' }, ...steps.map((s, i) => { const li = h('li', { className: `${i <= at ? 'past' : ''} ${i === at ? 'now' : ''}` }, h('span', {}, t(...stepNames[s]), i <= at && when(s) && h('small', { textContent: when(s) }))); if (i === at) li.setAttribute('aria-current', 'step'); return li; }));
     const d = o.details, rows: [string, string][] = [[t('Date', 'तारीख़'), niceDate(o.due, lang)], [t('Order', 'ऑर्डर'), d.what ?? ''], [t('Time', 'समय'), clock(d.time, lang)], [t('Occasion', 'अवसर'), word(d.occasion ?? '')], [t('Shape', 'आकार'), [d.shape, d.tiers].filter((x): x is string => Boolean(x)).map(word).join(', ')], [t('Colour', 'रंग'), d.colour ?? ''], [t('Flavour', 'फ़्लेवर'), d.flavour ?? ''], [t('Name on cake', 'केक पर नाम'), d.name ?? ''], [t('Size', 'साइज़'), d.size ?? ''], [t('Idea', 'आइडिया'), d.idea ?? ''], [t('Price', 'क़ीमत'), o.price ? rupees(o.price) : ''], [t('Paid', 'भुगतान'), o.paid ? rupees(o.paid) : '']];
     const waiting = o.status === 'new' && h('p', { className: 'good', textContent: t('We have your order. We will send the price on WhatsApp.', 'आपका ऑर्डर मिल गया। हम WhatsApp पर क़ीमत भेजेंगे।') });
-    page.replaceChildren(h('h1', { textContent: t(`Order ${o.no}`, `ऑर्डर ${o.no}`) }), ...[o.cake && h('figure', { className: 'card cake' }, h('h2', { textContent: t('Your cake is here', 'आपका केक देखिए') }), h('img', { src: `/photo/${o.cake}`, alt: t('Your finished cake', 'आपका तैयार केक'), width: 800, height: 800 })), waiting, o.note && h('p', { className: 'good', textContent: o.note }), review(o), offered(o), pay(o), h('div', { className: 'card' }, h('h2', { textContent: t('Status', 'स्थिति') }), track),
+    page.replaceChildren(h('h1', { textContent: t(`Order ${o.no}`, `ऑर्डर ${o.no}`) }), ...[o.cake && h('figure', { className: 'card cake' }, h('h2', { textContent: t('Your cake is here', 'आपका केक देखिए') }), h('img', { src: `/photo/${o.cake}`, alt: t('Your finished cake', 'आपका तैयार केक'), width: 800, height: 800 })), waiting, priceNote(o) && h('p', { className: 'good', textContent: priceNote(o) }), review(o), offered(o), pay(o), h('div', { className: 'card' }, h('h2', { textContent: t('Status', 'स्थिति') }), track),
       h('div', { className: 'card' }, h('h2', { textContent: t('Details', 'जानकारी') }), h('dl', {}, ...rows.filter(([, v]) => v).map(([k, v]) => h('div', {}, h('dt', { textContent: k }), h('dd', { textContent: v }))))), photos(o), change(o),
       o.status === 'ready' && h('a', { className: 'btn wide', href: page.dataset.directions, target: '_blank', rel: 'noopener', textContent: t('Open location', 'लोकेशन खोलें') }), chat(o)].filter((x): x is HTMLElement => Boolean(x)));
   }

@@ -229,6 +229,8 @@ async function changeOrder(db: Database, body: Body) {
   }
   if (next.price !== null && next.advance > next.price) throw new Problem(400, 'The advance is more than the price.');
   if ('status' in body) { if (!isStatus(body.status)) throw new Problem(400, 'Unknown step.'); next.status = body.status; }
+  // Enough money has come, so the order is booked. She does not have to confirm it as well.
+  else if (('received' in body || 'paid' in body) && next.status === 'quoted' && next.paid > 0 && next.paid >= next.advance) next.status = 'confirmed';
   if (next.status === 'quoted' && !next.price) throw new Problem(400, 'Write the price first.');
   if (next.status !== o.status) notes.push(next.status);
   await db.batch([db.prepare('UPDATE orders SET price = ?, advance = ?, note = ?, private_note = ?, details = ?, due = ?, paid = ?, claim = ?, status = ?, cost = ?, cake = ?, wish = ?, offer = ?, updated = ? WHERE id = ?')

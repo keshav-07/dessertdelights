@@ -35,6 +35,7 @@ This list is kept up to date with every change: finished items move to Done, new
 - [ ] By December 2027: 2028 dates for the festivals that move (Holi, Eid, Rakhi, Janmashtami, Ganesh Chaturthi, Durga Puja, Diwali, Chhath) in `src/lib/festival.ts`
 
 ### Done
+- [x] The advance is asked for once, with the price; never after money has come, the order is confirmed, or the advance is 0
 - [x] Customers show cake photos first instead of a sketch, the bakery can send pictures back on the order, and Home is in the phone bar
 - [x] On phones, the cake picture scrolls away in both steps of the cake form
 - [x] One-page guide for the owner (`/admin/guide/`, PDF in `marketing/`), launch posts with captions, speed check on a slow phone
