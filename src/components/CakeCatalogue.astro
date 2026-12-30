@@ -1,62 +1,108 @@
 ---
 import { cakeCatalogue } from '../data/cake-catalogue.ts';
 import { business as b } from '../config/business.ts';
-import { whatsappLink } from '../lib/order.ts';
 import { translator, type Lang } from '../lib/i18n.ts';
+import { linker } from '../lib/i18n.ts';
 interface Props { lang: Lang }
 const { lang } = Astro.props;
-const t = translator(lang);
+const t = translator(lang), to = linker(lang);
 ---
-<div class="catalogue-grid" data-cake-catalogue data-phone={b.whatsapp}>
-  {cakeCatalogue.map((cake) => (
-    <article class="cake-card" data-cake-name={t(cake.name, cake.nameHi)}>
-      <div class="cake-photo">
-        <img
-          src={`/${cake.image}`}
-          alt={t(`Round ${cake.name} cake`, `गोल ${cake.nameHi} केक`)}
-          width="720"
-          height="720"
-          loading="lazy"
-          decoding="async"
-        />
-      </div>
+<div class="catalogue" data-cake-catalogue data-phone={b.whatsapp} data-custom-url={to('/custom-cakes/')}>
+  <div class="cart-strip" aria-live="polite">
+    <div><strong data-cart-count>0</strong> <span>{t('items in your cart', 'आपकी कार्ट में आइटम')}</span><span class="cart-total" data-cart-total>₹0</span></div>
+    <button class="btn cart-view" type="button" data-cart-view>{t('View cart', 'कार्ट देखें')}</button>
+  </div>
+  <div class="catalogue-grid">
+    {cakeCatalogue.map((cake) => (
+      <article class="cake-card" data-cake-name={t(cake.name, cake.nameHi)}>
+        <div class="cake-photo">
+          <img src={`/${cake.image}`} alt={t(`Round ${cake.name} cake`, `गोल ${cake.nameHi} केक`)} width="720" height="720" loading="lazy" decoding="async" />
+        </div>
+        <div class="cake-body">
+          <h3>{t(cake.name, cake.nameHi)}</h3>
+          <label>{t('Choose weight', 'वज़न चुनें')}
+            <select aria-label={t(`Weight for ${cake.name}`, `${cake.nameHi} का वज़न`)}>
+              {cake.prices.map((price, i) => <option value={i} data-price={price.rupees} data-size={t(price.size, price.sizeHi)}>{t(price.size, price.sizeHi)}</option>)}
+            </select>
+          </label>
+          <p class="price"><span>{t('Price', 'कीमत')}</span><strong>₹{cake.prices[0].rupees.toLocaleString('en-IN')}</strong></p>
+          <button class="btn wide add-cart" type="button" data-add>{t('Add to cart', 'कार्ट में जोड़ें')}</button>
+        </div>
+      </article>
+    ))}
+    <article class="cake-card custom-card">
+      <div class="custom-art" aria-hidden="true"><span>✦</span><span>♡</span><span>✧</span></div>
       <div class="cake-body">
-        <h3>{t(cake.name, cake.nameHi)}</h3>
-        <label>{t('Choose weight', 'वज़न चुनें')}
-          <select aria-label={t(`Weight for ${cake.name}`, `${cake.nameHi} का वज़न`)}>
-            {cake.prices.map((price, i) => <option value={i} data-price={price.rupees} data-size={t(price.size, price.sizeHi)}>{t(price.size, price.sizeHi)}</option>)}
-          </select>
-        </label>
-        <p class="price"><span>{t('Price', 'कीमत')}</span><strong>₹{cake.prices[0].rupees.toLocaleString('en-IN')}</strong></p>
-        <a class="btn wide" href={whatsappLink(b.whatsapp, t(`Hello Dessert Delights, I would like to order a ${cake.name} cake (1 Pound). Please confirm availability.`, `नमस्ते Dessert Delights, मुझे ${cake.nameHi} केक (1 पाउंड) चाहिए। कृपया उपलब्धता बताएं।`))}>{t('Order on WhatsApp', 'WhatsApp पर ऑर्डर करें')}</a>
+        <p class="custom-kicker">{t('Made for your moment', 'आपके ख़ास पल के लिए')}</p>
+        <h3>{t('Customise your cake', 'अपना केक कस्टमाइज़ करें')}</h3>
+        <p class="custom-copy">{t('Have a design, theme or special idea in mind? Tell us what you would love and we will prepare a personalised quote.', 'कोई डिज़ाइन, थीम या ख़ास आइडिया है? हमें बताएँ, हम आपके लिए अलग से क़ीमत बताएँगे।')}</p>
+        <p class="price"><span>{t('Price', 'कीमत')}</span><strong>{t('On request', 'पूछताछ पर')}</strong></p>
+        <a class="btn wide" href={to('/custom-cakes/')}>{t('Customise your cake', 'अपना केक कस्टमाइज़ करें')}</a>
       </div>
     </article>
-  ))}
+  </div>
+  <section class="cart-panel" data-cart-panel hidden aria-label={t('Your shopping cart', 'आपकी शॉपिंग कार्ट')}>
+    <div class="cart-heading"><h3>{t('Your cart', 'आपकी कार्ट')}</h3><button type="button" class="close-cart" data-cart-close aria-label={t('Close cart', 'कार्ट बंद करें')}>×</button></div>
+    <p class="empty-cart" data-cart-empty>{t('Your cart is empty. Add a cake to get started.', 'आपकी कार्ट खाली है। शुरू करने के लिए केक जोड़ें।')}</p>
+    <ul class="cart-items" data-cart-items></ul>
+    <div class="cart-footer" data-cart-footer hidden>
+      <p><span>{t('Subtotal', 'कुल')}</span><strong data-cart-subtotal>₹0</strong></p>
+      <p class="cart-note">{t('Custom cakes and delivery, if applicable, are quoted separately.', 'कस्टम केक और लागू होने पर डिलीवरी की क़ीमत अलग से बताई जाएगी।')}</p>
+      <a class="btn wide" data-checkout href="#">{t('Continue to WhatsApp order', 'WhatsApp पर ऑर्डर जारी रखें')}</a>
+    </div>
+  </section>
 </div>
 <script>
   import { whatsappLink } from '../lib/order.ts';
-  for (const grid of document.querySelectorAll<HTMLElement>('[data-cake-catalogue]')) {
-    for (const card of grid.querySelectorAll<HTMLElement>('.cake-card')) {
-      const select = card.querySelector<HTMLSelectElement>('select');
-      const price = card.querySelector<HTMLElement>('.price strong');
-      const order = card.querySelector<HTMLAnchorElement>('.btn');
-      if (!select || !price || !order) continue;
-      const update = () => {
-        const option = select.selectedOptions[0];
-        if (!option) return;
-        const amount = Number(option.dataset.price);
-        const size = option.dataset.size || option.textContent?.trim() || '';
-        const name = card.dataset.cakeName || '';
-        const hi = document.documentElement.lang === 'hi';
-        price.textContent = '₹' + amount.toLocaleString('en-IN');
-        const message = hi
-          ? `नमस्ते Dessert Delights, मुझे ${name} केक (${size}) चाहिए। कृपया उपलब्धता बताएं।`
-          : `Hello Dessert Delights, I would like to order a ${name} cake (${size}). Please confirm availability.`;
-        order.href = whatsappLink(grid.dataset.phone || '', message);
-      };
-      select.addEventListener('change', update);
-      update();
+  type CartItem = { key: string; name: string; size: string; price: number; quantity: number };
+  const money = (n: number) => '₹' + n.toLocaleString('en-IN');
+  for (const root of document.querySelectorAll<HTMLElement>('[data-cake-catalogue]')) {
+    const hi = document.documentElement.lang === 'hi';
+    const count = root.querySelector<HTMLElement>('[data-cart-count]')!;
+    const total = root.querySelector<HTMLElement>('[data-cart-total]')!;
+    const panel = root.querySelector<HTMLElement>('[data-cart-panel]')!;
+    const itemsBox = root.querySelector<HTMLElement>('[data-cart-items]')!;
+    const empty = root.querySelector<HTMLElement>('[data-cart-empty]')!;
+    const footer = root.querySelector<HTMLElement>('[data-cart-footer]')!;
+    const subtotal = root.querySelector<HTMLElement>('[data-cart-subtotal]')!;
+    const checkout = root.querySelector<HTMLAnchorElement>('[data-checkout]')!;
+    const key = 'dd-shopping-cart-v1';
+    let items: CartItem[] = [];
+    try { const saved = JSON.parse(localStorage.getItem(key) || '[]'); if (Array.isArray(saved)) items = saved.filter((x) => x && typeof x.name === 'string' && Number.isFinite(x.price) && Number.isInteger(x.quantity) && x.quantity > 0); } catch { /* Start with an empty cart. */ }
+    const save = () => { try { localStorage.setItem(key, JSON.stringify(items)); } catch { /* Cart still works for this visit. */ } };
+    const render = () => {
+      const quantity = items.reduce((n, x) => n + x.quantity, 0), sum = items.reduce((n, x) => n + x.price * x.quantity, 0);
+      count.textContent = String(quantity); total.textContent = money(sum); subtotal.textContent = money(sum);
+      empty.hidden = items.length > 0; footer.hidden = items.length === 0;
+      itemsBox.replaceChildren(...items.map((item) => {
+        const li = document.createElement('li'), details = document.createElement('div'), name = document.createElement('strong'), meta = document.createElement('span'), controls = document.createElement('div'), minus = document.createElement('button'), qty = document.createElement('span'), plus = document.createElement('button'), remove = document.createElement('button'), amount = document.createElement('b');
+        name.textContent = item.name; meta.textContent = item.size; details.append(name, meta);
+        controls.className = 'qty-controls'; minus.type = plus.type = remove.type = 'button'; minus.textContent = '−'; plus.textContent = '+'; qty.textContent = String(item.quantity); remove.textContent = hi ? 'हटाएँ' : 'Remove'; remove.className = 'remove-item';
+        minus.setAttribute('aria-label', hi ? 'मात्रा घटाएँ' : 'Decrease quantity'); plus.setAttribute('aria-label', hi ? 'मात्रा बढ़ाएँ' : 'Increase quantity');
+        minus.addEventListener('click', () => { item.quantity--; if (item.quantity < 1) items = items.filter((x) => x.key !== item.key); save(); render(); });
+        plus.addEventListener('click', () => { item.quantity++; save(); render(); });
+        remove.addEventListener('click', () => { items = items.filter((x) => x.key !== item.key); save(); render(); });
+        controls.append(minus, qty, plus); amount.textContent = money(item.price * item.quantity); li.append(details, controls, amount, remove); return li;
+      }));
+      const message = hi
+        ? ['नमस्ते Dessert Delights, मैं ये ऑर्डर करना चाहता/चाहती हूँ:', '', ...items.map((x) => `• ${x.name} — ${x.size} × ${x.quantity} = ${money(x.price * x.quantity)}`), '', `कुल: ${money(sum)}`, 'कृपया उपलब्धता और डिलीवरी की पुष्टि करें।'].join('\\n')
+        : ['Hello Dessert Delights, I would like to place this order:', '', ...items.map((x) => `• ${x.name} — ${x.size} × ${x.quantity} = ${money(x.price * x.quantity)}`), '', `Subtotal: ${money(sum)}`, 'Please confirm availability and delivery.'].join('\\n');
+      checkout.href = whatsappLink(root.dataset.phone || '', message);
+    };
+    for (const card of root.querySelectorAll<HTMLElement>('.cake-card:not(.custom-card)')) {
+      const select = card.querySelector<HTMLSelectElement>('select')!, price = card.querySelector<HTMLElement>('.price strong')!, add = card.querySelector<HTMLButtonElement>('[data-add]')!;
+      const update = () => { const option = select.selectedOptions[0]; price.textContent = money(Number(option?.dataset.price || 0)); };
+      select.addEventListener('change', update); update();
+      add.addEventListener('click', () => {
+        const option = select.selectedOptions[0], amount = Number(option?.dataset.price || 0), size = option?.dataset.size || option?.textContent?.trim() || '';
+        const name = card.dataset.cakeName || '', itemKey = name + '|' + size, found = items.find((x) => x.key === itemKey);
+        if (found) found.quantity++; else items.push({ key: itemKey, name, size, price: amount, quantity: 1 });
+        save(); render(); add.textContent = hi ? 'जोड़ दिया ✓' : 'Added ✓'; window.setTimeout(() => { add.textContent = hi ? 'कार्ट में जोड़ें' : 'Add to cart'; }, 1300);
+      });
     }
+    root.querySelector('[data-cart-view]')?.addEventListener('click', () => { panel.hidden = false; panel.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+    root.querySelector('[data-cart-close]')?.addEventListener('click', () => { panel.hidden = true; });
+    render();
   }
 </script>
 <style>
@@ -66,8 +112,18 @@ const t = translator(lang);
   .cake-photo img { display:block; width:100%; height:100%; object-fit:contain; object-position:center; }
   .cake-body { padding:12px; } h3 { font:400 clamp(17px,4vw,23px)/1.2 var(--display); margin:0 0 12px; color:var(--maroon); }
   label { display:grid; gap:5px; font-size:13px; color:var(--ink-muted); } select { width:100%; min-height:42px; border:1px solid var(--control); border-radius:8px; padding:7px; background:var(--cream); color:var(--ink); }
-  .price { display:flex; justify-content:space-between; align-items:center; margin:12px 0; font-size:14px; } .price strong { color:var(--maroon); font-size:19px; }
-  .btn { font-size:13px; padding:11px 8px; }
+  .price { display:flex; justify-content:space-between; align-items:center; gap:8px; margin:12px 0; font-size:14px; } .price strong { color:var(--maroon); font-size:19px; text-align:right; }
+  .btn { font-size:13px; padding:11px 8px; cursor:pointer; border:0; }
+  .cart-strip { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:0 0 18px; padding:12px 14px; border:1px solid var(--line); border-radius:14px; background:var(--white); box-shadow:var(--shadow-sm); }
+  .cart-strip > div { display:flex; flex-wrap:wrap; align-items:baseline; gap:6px; font-size:14px; } .cart-strip [data-cart-count] { color:var(--maroon); font-size:19px; } .cart-total { font-weight:700; margin-left:5px; }
+  .cart-view { white-space:nowrap; } .add-cart { width:100%; }
+  .custom-art { display:flex; align-items:center; justify-content:center; gap:24px; min-height:180px; background:radial-gradient(circle at 50% 45%,#fff8f0,#f5d9d5 72%); color:var(--maroon); font:400 48px/1 var(--display); }
+  .custom-art span:nth-child(2) { font-size:76px; } .custom-kicker { margin:0 0 8px; color:var(--cherry); font-size:11px; font-weight:800; letter-spacing:.12em; text-transform:uppercase; } .custom-copy { min-height:76px; color:var(--ink-muted); font-size:14px; line-height:1.55; }
+  .cart-panel { margin-top:22px; padding:18px; border:1px solid var(--line); border-radius:var(--card-r); background:var(--white); box-shadow:var(--shadow); scroll-margin-top:100px; } .cart-panel[hidden] { display:none; }
+  .cart-heading { display:flex; justify-content:space-between; align-items:center; } .cart-heading h3 { margin:0; } .close-cart { border:0; background:var(--cream); border-radius:50%; width:38px; height:38px; font-size:24px; color:var(--maroon); cursor:pointer; }
+  .empty-cart { color:var(--ink-muted); } .cart-items { display:grid; gap:12px; padding:0; margin:16px 0; list-style:none; } .cart-items li { display:grid; grid-template-columns:1fr auto; gap:8px; align-items:center; padding:12px 0; border-bottom:1px solid var(--line); } .cart-items li > div:first-child { display:grid; gap:3px; } .cart-items li > div:first-child span { color:var(--ink-muted); font-size:13px; }
+  .qty-controls { display:flex; align-items:center; gap:10px; } .qty-controls button { width:32px; height:32px; border:1px solid var(--control); border-radius:8px; background:var(--cream); color:var(--maroon); font-size:18px; cursor:pointer; } .remove-item { justify-self:end; border:0; background:none; color:var(--cherry); text-decoration:underline; cursor:pointer; }
+  .cart-footer { border-top:1px solid var(--line); padding-top:14px; } .cart-footer > p:first-child { display:flex; justify-content:space-between; font-size:17px; } .cart-note { color:var(--ink-muted); font-size:12px; line-height:1.5; } .cart-footer .btn { display:block; text-align:center; text-decoration:none; }
   @media(min-width:700px) { .catalogue-grid { grid-template-columns:repeat(3,minmax(0,1fr)); gap:20px; } .cake-body { padding:16px; } }
   @media(min-width:1050px) { .catalogue-grid { grid-template-columns:repeat(4,minmax(0,1fr)); } }
 </style>
