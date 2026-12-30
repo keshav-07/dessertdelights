@@ -110,11 +110,11 @@ const t = translator(lang), to = linker(lang);
       const error = root.querySelector<HTMLElement>('[data-checkout-error]')!;
       const customer = root.querySelector<HTMLInputElement>('[data-customer-name]')!.value.trim();
       const phoneRaw = root.querySelector<HTMLInputElement>('[data-customer-phone]')!.value.trim();
-      const phone = phoneRaw.replace(/\\D/g, '').replace(/^91(?=\\d{10}$)/, '');
+      const phone = phoneRaw.replace(/\D/g, '').replace(/^91(?=\d{10}$)/, '');
       const due = dateInput.value;
       if (!items.length) { error.textContent = hi ? 'पहले कार्ट में केक जोड़ें।' : 'Add a cake to your cart first.'; return; }
       if (!customer) { error.textContent = hi ? 'अपना नाम लिखें।' : 'Enter your name.'; return; }
-      if (!/^\\d{10}$/.test(phone)) { error.textContent = hi ? '10 अंकों का मोबाइल नंबर लिखें।' : 'Enter a valid 10-digit mobile number.'; return; }
+      if (!/^\d{10}$/.test(phone)) { error.textContent = hi ? '10 अंकों का मोबाइल नंबर लिखें।' : 'Enter a valid 10-digit mobile number.'; return; }
       if (!due) { error.textContent = hi ? 'केक चाहिए वह तारीख़ चुनें।' : 'Choose the date you need the cake.'; return; }
       error.textContent = '';
       const sum = items.reduce((n, x) => n + x.price * x.quantity, 0);
@@ -123,14 +123,14 @@ const t = translator(lang), to = linker(lang);
       try {
         const response = await fetch('/api/orders', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({
           lang: hi ? 'hi' : 'en', due, customer, phone, remind: false, website: '',
-          details: { what: orderLines.join('\\n'), idea: `Cart subtotal: ${money(sum)}`, handover: hi ? 'बेकरी से पुष्टि करें' : 'Please confirm pickup or delivery' }
+          details: { what: orderLines.join('\n'), idea: `Cart subtotal: ${money(sum)}`, handover: hi ? 'बेकरी से पुष्टि करें' : 'Please confirm pickup or delivery' }
         }) });
         const result = await response.json();
         if (!response.ok) throw new Error(result.error || (hi ? 'ऑर्डर सेव नहीं हुआ।' : 'Could not save the order.'));
         const track = `${location.origin}${hi ? '/hi' : ''}/order/#${result.token}`;
         const message = hi
-          ? [`नमस्ते Dessert Delights, मैं ऑर्डर करना चाहता/चाहती हूँ।`, `ऑर्डर नंबर: ${result.no}`, `नाम: ${customer}`, `मोबाइल: ${phone}`, `तारीख़: ${new Date(`${due}T00:00:00`).toLocaleDateString('hi-IN')}`, '', 'ऑर्डर:', ...orderLines, '', `कुल: ${money(sum)}`, `ऑर्डर ट्रैक करें: ${track}`, 'कृपया उपलब्धता और पिकअप/डिलीवरी की पुष्टि करें।'].join('\\n')
-          : ['Hello Dessert Delights, I would like to place an order.', `Order number: ${result.no}`, `Customer: ${customer}`, `WhatsApp: ${phone}`, `Required date: ${new Date(`${due}T00:00:00`).toLocaleDateString('en-IN')}`, '', 'Order items:', ...orderLines, '', `Subtotal: ${money(sum)}`, `Track order: ${track}`, 'Please confirm availability and pickup/delivery.'].join('\\n');
+          ? [`नमस्ते Dessert Delights, मैं ऑर्डर करना चाहता/चाहती हूँ।`, `ऑर्डर नंबर: ${result.no}`, `नाम: ${customer}`, `मोबाइल: ${phone}`, `तारीख़: ${new Date(`${due}T00:00:00`).toLocaleDateString('hi-IN')}`, '', 'ऑर्डर:', ...orderLines, '', `कुल: ${money(sum)}`, `ऑर्डर ट्रैक करें: ${track}`, 'कृपया उपलब्धता और पिकअप/डिलीवरी की पुष्टि करें।'].join('\n')
+          : ['Hello Dessert Delights, I would like to place an order.', `Order number: ${result.no}`, `Customer: ${customer}`, `WhatsApp: ${phone}`, `Required date: ${new Date(`${due}T00:00:00`).toLocaleDateString('en-IN')}`, '', 'Order items:', ...orderLines, '', `Subtotal: ${money(sum)}`, `Track order: ${track}`, 'Please confirm availability and pickup/delivery.'].join('\n');
         try { localStorage.removeItem(key); } catch { /* Order is already saved. */ }
         items = []; save(); render();
         window.location.href = whatsappLink(root.dataset.phone || '', message);
