@@ -22,7 +22,7 @@ const lang = toLang(Astro.params.lang), t = translator(lang), to = linker(lang);
     <ul id="menu-list" data-later>
       {categories.map((c) => (
         <li id={c.id} data-groups={`all ${kind(c.id)}`}>
-          {c.id === 'bento-cakes' ? <span class="cat-bento" aria-hidden="true">♡</span> : <CategoryPicture id={c.id} sizes="(min-width: 1040px) 160px, 80px" />}
+          {c.id === 'bento-cakes' ? <img class="bento-photo" src="/Elegant%20Pink%20Bento%20Cake%20Gift%20Set-3.png" alt={t('Pastel pink Bento cake in a gift box', 'गिफ़्ट बॉक्स में पेस्टल गुलाबी बेंटो केक')} loading="lazy" /> : <CategoryPicture id={c.id} sizes="(min-width: 1040px) 160px, 80px" />}
           <div><h2>{t<string>(c.name, c.hi)}</h2>
           {(c.id === 'cakes' || c.id === 'custom-cakes') && <p class="small notice">{t(`Order ${dayCount(b.noticeDays[c.id === 'cakes' ? 'cake' : 'custom'])} ahead`, `${dayCount(b.noticeDays[c.id === 'cakes' ? 'cake' : 'custom'], 'hi')} पहले ऑर्डर करें`)}</p>}
           {flavours[c.id] && <p class="small flavours">{flavours[c.id]!.map((f, i) => t(i ? f.id.toLowerCase() : f.id, f.hi)).join(', ')} {t('and more', 'और भी')}</p>}
@@ -36,7 +36,7 @@ const lang = toLang(Astro.params.lang), t = translator(lang), to = linker(lang);
           {c.id === 'cakes'
             ? <a class="btn" href="#cake-prices-title">{t('View all cake flavours & prices', 'सभी केक फ़्लेवर और क़ीमतें देखें')}</a>
             : c.id === 'bento-cakes'
-              ? <a class="btn" href="#bento-cakes">{t('Explore Bento cakes', 'बेंटो केक देखें')}</a>
+              ? <a class="btn" href={to('/bento-cakes/')}>{t('Explore Bento cakes', 'बेंटो केक देखें')}</a>
               : c.id === 'custom-cakes'
                 ? <a class="btn" href={to('/custom-cakes/')}>{t('Design yours', 'डिज़ाइन करें')}</a>
             : b.whatsapp
@@ -55,7 +55,7 @@ const lang = toLang(Astro.params.lang), t = translator(lang), to = linker(lang);
 <style>
   li :global(dl div) { padding-block: 10px; border-top: 1px solid #efbfc0; overflow: hidden; } li :global(dl dt) { font-weight: 700; } li :global(dl small) { display: block; font-weight: 400; font-size: 14px; color: var(--ink-muted); } li :global(dl dd) { display: flex; justify-content: space-between; gap: 12px; } li :global(dl img) { float: left; margin-right: 12px; border-radius: 12px; object-fit: cover; }
   li :global(dl) { margin-bottom: 14px; }
-  li .btn { min-height: 46px; min-width: 132px; } .cat-bento { display:grid; place-items:center; width:100%; aspect-ratio:1; border-radius:var(--photo-r); background:linear-gradient(145deg,#f7d8ca,#fff3e8); color:var(--maroon); font:64px/1 var(--display); } .menu-link-copy { margin:0 0 12px; }
+  li .btn { min-height: 46px; min-width: 132px; } .bento-photo { display:block; width:100%; aspect-ratio:1; object-fit:cover; border-radius:var(--photo-r); background:var(--photo); } .menu-link-copy { margin:0 0 12px; }
   .flavours { margin: -4px 0 12px; }
   .notice + .flavours { margin-top: -8px; }
   .notice { margin: -6px 0 10px; }
