@@ -141,6 +141,12 @@ const lang = toLang(Astro.params.lang), t = translator(lang);
   date.addEventListener('change', () => date.value && showProblem());
   form.addEventListener('submit', (event) => {
     event.preventDefault();
+    if (!$<HTMLInputElement>('c-policy').checked) {
+      $('policy-error').textContent = lang === 'hi' ? 'कृपया नीति से सहमत हों।' : 'Please accept the cancellation policy.';
+      $('c-policy').focus();
+      return;
+    }
+    $('policy-error').textContent = '';
     if (showProblem()) return date.focus();
     const message = cakeMessage({ occasion: label('occasion'), date: date.value, shape: label('shape'), tiers: label('tiers').toLowerCase(), colour: colour().label, name: value('name'), size: value('size'), idea: [value('flavour') ? `Flavour: ${value('flavour')}` : '', value('idea')].filter(Boolean).join('\\n'), photo: label('photo'), handover: label('handover'), sketch: designLink() }, lang);
     $('message').textContent = message;
