@@ -1,115 +1,78 @@
 ---
 import Base from '../../layouts/Base.astro';
 import CakeStage from '../../components/CakeStage.astro';
-import Tile from '../../components/Tile.astro';
+import CakeCatalogue from '../../components/CakeCatalogue.astro';
 import Gallery from '../../components/Gallery.astro';
-import Photo from '../../components/Photo.astro';
 import Steps from '../../components/Steps.astro';
-import { categories } from '../../data/categories.ts';
-import { work } from '../../data/portfolio.ts';
 import { business as b } from '../../config/business.ts';
-import { defaultCake, hindi } from '../../lib/cake.ts';
-const occasions = [['Birthday', 'blueflowers'], ['Anniversary', 'anniv-ombre'], ['Baby shower', 'babyshower'], ['Annaprashan', 'annaprashan']] as const;
-const link = (c: { id: string }) => (c.id === 'custom-cakes' ? '/custom-cakes/' : `/menu/#${c.id}`);
+import { defaultCake } from '../../lib/cake.ts';
 import { langPaths, linker, toLang, translator } from '../../lib/i18n.ts';
 export const getStaticPaths = () => langPaths;
 const lang = toLang(Astro.params.lang), t = translator(lang), to = linker(lang);
 ---
-<Base lang={lang} title={t('Dessert Delights | Homemade eggless cakes in Naugachhia', 'Dessert Delights | नवगछिया में घर के बने बिना अंडे के केक')} description={t('Homemade, eggless birthday, wedding and custom cakes in Naugachhia, Bihar. See the name on your cake, then order on WhatsApp.', 'नवगछिया, बिहार में जन्मदिन, शादी और हर मौक़े के लिए बिना अंडे के केक। केक पर नाम देखें और WhatsApp पर ऑर्डर करें।')}>
-  <section class="hero dark">
-    <div class="wrap">
-      <div class="stage-box"><CakeStage lang={lang} design={{ ...defaultCake, name: t('Your name', 'आपका नाम') }} /></div>
-      <div class="say">
-        <h1>{t('Homemade cakes, boxed for your day', 'आपके ख़ास दिन के लिए घर का बना केक')}</h1>
-        <form action={to('/custom-cakes/')} method="get" id="hero-form">
-          <label class="field"><b>{t('Whose cake is it?', 'केक किसके लिए है?')}</b><input name="name" id="hero-name" maxlength="18" autocomplete="off" enterkeyhint="go" /></label>
-          <button class="btn light wide">{t('Design this cake', 'यह केक डिज़ाइन करें')}</button>
-        </form>
-        <p>{t('Eggless, and made in any shape or colour you ask for.', 'बिना अंडे का, आपके मनचाहे आकार और रंग में।')}</p>
-      </div>
+<Base lang={lang} title={t('Dessert Delights | Homemade cakes in Naugachhia', 'Dessert Delights | नवगछिया में घर के बने केक')} description={t('Homemade cakes for birthdays, anniversaries and special moments in Naugachhia, Bihar. Explore flavours, prices and order on WhatsApp.', 'नवगछिया, बिहार में जन्मदिन, सालगिरह और खास मौकों के लिए घर के बने केक। फ्लेवर और कीमत देखें और WhatsApp पर ऑर्डर करें।')}>
+  <section class="hero dark"><div class="wrap">
+    <div class="stage-box"><CakeStage lang={lang} design={{ ...defaultCake, name: t('Your name', 'आपका नाम') }} /></div>
+    <div class="say">
+      <p class="eyebrow">{t('HOMEMADE WITH LOVE · NAUGACHHIA', 'प्यार से घर पर बने · नवगछिया')}</p>
+      <h1>{t('Cakes made with love', 'प्यार से बने केक')}</h1>
+      <p class="lead">{t("At Dessert Delights, we create beautiful homemade cakes for birthdays, anniversaries and life's special moments. From classic flavours to customised creations, every cake is made with love and care.", 'Dessert Delights में हम जन्मदिन, सालगिरह और जीवन के खास पलों के लिए सुंदर घर के बने केक तैयार करते हैं। क्लासिक फ्लेवर से लेकर कस्टम केक तक, हर केक प्यार और देखभाल से बनाया जाता है।')}</p>
+      <a class="btn light" href={to('/custom-cakes/')}>{t('Create a customised cake', 'कस्टम केक बनवाएँ')}</a>
     </div>
-  </section>
+  </div></section>
 
-  <section class="band cream">
-    <div class="wrap">
-      <h2>{t('Real cakes from our kitchen', 'हमारी रसोई के असली केक')}</h2>
-      <Gallery lang={lang} ids={['heartrose', 'rainbow', 'anniv-tier', 'gym', 'teacher', 'brownies']} />
-      <p class="more"><a class="btn second" href={to('/custom-cakes/#gallery')}>{t('See all our cakes', 'सारे केक देखें')}</a></p>
-    </div>
-  </section>
+  <section class="band cream" id="regular-cakes"><div class="wrap">
+    <p class="eyebrow">{t('OUR MENU', 'हमारा मेन्यू')}</p>
+    <h2>{t('Flavours & prices', 'फ्लेवर और कीमतें')}</h2>
+    <p class="lead intro">{t('Choose your favourite flavour and weight. The price updates with your selection.', 'अपना पसंदीदा फ्लेवर और वजन चुनें। चयन के अनुसार कीमत बदल जाएगी।')}</p>
+    <CakeCatalogue lang={lang} />
+  </div></section>
 
-  <section class="band white">
-    <div class="wrap">
-      <h2>{t('What are you celebrating?', 'क्या मना रहे हैं?')}</h2>
-      <ul class="occasions">
-        {occasions.map(([name, id]) => (
-          <li><a href={`${to('/custom-cakes/')}?${new URLSearchParams({ occasion: name })}`}><Photo item={work(id)} alt="" sizes="(min-width: 1200px) 270px, (min-width: 700px) 23vw, 46vw" /><span>{t(name, hindi[name]!)}</span></a></li>
-        ))}
-      </ul>
-    </div>
-  </section>
+  <section class="band white" id="bento-cakes"><div class="wrap bento">
+    <div><p class="eyebrow">{t('SMALL CAKE, BIG JOY', 'छोटा केक, बड़ी खुशी')}</p><h2>{t('Bento cakes', 'बेंटो केक')}</h2>
+    <p class="lead">{t('Our bento cakes come in a fixed 1-pound size. Choose your flavour and ask us for the current price.', 'हमारे बेंटो केक 1 पाउंड के निश्चित आकार में उपलब्ध हैं। फ्लेवर चुनें और मौजूदा कीमत पूछें।')}</p>
+    <a class="btn second" href={b.whatsapp ? `https://wa.me/${b.whatsapp}?text=${encodeURIComponent(t('Hello Dessert Delights, please share your Bento cake flavours and prices.', 'नमस्ते Dessert Delights, कृपया बेंटो केक के फ्लेवर और कीमत बताएं।'))}` : `tel:${b.phone}`}>{t('Ask for Bento cake price', 'बेंटो केक की कीमत पूछें')}</a></div>
+    <div class="bento-placeholder" aria-label={t('Bento cake photo coming soon', 'बेंटो केक की तस्वीर जल्द आएगी')}>{t('Bento cake photo coming soon', 'बेंटो केक की तस्वीर जल्द आएगी')}</div>
+  </div></section>
 
-  <section class="band">
-    <div class="wrap">
-      <h2>{t('Everything we make', 'हम क्या-क्या बनाते हैं')}</h2>
-      <ul class="tiles">{categories.map((c) => <li><Tile id={c.id} name={t<string>(c.name, c.hi)} href={to(link(c))} /></li>)}</ul>
-    </div>
-  </section>
+  <section class="band cream" id="custom-enquiry"><div class="wrap custom">
+    <div><p class="eyebrow">{t('MADE JUST FOR YOU', 'सिर्फ आपके लिए')}</p><h2>{t('Want a customised cake?', 'कस्टम केक चाहिए?')}</h2>
+    <p class="lead">{t('Have a reference photo or a special idea? Share the details with us and we will help you plan your cake.', 'आपके पास कोई रेफरेंस फोटो या खास आइडिया है? हमें जानकारी भेजें, हम केक तैयार करने में आपकी मदद करेंगे।')}</p>
+    <a class="btn" href={to('/custom-cakes/')}>{t('Start your cake enquiry', 'केक की जानकारी भेजें')}</a></div>
+  </div></section>
 
-  <section class="promise dark">
-    <div class="wrap">
-      <h2>{t('Eggless cakes, in any shape and any colour', 'बिना अंडे के केक, हर आकार और हर रंग में')}</h2>
-      <div><p class="lead">{t(`Every cake is eggless and everything we make is vegetarian. It is all homemade in ${b.town}.`, 'हर केक बिना अंडे का है और हमारी हर चीज़ शाकाहारी है। सब कुछ नवगछिया में, घर पर बनता है।')}</p>
-      <p class="lead">{t('Bring us a drawing, a photo or half an idea. If you can describe it, we can start sketching it.', 'कोई चित्र, फ़ोटो या अधूरा ख़याल ही सही, हमें बताइए। शुरुआत वहीं से हो जाएगी।')}</p></div>
-    </div>
-  </section>
+  <section class="band white"><div class="wrap">
+    <p class="eyebrow">{t('FROM OUR KITCHEN', 'हमारी रसोई से')}</p><h2>{t('Recently Delivered Orders', 'हाल ही में डिलीवर किए गए ऑर्डर')}</h2>
+    <Gallery lang={lang} ids={['heartrose', 'rainbow', 'anniv-tier', 'gym', 'teacher', 'brownies']} />
+    <p class="more"><a class="btn second" href={to('/custom-cakes/#gallery')}>{t('Explore cake gallery', 'केक गैलरी देखें')}</a></p>
+  </div></section>
 
-  <section class="band cream">
-    <div class="wrap"><h2>{t('How ordering works', 'ऑर्डर कैसे करें')}</h2><Steps lang={lang} /></div>
-  </section>
+  <section class="band cream"><div class="wrap two">
+    <div><p class="eyebrow">{t('KIND WORDS', 'आपकी राय')}</p><h2>{t('Customer reviews', 'ग्राहकों की राय')}</h2><p class="lead">{t('Your celebrations and feedback mean a lot to us. Read what customers have shared on Google.', 'आपकी खुशियाँ और आपकी राय हमारे लिए बहुत मायने रखती हैं। Google पर ग्राहकों की राय पढ़ें।')}</p><a class="btn second" href={b.maps}>{t('Read Google reviews', 'Google रिव्यू पढ़ें')}</a></div>
+    <div><p class="eyebrow">{t('A LITTLE ABOUT US', 'हमारे बारे में')}</p><h2>{t('Made at home, with care', 'घर पर, प्यार और देखभाल से')}</h2><p class="lead">{t(`Dessert Delights is a home bakery in ${b.town}, creating cakes for your meaningful moments.`, `Dessert Delights ${b.town} की एक होम बेकरी है, जहाँ आपके खास पलों के लिए केक बनाए जाते हैं।`)}</p><a class="btn second" href={to('/contact/')}>{t('Meet us & get in touch', 'हमसे मिलें और संपर्क करें')}</a></div>
+  </div></section>
 
-  <section class="band white">
-    <div class="wrap two">
-      <div><h2>{t('See what is new', 'नया क्या है')}</h2><p class="lead">{t('Our latest cakes are on Instagram, and customers review us on Google.', 'हमारे नए केक इंस्टाग्राम पर हैं और ग्राहकों की राय Google पर।')}</p>
-        <div class="btns"><a class="btn" href={b.instagram}>{t('See cakes on Instagram', 'इंस्टाग्राम पर केक देखें')}</a><a class="btn second" href={b.maps}>{t('Read Google reviews', 'Google रिव्यू पढ़ें')}</a></div></div>
-      <div><h2>{t('Find us', 'हमारा पता')}</h2><p class="lead">{t(`${b.street}, ${b.landmark}, ${b.town} ${b.postcode}.`, b.addressHi)}<br />{t(`Open ${b.hours}.`, `समय: ${b.hoursHi}`)}</p>
-        <div class="btns"><a class="btn second" href={`tel:${b.phone}`}>{t('Call', 'कॉल करें')} {b.phoneDisplay}</a><a class="btn second" href={b.maps}>{t('Get directions', 'रास्ता देखें')}</a></div></div>
-    </div>
-  </section>
+  <section class="band white"><div class="wrap"><h2>{t('How ordering works', 'ऑर्डर कैसे करें')}</h2><Steps lang={lang} /></div></section>
+  <section class="band dark"><div class="wrap contact"><div><h2>{t('Let’s make your next celebration sweeter.', 'आपके अगले जश्न को और मीठा बनाएँ।')}</h2><p class="lead">{t(`${b.street}, ${b.landmark}, ${b.town} ${b.postcode} · ${b.hours}`, `${b.street}, ${b.landmark}, ${b.town} ${b.postcode} · ${b.hoursHi}`)}</p></div>
+    <div class="btns"><a class="btn light" href={`tel:${b.phone}`}>{t('Call', 'कॉल करें')} {b.phoneDisplay}</a><a class="btn light" href={b.maps}>{t('Get directions', 'रास्ता देखें')}</a></div>
+  </div></section>
 </Base>
 <style>
-  .hero { overflow: hidden; }
-  .hero .wrap { display: grid; gap: 14px; padding-block: 18px 36px; }
-  .stage-box { width: min(76vw, 330px); margin-inline: auto; }
-  form { display: grid; gap: 12px; margin-block: 24px 14px; } h1 + form { max-width: 440px; }
-  h2 { margin-bottom: 22px; }
-  .occasions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 12px; }
-  .occasions a { display: block; color: var(--maroon); font: 400 clamp(19px, 5vw, 26px)/1.2 var(--display); text-align: center; text-decoration: none; }
-  .occasions a > span:last-child { display: block; margin-top: 10px; } .occasions a:hover > span:last-child { text-decoration: underline; }
-  .more { margin-top: 32px; }
-  .tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-  .promise { padding-block: clamp(56px, 9vw, 112px); } .promise .lead + .lead { margin-top: 14px; }
-  .two { display: grid; gap: 48px; } .two .btns { margin-top: 20px; } .two h2 { margin-bottom: 12px; }
-  @media (min-width: 700px) { .tiles { grid-template-columns: repeat(5, minmax(0, 1fr)); } .occasions { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; } .two { grid-template-columns: 1fr 1fr; } }
-  @media (min-width: 700px) and (max-width: 1039px) { .occasions a { font-size: 19px; } h1 { font-size: 40px; } }
-  @media (min-width: 700px) {
-    .hero .wrap { grid-template-columns: 1fr minmax(0, 44%); align-items: center; gap: clamp(32px, 5vw, 64px); padding-block: 48px 56px; } .stage-box { width: 100%; order: 2; }
-    .promise .wrap { display: grid; grid-template-columns: 1.1fr 1fr; gap: 64px; align-items: center; } .promise h2 { margin: 0; }
-  }
+.hero { overflow:hidden; } .hero .wrap { display:grid; gap:22px; padding-block:28px 42px; align-items:center; }
+.stage-box { width:min(68vw,300px); margin:auto; } .say { max-width:620px; } h1 { margin:8px 0 16px; } h2 { margin-bottom:16px; }
+.eyebrow { color:var(--cherry); font-size:12px; font-weight:700; letter-spacing:.14em; margin-bottom:10px; } .dark .eyebrow { color:#f0b9ad; }
+.say .lead { margin-bottom:22px; } .intro { margin-bottom:24px; } .more { margin-top:28px; }
+.bento,.custom { display:grid; gap:24px; align-items:center; } .bento-placeholder { display:grid; place-items:center; min-height:210px; border-radius:12px; background:linear-gradient(145deg,#f8e8e4,#f4d8d1 55%,#ead0c9); color:var(--maroon); text-align:center; padding:20px; }
+.two { display:grid; gap:40px; } .two .btn { margin-top:14px; } .contact { display:grid; gap:20px; } .contact .lead { margin:0; }
+@media(min-width:700px) { .hero .wrap { grid-template-columns: minmax(0,1fr) minmax(0,48%); gap:56px; padding-block:52px 64px; } .stage-box { width:100%; order:2; } .bento,.custom,.two,.contact { grid-template-columns:1fr 1fr; gap:56px; } .bento-placeholder { min-height:300px; } }
 </style>
 <script>
   import { paint } from '../../lib/stage.ts';
   import { defaultCake, designToHash } from '../../lib/cake.ts';
-  const stage = document.querySelector('[data-cake-stage]')!;
-  const placeholder = document.documentElement.lang === 'hi' ? 'आपका नाम' : 'Your name';
-  const input = document.querySelector<HTMLInputElement>('#hero-name')!;
-  const draw = () => paint(stage, { ...defaultCake, name: input.value || placeholder });
-  input.addEventListener('input', draw);
-  const form = document.querySelector<HTMLFormElement>('#hero-form')!;
-  form.addEventListener('submit', (event) => {
-    event.preventDefault();
-    location.href = form.action + designToHash({ ...defaultCake, name: input.value.trim() });
-  });
-  if (input.value) draw();
-  document.fonts.addEventListener('loadingdone', draw);
+  const stage = document.querySelector('[data-cake-stage]');
+  if (stage) {
+    const placeholder = document.documentElement.lang === 'hi' ? 'आपका नाम' : 'Your name';
+    paint(stage, { ...defaultCake, name: placeholder });
+    document.fonts.addEventListener('loadingdone', () => paint(stage, { ...defaultCake, name: placeholder }));
+  }
 </script>
