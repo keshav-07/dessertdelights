@@ -1,0 +1,98 @@
+---
+import Base from '../../../layouts/Base.astro';
+import { cakeCatalogue } from '../../../data/cake-catalogue.ts';
+import { toLang, translator, linker, langPaths } from '../../../lib/i18n.ts';
+export const getStaticPaths = () => langPaths.flatMap(({ params }) => cakeCatalogue.map((cake) => ({ params: { lang: params.lang, slug: cake.name.toLowerCase().replace(/[^a-z0-9]+/g, '-') }, props: { cake } })));
+const { cake } = Astro.props;
+const lang = toLang(Astro.params.lang), t = translator(lang), to = linker(lang);
+const slug = cake.name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+const description = t(`A freshly prepared ${cake.name.toLowerCase()} cake from Dessert Delights. Choose your size and order for your celebration.`, `Dessert Delights का ताज़ा तैयार ${cake.nameHi} केक। अपना वज़न चुनें और ख़ास मौक़े के लिए ऑर्डर करें।`);
+---
+<Base lang={lang} title={t(`${cake.name} Cake | Dessert Delights`, `${cake.nameHi} केक | Dessert Delights`)} description={description}>
+  <section class="product wrap" data-product-page data-product={slug} data-name={t(cake.name,cake.nameHi)}>
+    <a class="back" href={to('/#cake-menu')}>← {t('Back to all cakes','सभी केक देखें')}</a>
+    <div class="product-grid">
+      <div class="gallery">
+        <div class="main-photo"><img data-main-photo src={`/${cake.image}`} alt={t(cake.name,cake.nameHi)} width="720" height="720" /></div>
+        <div class="thumbs"><button class="thumb active" type="button" data-thumb aria-label={t('View cake photo','केक की फ़ोटो देखें')}><img src={`/${cake.image}`} alt="" /></button></div>
+        <p class="gallery-note">{t('More photos of this flavour will be added as they become available.','इस फ़्लेवर की और तस्वीरें उपलब्ध होने पर यहाँ जोड़ी जाएँगी।')}</p>
+      </div>
+      <div class="details">
+        <p class="eyebrow">{t('Freshly made for your moments','आपके ख़ास पलों के लिए ताज़ा तैयार')}</p>
+        <h1>{t(cake.name,cake.nameHi)} {t('Cake','केक')}</h1>
+        <p class="description">{description}</p>
+        <div class="rating-summary"><strong data-rating>—</strong> <span data-count>{t('No ratings yet','अभी कोई रेटिंग नहीं')}</span></div>
+        <label>{t('Choose weight','वज़न चुनें')}
+          <select data-weight>{cake.prices.map((p,i)=><option value={i} data-price={p.rupees}>{t(p.size,p.sizeHi)}</option>)}</select>
+        </label>
+        <p class="price-line"><span>{t('Price','क़ीमत')}</span><strong data-price-display>₹{cake.prices[0].rupees.toLocaleString('en-IN')}</strong></p>
+        <div class="actions"><button class="btn" type="button" data-add>{t('Add to cart','कार्ट में जोड़ें')}</button><button class="btn second" type="button" data-buy>{t('Buy now','अभी ख़रीदें')}</button></div>
+        <p class="hint" data-cart-message aria-live="polite"></p>
+        <ul class="promises"><li>{t('Baked fresh to order','ऑर्डर मिलने पर ताज़ा बेक किया जाता है')}</li><li>{t('Made by Dessert Delights, Naugachhia','Dessert Delights, नवगछिया द्वारा तैयार')}</li><li>{t('Need a special design?','कुछ ख़ास डिज़ाइन चाहिए?')} <a href={to('/custom-cakes/')}>{t('Customise your cake','कस्टमाइज़ करें')}</a></li></ul>
+      </div>
+    </div>
+    <section class="reviews">
+      <div class="review-head"><div><p class="eyebrow">{t('Real customer feedback','ग्राहकों की राय')}</p><h2>{t('Ratings & reviews','रेटिंग और रिव्यू')}</h2></div><span data-average>—</span></div>
+      <div class="review-layout">
+        <form data-review-form>
+          <h3>{t('Share your experience','अपना अनुभव साझा करें')}</h3>
+          <label>{t('Your name','आपका नाम')}<input name="name" maxlength="60" required /></label>
+          <label>{t('Your rating','आपकी रेटिंग')}<select name="stars" required><option value="5">★★★★★ — Excellent</option><option value="4">★★★★☆ — Very good</option><option value="3">★★★☆☆ — Good</option><option value="2">★★☆☆☆ — Fair</option><option value="1">★☆☆☆☆ — Poor</option></select></label>
+          <label>{t('Your comment','आपका कमेंट')}<textarea name="text" rows="4" maxlength="800" placeholder={t('Tell others what you liked...','आपको क्या पसंद आया, बताएँ...')}></textarea></label>
+          <label>{t('Add photos (up to 3)','फ़ोटो जोड़ें (अधिकतम 3)')}<input name="photos" type="file" accept="image/jpeg,image/png,image/webp" multiple /></label>
+          <p class="form-note">{t('Reviews are checked by the bakery before appearing publicly.','रिव्यू वेबसाइट पर दिखने से पहले बेकरी द्वारा जाँचे जाएँगे।')}</p>
+          <p class="form-error" data-review-error role="alert"></p>
+          <button class="btn" type="submit">{t('Submit review','रिव्यू भेजें')}</button>
+        </form>
+        <div class="review-list" data-review-list><p class="muted">{t('Loading reviews…','रिव्यू लोड हो रहे हैं…')}</p></div>
+      </div>
+    </section>
+  </section>
+</Base>
+<script>
+  import { cakeCatalogue } from '../../../data/cake-catalogue.ts';
+  const root = document.querySelector<HTMLElement>('[data-product-page]')!;
+  const slug = root.dataset.product!, name = root.dataset.name!, hi = document.documentElement.lang === 'hi';
+  const cake = cakeCatalogue.find((x) => x.name.toLowerCase().replace(/[^a-z0-9]+/g,'-') === slug)!;
+  const money = (n:number) => '₹' + n.toLocaleString('en-IN');
+  const weight = root.querySelector<HTMLSelectElement>('[data-weight]')!, price = root.querySelector<HTMLElement>('[data-price-display]')!, message = root.querySelector<HTMLElement>('[data-cart-message]')!;
+  const current = () => { const p = cake.prices[Number(weight.value)]!; return { key: name+'|'+(hi?p.sizeHi:p.size), name, size:hi?p.sizeHi:p.size, price:p.rupees, quantity:1 }; };
+  weight.addEventListener('change',()=>{ price.textContent=money(cake.prices[Number(weight.value)]!.rupees); });
+  const add = (buy:boolean) => {
+    let items:any[]=[]; try { const saved=JSON.parse(localStorage.getItem('dd-shopping-cart-v1')||'[]'); if(Array.isArray(saved)) items=saved; } catch {}
+    const next=current(), found=items.find(x=>x.key===next.key);
+    if(found) found.quantity++; else items.push(next);
+    localStorage.setItem('dd-shopping-cart-v1',JSON.stringify(items));
+    message.textContent=hi?'कार्ट में जोड़ दिया गया।':'Added to your cart.';
+    if(buy) location.href=toHome();
+  };
+  const toHome=()=>hi?'/hi/#cake-menu':'/#cake-menu';
+  root.querySelector('[data-add]')!.addEventListener('click',()=>add(false));
+  root.querySelector('[data-buy]')!.addEventListener('click',()=>add(true));
+  const list=root.querySelector<HTMLElement>('[data-review-list]')!, form=root.querySelector<HTMLFormElement>('[data-review-form]')!;
+  const esc=(s:string)=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!));
+  async function load(){
+    const r=await fetch('/api/product-reviews?product='+encodeURIComponent(slug)); const d=await r.json();
+    const reviews=d.reviews||[], avg=reviews.length?reviews.reduce((a:any,x:any)=>a+x.stars,0)/reviews.length:0;
+    root.querySelector('[data-rating]')!.textContent=reviews.length?avg.toFixed(1)+' ★':'—';
+    root.querySelector('[data-average]')!.textContent=reviews.length?avg.toFixed(1)+' / 5':'—';
+    root.querySelector('[data-count]')!.textContent=reviews.length?(hi?reviews.length+' रिव्यू':reviews.length+' reviews'):(hi?'अभी कोई रेटिंग नहीं':'No ratings yet');
+    list.innerHTML=reviews.length?reviews.map((x:any)=>'<article class="review-card"><div class="review-stars">'+ '★'.repeat(x.stars)+'☆'.repeat(5-x.stars)+'</div><b>'+esc(x.name)+'</b><p>'+esc(x.text||'')+'</p>'+(x.photos||[]).map((id:string)=>'<img class="review-photo" src="/photo/'+id+'" alt="Customer cake photo" loading="lazy">').join('')+'</article>').join(''):'<p class="muted">'+(hi?'अभी पहला रिव्यू दें।':'Be the first to review this cake.')+'</p>';
+  }
+  void load();
+  form.addEventListener('submit',async(e)=>{
+    e.preventDefault(); const error=root.querySelector<HTMLElement>('[data-review-error]')!, submit=form.querySelector<HTMLButtonElement>('button[type=submit]')!;
+    error.textContent=''; submit.disabled=true;
+    try{
+      const files=Array.from((form.elements.namedItem('photos') as HTMLInputElement).files||[]);
+      if(files.length>3) throw new Error(hi?'अधिकतम 3 फ़ोटो चुनें।':'Choose up to 3 photos.');
+      const photos:string[]=[];
+      for(const file of files){if(file.size>600000) throw new Error('Each photo must be under 600 KB.'); const up=await fetch('/api/product-review/photo',{method:'POST',headers:{'Content-Type':file.type},body:file}); const result=await up.json(); if(!up.ok) throw new Error(result.error||'Photo upload failed.'); photos.push(result.id);}
+      const payload={product:slug,name:(form.elements.namedItem('name') as HTMLInputElement).value,stars:Number((form.elements.namedItem('stars') as HTMLSelectElement).value),text:(form.elements.namedItem('text') as HTMLTextAreaElement).value,photos};
+      const r=await fetch('/api/product-reviews',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)}); const result=await r.json(); if(!r.ok) throw new Error(result.error||'Could not submit review.');
+      form.reset(); error.textContent=hi?'धन्यवाद! आपका रिव्यू मंज़ूरी के बाद दिखेगा।':'Thank you! Your review will appear after approval.';
+    }catch(err){error.textContent=err instanceof Error?err.message:'Please try again.';}finally{submit.disabled=false;}
+  });
+</script>
+<style>
+.product{padding-block:28px 70px}.back{display:inline-block;margin-bottom:22px;color:var(--maroon);font-weight:700}.product-grid{display:grid;gap:30px}.gallery,.details{min-width:0}.main-photo{overflow:hidden;border-radius:24px;background:linear-gradient(145deg,#f5ded5,#fff8ef)}.main-photo img{display:block;width:100%;aspect-ratio:1;object-fit:contain}.thumbs{display:flex;gap:10px;margin-top:12px}.thumb{width:76px;padding:4px;border:2px solid var(--control);border-radius:12px;background:#fff}.thumb img{display:block;width:100%;aspect-ratio:1;object-fit:contain}.gallery-note,.muted,.hint,.form-note{color:var(--ink-muted);font-size:14px}.eyebrow{text-transform:uppercase;letter-spacing:.12em;font-size:12px;font-weight:800;color:var(--cherry)}h1{margin:6px 0 14px}.description{line-height:1.7}.rating-summary{display:flex;gap:10px;align-items:center;margin:18px 0;color:var(--maroon)}.details label,.reviews label{display:grid;gap:8px;margin:14px 0;font-weight:700}.details select,.reviews input,.reviews select,.reviews textarea{width:100%;padding:13px;border:1px solid var(--control);border-radius:12px;background:#fffaf0;color:var(--ink)}.price-line{display:flex;justify-content:space-between;align-items:center;padding:16px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}.price-line strong{font-size:27px;color:var(--maroon)}.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}.hint{min-height:20px}.promises{padding-left:20px;line-height:2;color:var(--ink-muted)}.reviews{margin-top:60px;padding-top:30px;border-top:1px solid var(--line)}.review-head{display:flex;justify-content:space-between;align-items:center}.review-head h2{margin:0}.review-head>span{font-size:24px;font-weight:800;color:var(--maroon)}.review-layout{display:grid;gap:24px;margin-top:24px}.review-layout form,.review-card{padding:20px;border:1px solid var(--line);border-radius:18px;background:#fffdfa}.review-layout form h3{margin-top:0}.form-error{color:#a01936}.review-card{margin-bottom:12px}.review-stars{color:#b17a14;letter-spacing:2px}.review-photo{width:100px;height:100px;object-fit:cover;border-radius:10px;margin:8px 8px 0 0}@media(min-width:800px){.product-grid{grid-template-columns:1.05fr .95fr;gap:54px;align-items:start}.details{position:sticky;top:24px}.review-layout{grid-template-columns:.8fr 1.2fr}}
