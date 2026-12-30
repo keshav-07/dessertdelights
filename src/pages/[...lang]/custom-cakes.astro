@@ -4,6 +4,7 @@ import CakeStage from '../../components/CakeStage.astro';
 import Gallery from '../../components/Gallery.astro';
 import Chips from '../../components/Chips.astro';
 import { business as b } from '../../config/business.ts';
+import { cakeFlavours } from '../../data/products.ts';
 import { colours, hindi, defaultCake, occasions, shapes } from '../../lib/cake.ts';
 import { langPaths, toLang, translator } from '../../lib/i18n.ts';
 export const getStaticPaths = () => langPaths;
@@ -34,10 +35,12 @@ const lang = toLang(Astro.params.lang), t = translator(lang);
       </div>
       <h2 class="part next">{t('Your order', 'आपका ऑर्डर')}</h2>
       <label class="field"><b>{t('Which date?', 'किस तारीख़ को?')}</b><input type="date" id="c-date" name="date" required aria-describedby="date-error" /><span class="error" id="date-error" role="alert"></span></label>
-      <label class="field"><b>{t('How many people, or what weight?', 'कितने लोग, या कितना वज़न?')}</b><input id="c-size" name="size" maxlength="60" /><span class="small">{t('Leave empty and we will help you choose.', 'ख़ाली छोड़ दें, हम चुनने में मदद करेंगे।')}</span></label>
+      <label class="field"><b>{t('Cake weight', 'केक का वजन')}</b><select id="c-size" name="size"><option value="1 Pound">1 Pound</option><option value="2 Pounds">2 Pounds</option><option value="3 Pounds">3 Pounds</option></select></label>
+      <label class="field"><b>{t('Preferred flavour', 'पसंदीदा फ्लेवर')}</b><select id="c-flavour" name="flavour"><option value="">{t('Help me choose', 'चुनने में मदद करें')}</option>{cakeFlavours.map((f) => <option value={f.name}>{t(f.name, f.nameHi)}</option>)}</select></label>
       <label class="field"><b>{t('Your idea', 'आपका आइडिया')}</b><textarea id="c-idea" name="idea" rows="3" maxlength="300"></textarea><span class="small">{t('Theme, flavour, decorations, or another shape.', 'थीम, फ़्लेवर, सजावट या कोई और आकार।')}</span></label>
       <Chips legend={t('Do you have a photo to show us?', 'दिखाने के लिए कोई फ़ोटो है?')} labels={t(undefined, ['नहीं', 'हाँ, चैट में भेजूँगा/भेजूँगी'])} name="photo" options={['No', 'Yes, I will add it in the chat']} />
       <Chips legend={t('Pickup or delivery', 'पिकअप या डिलीवरी')} labels={t(undefined, ['पिकअप', 'डिलीवरी', 'अभी तय नहीं'])} name="handover" options={['Pickup', 'Delivery', 'Not sure yet']} selected={2} />
+      <div class="policy"><strong>{t('Important: Order Cancellation Policy', 'ज़रूरी: ऑर्डर रद्द करने की नीति')}</strong><p>{t('Once preparation of your order has started, it cannot be cancelled. Please carefully review your cake design, flavour, weight and delivery details before confirming.', 'आपके ऑर्डर की तैयारी शुरू होने के बाद उसे रद्द नहीं किया जा सकता। पुष्टि करने से पहले डिज़ाइन, फ्लेवर, वजन और डिलीवरी की जानकारी ध्यान से जाँच लें।')}</p><label><input type="checkbox" id="c-policy" required /> <span>{t('I have read and agree to the order cancellation policy.', 'मैंने ऑर्डर रद्द करने की नीति पढ़ ली है और सहमत हूँ।')}</span></label><span class="error" id="policy-error" role="alert"></span></div>
       <button class="btn wide">{t('Check my order', 'मेरा ऑर्डर देखें')}</button>
       <div id="review" hidden>
         <h2 tabindex="-1" id="review-title">{t('Your message', 'आपका मैसेज')}</h2>
@@ -54,7 +57,7 @@ const lang = toLang(Astro.params.lang), t = translator(lang);
 <style>
   .top { padding-block: 36px 20px; } h1 { margin-bottom: 10px; }
   @media (max-width: 899px) { form :is(input, textarea, button, a, h2) { scroll-margin-top: calc(max(170px, min(56vw, 31vh)) + 36px); } }
-  .part { font-size: 26px; margin-bottom: -8px; } .next { border-top: 2px dashed var(--ring); padding-top: 24px; margin-top: 4px; }
+  .policy { border:1px solid var(--ring); border-radius:8px; padding:14px; background:var(--white); display:grid; gap:10px; } .policy p { font-size:14px; margin:0; } .policy label { display:flex; gap:9px; align-items:flex-start; font-size:14px; } .policy input { width:18px; height:18px; flex:0 0 auto; margin-top:2px; }\n  .part { font-size: 26px; margin-bottom: -8px; } .next { border-top: 2px dashed var(--ring); padding-top: 24px; margin-top: 4px; }
   @media (max-height: 500px) and (max-width: 899px) { .preview { position: static; } }
   #share-note { margin-top: 6px; overflow-wrap: anywhere; }
   .gh { margin-bottom: 24px; } form { padding-bottom: 64px; }
@@ -139,7 +142,7 @@ const lang = toLang(Astro.params.lang), t = translator(lang);
   form.addEventListener('submit', (event) => {
     event.preventDefault();
     if (showProblem()) return date.focus();
-    const message = cakeMessage({ occasion: label('occasion'), date: date.value, shape: label('shape'), tiers: label('tiers').toLowerCase(), colour: colour().label, name: value('name'), size: value('size'), idea: value('idea'), photo: label('photo'), handover: label('handover'), sketch: designLink() }, lang);
+    const message = cakeMessage({ occasion: label('occasion'), date: date.value, shape: label('shape'), tiers: label('tiers').toLowerCase(), colour: colour().label, name: value('name'), size: value('size'), idea: [value('flavour') ? `Flavour: ${value('flavour')}` : '', value('idea')].filter(Boolean).join('\\n'), photo: label('photo'), handover: label('handover'), sketch: designLink() }, lang);
     $('message').textContent = message;
     const send = document.getElementById('send') as HTMLAnchorElement | null;
     if (send) send.href = whatsappLink(form.dataset.whatsapp!, message);
