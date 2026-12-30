@@ -1,0 +1,58 @@
+---
+import { products } from '../data/products.ts';
+import { business as b } from '../config/business.ts';
+import { whatsappLink } from '../lib/order.ts';
+import { translator, type Lang } from '../lib/i18n.ts';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = translator(lang);
+---
+<div class="cake-grid" data-cake-grid data-phone={b.whatsapp}>
+  {products.map((product) => (
+    <article class="cake-card" data-product={product.id}>
+      <div class="cake-image"><span>{t('Cake photo coming soon', 'केक की तस्वीर जल्द जोड़ी जाएगी')}</span></div>
+      <div class="cake-info">
+        <h3>{t(product.name, product.nameHi)}</h3>
+        <label class="weight-label"><span>{t('Choose weight', 'वज़न चुनें')}</span>
+          <select class="weight-select" aria-label={t(`Weight for ${product.name}`, `${product.nameHi} का वज़न`)}>
+            {product.prices.map((price, index) => <option value={index}>{t(price.size, index === 0 ? '1 पाउंड' : index === 1 ? '2 पाउंड' : '3 पाउंड')}</option>)}
+          </select>
+        </label>
+        <p class="price-line"><span>{t('Price', 'कीमत')}</span><strong class="cake-price">₹{product.prices[0].rupees.toLocaleString('en-IN')}</strong></p>
+        <a class="btn wide cake-order" href={whatsappLink(b.whatsapp, t(`Hello Dessert Delights, I would like to order a ${product.name} cake (1 Pound). Please confirm availability.`, `नमस्ते Dessert Delights, मुझे ${product.nameHi} केक (1 पाउंड) चाहिए। कृपया उपलब्धता बताएं।`))}>{t('Order on WhatsApp', 'WhatsApp पर ऑर्डर करें')}</a>
+      </div>
+      <script type="application/json" data-prices>{JSON.stringify(product.prices)}</script>
+    </article>
+  ))}
+</div>
+<script>
+  import { whatsappLink } from '../lib/order.ts';
+  const grid = document.querySelector<HTMLElement>('[data-cake-grid]');
+  if (grid && !grid.dataset.ready) {
+    grid.dataset.ready = 'true';
+    for (const card of grid.querySelectorAll<HTMLElement>('[data-product]')) {
+      const prices = JSON.parse(card.querySelector('[data-prices]')?.textContent || '[]') as { size: string; rupees: number }[];
+      const select = card.querySelector<HTMLSelectElement>('.weight-select')!;
+      const price = card.querySelector<HTMLElement>('.cake-price')!;
+      const order = card.querySelector<HTMLAnchorElement>('.cake-order')!;
+      const name = card.querySelector('h3')?.textContent?.trim() || '';
+      const update = () => {
+        const selected = prices[Number(select.value)] || prices[0];
+        price.textContent = '₹' + selected.rupees.toLocaleString('en-IN');
+        order.href = whatsappLink(grid.dataset.phone || '', `Hello Dessert Delights, I would like to order a ${name} cake (${selected.size}). Please confirm availability.`);
+      };
+      select.addEventListener('change', update);
+    }
+  }
+</script>
+<style>
+  .cake-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
+  .cake-card { overflow:hidden; border:1px solid var(--line); border-radius:12px; background:var(--white); }
+  .cake-image { aspect-ratio:1/0.88; display:grid; place-items:center; padding:12px; background:linear-gradient(145deg,#f8e8e4,#f4d8d1 55%,#ead0c9); color:var(--maroon); text-align:center; font-size:13px; }
+  .cake-info { padding:12px; } h3 { font:400 clamp(17px,4vw,23px)/1.2 var(--display); margin:0 0 12px; color:var(--maroon); }
+  .weight-label { display:grid; gap:5px; font-size:13px; color:var(--ink-muted); } select { width:100%; min-height:40px; border:1px solid var(--line); border-radius:7px; padding:7px; background:var(--cream); color:var(--ink); }
+  .price-line { display:flex; justify-content:space-between; align-items:center; gap:8px; margin:12px 0; font-size:14px; } .price-line strong { color:var(--maroon); font-size:19px; }
+  .btn { font-size:13px; padding:11px 8px; }
+  @media(min-width:700px) { .cake-grid { grid-template-columns:repeat(3,minmax(0,1fr)); gap:20px; } .cake-info { padding:16px; } }
+  @media(min-width:1050px) { .cake-grid { grid-template-columns:repeat(4,minmax(0,1fr)); } }
+</style>
