@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { cakeCatalogue, cakeFlavours } from '../src/data/cake-catalogue.ts';
+import { cakeCatalogue, cakeFlavours, bentoPrice } from '../src/data/cake-catalogue.ts';
 import { products } from '../src/data/products.ts';
 
 test('confirmed cake catalogue has all 13 flavours and exact supplied prices', () => {
@@ -23,6 +23,7 @@ test('confirmed cake catalogue has all 13 flavours and exact supplied prices', (
 
 test('Bento enquiries reuse flavour names without introducing unconfirmed prices', () => {
   assert.equal(cakeFlavours.length, 13);
+  assert.deepEqual([400, 450, 550, 650, 700, 800].map(bentoPrice), [250, 275, 325, 375, 400, 450]);
   assert.deepEqual(cakeFlavours.map((flavour) => flavour.name), cakeCatalogue.map((cake) => cake.name));
   assert.equal(products.length, 0, 'existing category product model remains unchanged');
 });
