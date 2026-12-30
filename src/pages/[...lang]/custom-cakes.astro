@@ -250,6 +250,22 @@ const cakeFlavours = flavours.cakes ?? [], help = t('Help me choose', 'चुन
   // Photos are made light on the phone, and sent once the order has its number.
   let pics: Blob[] = [];
   const picsAdd = $('pics-add'), picsBox = $<HTMLInputElement>('c-pics');
+  // A gallery "Make one like this" link carries the optimised reference image.
+  // Load it into the same photo queue as a customer-selected upload.
+  const reference = start.get('reference');
+  if (reference) {
+    try {
+      const response = await fetch(reference, { credentials: 'same-origin' });
+      if (!response.ok) throw new Error('Reference photo could not be loaded');
+      const blob = await response.blob();
+      if (!blob.type.startsWith('image/')) throw new Error('Reference is not an image');
+      pics = [blob];
+    } catch {
+      $('pics-error').textContent = lang === 'hi'
+        ? 'रेफ़रेंस फ़ोटो लोड नहीं हो सकी। कृपया इसे फिर से जोड़ें।'
+        : 'The reference photo could not be loaded. Please add it again.';
+    }
+  }
   const showPics = () => {
     $('pics').replaceChildren(...pics.map((p, i) => {
       const box = document.createElement('div'), img = document.createElement('img'), off = Object.assign(document.createElement('button'), { type: 'button', ariaLabel: lang === 'hi' ? `फ़ोटो ${i + 1} हटाएँ` : `Remove photo ${i + 1}` });
