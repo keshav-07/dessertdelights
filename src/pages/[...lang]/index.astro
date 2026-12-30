@@ -43,6 +43,15 @@ const thisYear = new Date().getFullYear(), looks = festivals.map((f) => ({ id: f
       </div>
     </div>
   </section>
+
+  <section class="band cream" id="cake-menu">
+    <div class="wrap">
+      <h2>{t('Our cakes and prices', 'हमारे केक और उनकी क़ीमत')}</h2>
+      <p class="lead">{t('Choose a flavour and weight to see the price, then enquire on WhatsApp.', 'फ़्लेवर और वज़न चुनकर क़ीमत देखें और WhatsApp पर पूछें।')}</p>
+      <CakeCatalogue lang={lang} />
+    </div>
+  </section>
+
 <script is:inline define:vars={{ looks }}>
   (() => {
     const d = new Date(), day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`, hero = document.querySelector('.hero'), wish = hero.querySelector('.wish');
@@ -65,14 +74,6 @@ const thisYear = new Date().getFullYear(), looks = festivals.map((f) => ({ id: f
 
   <section class="band">
     <div class="wrap"><h2>{t('What customers say', 'ग्राहक क्या कहते हैं')}</h2><Reviews lang={lang} items={reviews} own /></div>
-  </section>
-
-  <section class="band cream" id="cake-menu">
-    <div class="wrap">
-      <h2>{t('Our cakes and prices', 'हमारे केक और उनकी क़ीमत')}</h2>
-      <p class="lead">{t('Choose a flavour and weight to see the price, then enquire on WhatsApp.', 'फ़्लेवर और वज़न चुनकर क़ीमत देखें और WhatsApp पर पूछें।')}</p>
-      <CakeCatalogue lang={lang} />
-    </div>
   </section>
 
   <section class="band" id="bento-cakes">
