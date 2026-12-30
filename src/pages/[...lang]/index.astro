@@ -40,6 +40,22 @@ const thisYear = new Date().getFullYear(), looks = festivals.map((f) => ({ id: f
     </div>
   </section>
 
+  <section class="band cream">
+    <div class="wrap">
+      <h2>{t('Recently Delivered Orders', 'हाल ही में दिए गए ऑर्डर')}</h2>
+      <Gallery lang={lang} id="cakes" top={homePicks} skip={['castle', 'twotheme', 'initials', 'lovebox', 'petals', 'rosebox', 'goldrose', 'petalpaint']} />
+      <p class="more btns"><InstagramLink lang={lang} label={t('More cakes on Instagram', 'इंस्टाग्राम पर और केक')} /><a class="btn second" href={to('/cakes/')}>{t('See all our cakes', 'सारे केक देखें')}</a></p>
+    </div>
+  </section>
+
+  <section class="band cream">
+    <div class="wrap"><h2>{t('How ordering works', 'ऑर्डर कैसे करें')}</h2><Steps lang={lang} /></div>
+  </section>
+
+  <section class="band">
+    <div class="wrap"><h2>{t('What customers say', 'ग्राहक क्या कहते हैं')}</h2><Reviews lang={lang} items={reviews} own /></div>
+  </section>
+
 <script is:inline define:vars={{ looks }}>
   (() => {
     const d = new Date(), day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`, hero = document.querySelector('.hero'), wish = hero.querySelector('.wish');
@@ -51,22 +67,6 @@ const thisYear = new Date().getFullYear(), looks = festivals.map((f) => ({ id: f
   })();
 </script>
 
-
-  <section class="band cream">
-    <div class="wrap"><h2>{t('How ordering works', 'ऑर्डर कैसे करें')}</h2><Steps lang={lang} /></div>
-  </section>
-
-  <section class="band">
-    <div class="wrap"><h2>{t('What customers say', 'ग्राहक क्या कहते हैं')}</h2><Reviews lang={lang} items={reviews} own /></div>
-  </section>
-
-  <section class="band cream">
-    <div class="wrap">
-      <h2>{t('Recently Delivered Orders', 'हाल ही में दिए गए ऑर्डर')}</h2>
-      <Gallery lang={lang} id="cakes" top={homePicks} skip={['castle', 'twotheme', 'initials', 'lovebox', 'petals', 'rosebox', 'goldrose', 'petalpaint']} />
-      <p class="more btns"><InstagramLink lang={lang} label={t('More cakes on Instagram', 'इंस्टाग्राम पर और केक')} /><a class="btn second" href={to('/cakes/')}>{t('See all our cakes', 'सारे केक देखें')}</a></p>
-    </div>
-  </section>
 
   <section class="band" id="stories" hidden>
     <div class="wrap"><h2>{t('From your idea to the cake', 'आपके आइडिया से केक तक')}</h2><p class="lead">{t('What a customer sent us, and what Shruti made.', 'ग्राहक ने क्या भेजा, और श्रुति ने क्या बनाया।')}</p>
