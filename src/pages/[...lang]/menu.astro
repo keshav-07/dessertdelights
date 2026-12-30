@@ -11,10 +11,10 @@ import { products } from '../../data/products.ts';
 import { dayCount, whatsappLink } from '../../lib/order.ts';
 import { langPaths, linker, toLang, translator } from '../../lib/i18n.ts';
 export const getStaticPaths = () => langPaths;
-const kind = (id: string) => (id === 'gift-hampers' ? 'gifts' : ['cakes', 'custom-cakes', 'cheesecakes', 'pastries'].includes(id) ? 'cakes' : 'treats');
+const kind = (id: string) => (id === 'gift-hampers' ? 'gifts' : ['cakes', 'custom-cakes', 'bento-cakes', 'cheesecakes', 'pastries'].includes(id) ? 'cakes' : 'treats');
 const lang = toLang(Astro.params.lang), t = translator(lang), to = linker(lang);
 ---
-<Base lang={lang} title={t('Eggless menu | Dessert Delights, Naugachhia', 'बिना अंडे का मेन्यू | Dessert Delights, नवगछिया')} description={t('Eggless cakes, brownies, cupcakes, muffins, cake pops, cakesicles, cookies, cheesecakes, dessert jars and more, made at home in Naugachhia.', 'बिना अंडे के केक, ब्राउनी, कपकेक, मफ़िन, केक पॉप, केकसिकल, कुकीज़, चीज़केक, डेज़र्ट जार और भी बहुत कुछ, नवगछिया में घर पर बने।')}>
+<Base lang={lang} title={t('Cake flavours, bento cakes & bakery menu | Dessert Delights', 'केक, बेंटो केक और बेकरी मेन्यू | Dessert Delights')} description={t('Explore all 13 cake flavours with confirmed prices, bento cakes and our available bakery treats. Order from Dessert Delights, Naugachhia.', 'सभी 13 केक फ़्लेवर, पक्की क़ीमतें, बेंटो केक और हमारी बेकरी के अन्य विकल्प देखें। Dessert Delights, नवगछिया से ऑर्डर करें।')}>
   <section class="band"><div class="wrap">
     <h1>{t('The menu', 'मेन्यू')}</h1>
     <p class="lead" data-text="menu.lead">{t<string>(texts['menu.lead'].en, texts['menu.lead'].hi)}</p>
@@ -22,18 +22,23 @@ const lang = toLang(Astro.params.lang), t = translator(lang), to = linker(lang);
     <ul id="menu-list" data-later>
       {categories.map((c) => (
         <li id={c.id} data-groups={`all ${kind(c.id)}`}>
-          <CategoryPicture id={c.id} sizes="(min-width: 1040px) 160px, 80px" />
+          {c.id === 'bento-cakes' ? <span class="cat-bento" aria-hidden="true">♡</span> : <CategoryPicture id={c.id} sizes="(min-width: 1040px) 160px, 80px" />}
           <div><h2>{t<string>(c.name, c.hi)}</h2>
           {(c.id === 'cakes' || c.id === 'custom-cakes') && <p class="small notice">{t(`Order ${dayCount(b.noticeDays[c.id === 'cakes' ? 'cake' : 'custom'])} ahead`, `${dayCount(b.noticeDays[c.id === 'cakes' ? 'cake' : 'custom'], 'hi')} पहले ऑर्डर करें`)}</p>}
           {flavours[c.id] && <p class="small flavours">{flavours[c.id]!.map((f, i) => t(i ? f.id.toLowerCase() : f.id, f.hi)).join(', ')} {t('and more', 'और भी')}</p>}
+          {c.id === 'cakes' && <p class="small menu-link-copy">{t('Explore all 13 flavours, sizes and confirmed prices in our cake collection.', 'हमारे केक कलेक्शन में सभी 13 फ़्लेवर, वज़न और पक्की क़ीमतें देखें।')}</p>}
           {products.some((p) => p.category === c.id) && (
             <dl>{products.filter((p) => p.category === c.id).map((p) => (
               <div><dt>{t(p.name, p.nameHi ?? p.name)}{p.note && <small>{t(p.note, p.noteHi ?? p.note)}</small>}</dt>
               {p.prices.map((x) => <dd><span>{t(x.size, x.sizeHi ?? x.size)}</span> <b>₹{x.rupees.toLocaleString('en-IN')}</b></dd>)}</div>
             ))}</dl>
           )}
-          {c.id === 'custom-cakes'
-            ? <a class="btn" href={to('/custom-cakes/')}>{t('Design yours', 'डिज़ाइन करें')}</a>
+          {c.id === 'cakes'
+            ? <a class="btn" href="#cake-prices-title">{t('View all cake flavours & prices', 'सभी केक फ़्लेवर और क़ीमतें देखें')}</a>
+            : c.id === 'bento-cakes'
+              ? <a class="btn" href="#bento-cakes">{t('Explore Bento cakes', 'बेंटो केक देखें')}</a>
+              : c.id === 'custom-cakes'
+                ? <a class="btn" href={to('/custom-cakes/')}>{t('Design yours', 'डिज़ाइन करें')}</a>
             : b.whatsapp
               ? <a class="btn second" href={whatsappLink(b.whatsapp, t(`Hello Dessert Delights, I would like to order ${c.ask}. What flavours and prices do you have?`, `नमस्ते Dessert Delights, मुझे ${c.hi} चाहिए। कौन-से फ़्लेवर हैं और क़ीमत क्या है?`))} >{t('Ask price', 'क़ीमत पूछें')}<span class="sr">{`: ${t<string>(c.name, c.hi)}`}</span></a>
               : <a class="btn second" href={`tel:${b.phone}`}>{t(`Call about ${c.ask}`, 'कॉल करें')}</a>}</div>
@@ -50,7 +55,7 @@ const lang = toLang(Astro.params.lang), t = translator(lang), to = linker(lang);
 <style>
   li :global(dl div) { padding-block: 10px; border-top: 1px solid #efbfc0; overflow: hidden; } li :global(dl dt) { font-weight: 700; } li :global(dl small) { display: block; font-weight: 400; font-size: 14px; color: var(--ink-muted); } li :global(dl dd) { display: flex; justify-content: space-between; gap: 12px; } li :global(dl img) { float: left; margin-right: 12px; border-radius: 12px; object-fit: cover; }
   li :global(dl) { margin-bottom: 14px; }
-  li .btn { min-height: 46px; min-width: 132px; }
+  li .btn { min-height: 46px; min-width: 132px; } .cat-bento { display:grid; place-items:center; width:100%; aspect-ratio:1; border-radius:var(--photo-r); background:linear-gradient(145deg,#f7d8ca,#fff3e8); color:var(--maroon); font:64px/1 var(--display); } .menu-link-copy { margin:0 0 12px; }
   .flavours { margin: -4px 0 12px; }
   .notice + .flavours { margin-top: -8px; }
   .notice { margin: -6px 0 10px; }
