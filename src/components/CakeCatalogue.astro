@@ -1,0 +1,63 @@
+---
+import { cakeCatalogue } from '../data/cake-catalogue.ts';
+import { business as b } from '../config/business.ts';
+import { whatsappLink } from '../lib/order.ts';
+import { translator, type Lang } from '../lib/i18n.ts';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = translator(lang);
+---
+<div class="catalogue-grid" data-cake-catalogue data-phone={b.whatsapp}>
+  {cakeCatalogue.map((cake) => (
+    <article class="cake-card">
+      <div class="cake-photo" aria-label={t('Cake photo coming soon', 'केक की तस्वीर जल्द जोड़ी जाएगी')}><span>{t('Freshly made to order', 'ऑर्डर पर ताज़ा बनाया जाता है')}</span></div>
+      <div class="cake-body">
+        <h3>{t(cake.name, cake.nameHi)}</h3>
+        <label>{t('Choose weight', 'वज़न चुनें')}
+          <select aria-label={t(`Weight for ${cake.name}`, `${cake.nameHi} का वज़न`)}>
+            {cake.prices.map((price, i) => <option value={i}>{t(price.size, price.sizeHi)}</option>)}
+          </select>
+        </label>
+        <p class="price"><span>{t('Price', 'कीमत')}</span><strong>₹{cake.prices[0].rupees.toLocaleString('en-IN')}</strong></p>
+        <a class="btn wide" href={whatsappLink(b.whatsapp, t(`Hello Dessert Delights, I would like to order a ${cake.name} cake (1 Pound). Please confirm availability.`, `नमस्ते Dessert Delights, मुझे ${cake.nameHi} केक (1 पाउंड) चाहिए। कृपया उपलब्धता बताएं।`))}>{t('Order on WhatsApp', 'WhatsApp पर ऑर्डर करें')}</a>
+        <script type="application/json" data-cake-prices>{JSON.stringify(cake.prices)}</script>
+        <span class="cake-name" hidden>{t(cake.name, cake.nameHi)}</span>
+      </div>
+    </article>
+  ))}
+</div>
+<script>
+  import { whatsappLink } from '../lib/order.ts';
+  for (const grid of document.querySelectorAll<HTMLElement>('[data-cake-catalogue]')) {
+    if (grid.dataset.ready) continue;
+    grid.dataset.ready = 'true';
+    for (const card of grid.querySelectorAll<HTMLElement>('.cake-card')) {
+      const prices = JSON.parse(card.querySelector('[data-cake-prices]')?.textContent || '[]') as { size: string; sizeHi: string; rupees: number }[];
+      const select = card.querySelector<HTMLSelectElement>('select')!;
+      const price = card.querySelector<HTMLElement>('.price strong')!;
+      const order = card.querySelector<HTMLAnchorElement>('.btn')!;
+      const name = card.querySelector('.cake-name')?.textContent?.trim() || '';
+      select.addEventListener('change', () => {
+        const item = prices[Number(select.value)] || prices[0];
+        price.textContent = '₹' + item.rupees.toLocaleString('en-IN');
+        const size = document.documentElement.lang === 'hi' ? item.sizeHi : item.size;
+        const hi = document.documentElement.lang === 'hi';
+        const message = hi
+          ? `नमस्ते Dessert Delights, मुझे ${name} केक (${size}) चाहिए। कृपया उपलब्धता बताएं।`
+          : `Hello Dessert Delights, I would like to order a ${name} cake (${size}). Please confirm availability.`;
+        order.href = whatsappLink(grid.dataset.phone || '', message);
+      });
+    }
+  }
+</script>
+<style>
+  .catalogue-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
+  .cake-card { overflow:hidden; border:1px solid var(--line); border-radius:var(--card-r); background:var(--white); box-shadow:var(--shadow-sm); }
+  .cake-photo { aspect-ratio:1/.82; display:grid; place-items:center; padding:12px; background:linear-gradient(145deg,#f8e8e4,#f4d8d1 55%,#ead0c9); color:var(--maroon); text-align:center; font-size:13px; }
+  .cake-body { padding:12px; } h3 { font:400 clamp(17px,4vw,23px)/1.2 var(--display); margin:0 0 12px; color:var(--maroon); }
+  label { display:grid; gap:5px; font-size:13px; color:var(--ink-muted); } select { width:100%; min-height:42px; border:1px solid var(--control); border-radius:8px; padding:7px; background:var(--cream); color:var(--ink); }
+  .price { display:flex; justify-content:space-between; align-items:center; margin:12px 0; font-size:14px; } .price strong { color:var(--maroon); font-size:19px; }
+  .btn { font-size:13px; padding:11px 8px; }
+  @media(min-width:700px) { .catalogue-grid { grid-template-columns:repeat(3,minmax(0,1fr)); gap:20px; } .cake-body { padding:16px; } }
+  @media(min-width:1050px) { .catalogue-grid { grid-template-columns:repeat(4,minmax(0,1fr)); } }
+</style>
