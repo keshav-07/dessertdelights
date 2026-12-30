@@ -1,28 +1,43 @@
 ---
-import { cakeFlavours } from '../data/cake-catalogue.ts';
+import { cakeCatalogue } from '../data/cake-catalogue.ts';
 import { business as b } from '../config/business.ts';
 import { whatsappLink } from '../lib/order.ts';
 import { translator, type Lang } from '../lib/i18n.ts';
 interface Props { lang: Lang }
 const { lang } = Astro.props;
 const t = translator(lang);
-const first = cakeFlavours[0];
+const first = cakeCatalogue[0];
+const bentoPrice = (rupees: number) => Math.round(rupees / 2) + 50;
+const initialPrice = bentoPrice(first.prices[0].rupees);
 ---
-<div class="bento-enquiry" data-bento-enquiry data-phone={b.whatsapp}>
+<div class="bento-enquiry" data-bento-enquiry data-phone={b.whatsapp} data-lang={lang}>
   <label>{t('Choose a flavour', 'फ्लेवर चुनें')}
-    <select>{cakeFlavours.map((flavour) => <option value={flavour.name}>{t(flavour.name, flavour.nameHi)}</option>)}</select>
+    <select>
+      {cakeCatalogue.map((flavour) => <option value={flavour.name} data-price={bentoPrice(flavour.prices[0].rupees)}>{t(flavour.name, flavour.nameHi)}</option>)}
+    </select>
   </label>
-  <p>{t('Fixed size: 1 Pound', 'निश्चित आकार: 1 पाउंड')}</p>
-  <a class="btn second" href={whatsappLink(b.whatsapp, t(`Hello Dessert Delights, I would like to enquire about a 1-pound Bento cake in ${first.name} flavour. Please share the price.`, `नमस्ते Dessert Delights, मुझे ${first.nameHi} फ्लेवर में 1 पाउंड बेंटो केक की कीमत जाननी है।`))}>{t('Ask for Bento cake price', 'बेंटो केक की कीमत पूछें')}</a>
+  <p>{t('Fixed size: ½ Pound', 'निश्चित आकार: ½ पाउंड')}</p>
+  <p class="bento-price" aria-live="polite">{t('Bento cake price', 'बेंटो केक की क़ीमत')}: ₹{initialPrice.toLocaleString('en-IN')}</p>
+  <p class="price-note">{t('Calculated as half the 1-pound cake price + ₹50 for the selected flavour.', '1 पाउंड केक की आधी क़ीमत + चुने हुए फ़्लेवर के ₹50 के हिसाब से।')}</p>
+  <a class="btn second" href={whatsappLink(b.whatsapp, t(`Hello Dessert Delights, I would like to order a half-pound Bento cake in ${first.name} flavour at ₹${initialPrice}. Please confirm availability.`, `नमस्ते Dessert Delights, मुझे ${first.nameHi} फ़्लेवर में आधा पाउंड बेंटो केक ₹${initialPrice} में चाहिए। कृपया उपलब्धता पक्की करें।`))}>{t('Order on WhatsApp', 'WhatsApp पर ऑर्डर करें')}</a>
 </div>
 <script>
   import { whatsappLink } from '../lib/order.ts';
   for (const root of document.querySelectorAll<HTMLElement>('[data-bento-enquiry]')) {
     const select = root.querySelector('select')!, link = root.querySelector<HTMLAnchorElement>('a')!;
-    select.addEventListener('change', () => {
-      const flavour = select.value;
-      link.href = whatsappLink(root.dataset.phone || '', `Hello Dessert Delights, I would like to enquire about a 1-pound Bento cake in ${flavour} flavour. Please share the price.`);
-    });
+    const price = root.querySelector<HTMLElement>('.bento-price')!;
+    const lang = root.dataset.lang === 'hi';
+    const update = () => {
+      const option = select.selectedOptions[0]!;
+      const amount = Number(option.dataset.price);
+      price.textContent = (lang ? 'बेंटो केक की क़ीमत: ₹' : 'Bento cake price: ₹') + amount.toLocaleString('en-IN');
+      const flavour = option.value;
+      const message = lang
+        ? `नमस्ते Dessert Delights, मुझे ${flavour} फ़्लेवर में आधा पाउंड बेंटो केक ₹${amount} में चाहिए। कृपया उपलब्धता पक्की करें।`
+        : `Hello Dessert Delights, I would like to order a half-pound Bento cake in ${flavour} flavour at ₹${amount}. Please confirm availability.`;
+      link.href = whatsappLink(root.dataset.phone || '', message);
+    };
+    select.addEventListener('change', update);
   }
 </script>
 <style>
@@ -30,4 +45,5 @@ const first = cakeFlavours[0];
   label { display:grid; gap:6px; font-size:14px; color:var(--ink-muted); }
   select { width:100%; min-height:44px; border:1px solid var(--control); border-radius:8px; padding:8px 10px; background:var(--cream); color:var(--ink); }
   p { font-weight:700; color:var(--maroon); margin:0; }
+  .price-note { font-size:13px; font-weight:400; color:var(--ink-muted); }
 </style>
