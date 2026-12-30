@@ -51,6 +51,30 @@ async function limit(db: Database, request: Request, what: string, max: number, 
 }
 const log = (db: Database, id: number, what: string) => db.prepare('INSERT INTO events (order_id, at, what) VALUES (?, ?, ?)').bind(id, stamp(), what);
 
+/** Public product reviews: open to everyone, moderated before display. */
+const productSlug = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+async function publicProductReviews(db: Database, request: Request) {
+  const product = text(new URL(request.url).searchParams.get('product'), 80);
+  if (!productSlug.test(product)) throw new Problem(400, 'Choose a cake.');
+  const rows = await db.prepare('SELECT name, stars, text, photos, created FROM product_reviews WHERE product = ? AND shown = 1 ORDER BY id DESC LIMIT 60').bind(product).all();
+  return reply({ reviews: rows.results.map((r) => ({ ...r, photos: JSON.parse(r.photos) })) }, 200, { 'Cache-Control': 'public, max-age=30, stale-while-revalidate=300' });
+}
+async function submitProductReview(db: Database, request: Request) {
+  const body = await readBody(request), product = text(body.product, 80), name = text(body.name, 60), comment = text(body.text, 800), stars = Number(body.stars);
+  if (!productSlug.test(product)) throw new Problem(400, 'Choose a cake.');
+  if (!name) throw new Problem(400, 'Write your name.');
+  if (!Number.isInteger(stars) || stars < 1 || stars > 5) throw new Problem(400, 'Choose a rating from 1 to 5.');
+  if (!Array.isArray(body.photos) || body.photos.length > 3 || !body.photos.every((x) => /^[0-9a-f]{32}$/.test(String(x)))) throw new Problem(400, 'Choose up to three valid photos.');
+  await limit(db, request, 'product-review', 5, 60);
+  await db.prepare('INSERT INTO product_reviews (product, name, stars, text, photos, shown, created) VALUES (?, ?, ?, ?, ?, 0, ?)').bind(product, name, stars, comment, JSON.stringify(body.photos), stamp()).run();
+  return reply({ ok: true }, 201);
+}
+async function productReviewPhoto(db: Database, request: Request) {
+  await limit(db, request, 'product-review-photo', 10, 60);
+  const id = await storePhoto(db, request, 600_000);
+  return reply({ id }, 201);
+}
+
 /* ---------- What visitors use ---------- */
 
 async function site(db: Database) {
@@ -321,6 +345,8 @@ async function owner(env: Env, request: Request, what: string) {
   else if (what === 'item-delete') await db.prepare('DELETE FROM items WHERE id = ?').bind(text(body.id, 60)).run();
   else if (what === 'review') await db.prepare('UPDATE reviews SET shown = ? WHERE id = ?').bind(flag(body.shown), Number(body.id)).run();
   else if (what === 'review-delete') await db.prepare('DELETE FROM reviews WHERE id = ?').bind(Number(body.id)).run();
+  else if (what === 'product-review') await db.prepare('UPDATE product_reviews SET shown = ? WHERE id = ?').bind(flag(body.shown), Number(body.id)).run();
+  else if (what === 'product-review-delete') await db.prepare('DELETE FROM product_reviews WHERE id = ?').bind(Number(body.id)).run();
   else if (what === 'order-delete') await db.batch(deleteOrders(db, 'id', Number(body.id)));
   else if (what === 'customer') await db.prepare('UPDATE customers SET note = ? WHERE id = ?').bind(text(body.note, 400), Number(body.id)).run();
   else if (what === 'customer-delete') await db.batch([...deleteOrders(db, 'customer', Number(body.id)), db.prepare('DELETE FROM customers WHERE id = ?').bind(Number(body.id))]);
@@ -342,6 +368,9 @@ export default {
       if (!post && path.startsWith('/photo/')) return await photo(env.DB, path.slice(7));
       if (path.startsWith('/api/owner/')) return await owner(env, request, path.slice(11));
       if (!post && path === '/api/site') return await site(env.DB);
+      if (!post && path === '/api/product-reviews') return await publicProductReviews(env.DB, request);
+      if (post && path === '/api/product-reviews') return await submitProductReview(env.DB, request);
+      if (post && path === '/api/product-review/photo') return await productReviewPhoto(env.DB, request);
       if (post && path === '/api/orders') return await placeOrder(env.DB, request, tell);
       if (!post && path === '/api/order') return await showOrder(env.DB, request);
       if (post && path === '/api/order/photo') return await orderPhoto(env.DB, request, tell);
