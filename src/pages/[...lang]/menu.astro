@@ -6,7 +6,6 @@ import { business as b } from '../../config/business.ts';
 import Filters from '../../components/Filters.astro';
 import CategoryPicture from '../../components/CategoryPicture.astro';
 import CakeCatalogue from '../../components/CakeCatalogue.astro';
-import BentoEnquiry from '../../components/BentoEnquiry.astro';
 import { flavours } from '../../data/flavours.ts';
 import { products } from '../../data/products.ts';
 import { dayCount, whatsappLink } from '../../lib/order.ts';
@@ -45,11 +44,6 @@ const lang = toLang(Astro.params.lang), t = translator(lang), to = linker(lang);
       <h2 id="cake-prices-title">{t('Regular cake flavours and prices', 'सामान्य केक के फ़्लेवर और क़ीमत')}</h2>
       <p class="lead">{t('Choose a weight to see the confirmed price.', 'पक्का दाम देखने के लिए वज़न चुनें।')}</p>
       <CakeCatalogue lang={lang} />
-    </section>
-    <section class="menu-bento" aria-labelledby="bento-title">
-      <h2 id="bento-title">{t('Bento cakes', 'बेंटो केक')}</h2>
-      <p class="lead">{t('Bento cake prices are calculated by flavour.', 'बेंटो केक की क़ीमत फ़्लेवर के हिसाब से तय होती है।')}</p>
-      <BentoEnquiry lang={lang} />
     </section>
   </div></section>
 </Base>
