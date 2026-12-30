@@ -14,5 +14,5 @@ export const categories = [
   { id: 'gift-hampers', name: 'Gift Hampers', hi: 'गिफ़्ट हैम्पर', ask: 'gift hampers' },
 ] as const;
 /** Categories with a real photo. The rest use a drawing until photos arrive. */
-export const categoryPhotos: Partial<Record<CategoryId, string>> = { cakes: 'fruit', brownies: 'brownies', cupcakes: 'teacher', 'custom-cakes': 'heartrose' };
+export const categoryPhotos: Partial<Record<CategoryId, string>> = { cakes: 'fruitbox', brownies: 'brownies', cupcakes: 'teacher', 'custom-cakes': 'heartrose' };
 export type CategoryId = (typeof categories)[number]['id'];
