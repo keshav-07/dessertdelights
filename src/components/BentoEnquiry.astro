@@ -1,0 +1,33 @@
+---
+import { cakeFlavours } from '../data/cake-catalogue.ts';
+import { business as b } from '../config/business.ts';
+import { whatsappLink } from '../lib/order.ts';
+import { translator, type Lang } from '../lib/i18n.ts';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = translator(lang);
+const first = cakeFlavours[0];
+---
+<div class="bento-enquiry" data-bento-enquiry data-phone={b.whatsapp}>
+  <label>{t('Choose a flavour', 'फ्लेवर चुनें')}
+    <select>{cakeFlavours.map((flavour) => <option value={flavour.name}>{t(flavour.name, flavour.nameHi)}</option>)}</select>
+  </label>
+  <p>{t('Fixed size: 1 Pound', 'निश्चित आकार: 1 पाउंड')}</p>
+  <a class="btn second" href={whatsappLink(b.whatsapp, t(`Hello Dessert Delights, I would like to enquire about a 1-pound Bento cake in ${first.name} flavour. Please share the price.`, `नमस्ते Dessert Delights, मुझे ${first.nameHi} फ्लेवर में 1 पाउंड बेंटो केक की कीमत जाननी है।`))}>{t('Ask for Bento cake price', 'बेंटो केक की कीमत पूछें')}</a>
+</div>
+<script>
+  import { whatsappLink } from '../lib/order.ts';
+  for (const root of document.querySelectorAll<HTMLElement>('[data-bento-enquiry]')) {
+    const select = root.querySelector('select')!, link = root.querySelector<HTMLAnchorElement>('a')!;
+    select.addEventListener('change', () => {
+      const flavour = select.value;
+      link.href = whatsappLink(root.dataset.phone || '', `Hello Dessert Delights, I would like to enquire about a 1-pound Bento cake in ${flavour} flavour. Please share the price.`);
+    });
+  }
+</script>
+<style>
+  .bento-enquiry { display:grid; gap:12px; max-width:380px; }
+  label { display:grid; gap:6px; font-size:14px; color:var(--ink-muted); }
+  select { width:100%; min-height:44px; border:1px solid var(--control); border-radius:8px; padding:8px 10px; background:var(--cream); color:var(--ink); }
+  p { font-weight:700; color:var(--maroon); margin:0; }
+</style>
