@@ -3,6 +3,7 @@ import { cakeCatalogue } from '../data/cake-catalogue.ts';
 import { business as b } from '../config/business.ts';
 import { translator, type Lang } from '../lib/i18n.ts';
 import { linker } from '../lib/i18n.ts';
+import BentoEnquiry from './BentoEnquiry.astro';
 interface Props { lang: Lang }
 const { lang } = Astro.props;
 const t = translator(lang), to = linker(lang);
@@ -30,6 +31,13 @@ const t = translator(lang), to = linker(lang);
         </div>
       </article>
     ))}
+    <article class="cake-card bento-card">
+      <div class="cake-body">
+        <p class="custom-kicker">{t('A little cake for a lovely moment', 'एक प्यारे पल के लिए छोटा केक')}</p>
+        <h3>{t('Bento cakes', 'बेंटो केक')}</h3>
+        <BentoEnquiry lang={lang} />
+      </div>
+    </article>
     <article class="cake-card custom-card">
       <div class="custom-art" aria-hidden="true"><span>✦</span><span>♡</span><span>✧</span></div>
       <div class="cake-body">
@@ -168,6 +176,7 @@ const t = translator(lang), to = linker(lang);
   .cart-view { white-space:nowrap; } .add-cart { width:100%; }
   .cart-dock { position:fixed; z-index:1000; left:0; right:0; bottom:0; display:flex; align-items:center; justify-content:space-between; gap:16px; padding:12px max(16px,env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left)); background:rgba(255,255,255,.97); border-top:1px solid var(--line); box-shadow:0 -8px 28px rgba(48,20,24,.13); backdrop-filter:blur(12px); }
   .cart-dock[hidden] { display:none; } .dock-summary { color:var(--maroon); font-size:14px; font-weight:700; } .dock-continue { min-width:132px; border-radius:999px; padding:13px 22px; font-weight:700; }
+  .bento-card { align-self:stretch; } .bento-card .cake-body { display:flex; flex-direction:column; justify-content:center; min-height:100%; gap:10px; } .bento-card :global(.bento-enquiry) { max-width:none; } .bento-card :global(.bento-enquiry .btn) { width:100%; text-align:center; }
   .custom-art { display:flex; align-items:center; justify-content:center; gap:24px; min-height:180px; background:radial-gradient(circle at 50% 45%,#fff8f0,#f5d9d5 72%); color:var(--maroon); font:400 48px/1 var(--display); }
   .custom-art span:nth-child(2) { font-size:76px; } .custom-kicker { margin:0 0 8px; color:var(--cherry); font-size:11px; font-weight:800; letter-spacing:.12em; text-transform:uppercase; } .custom-copy { min-height:76px; color:var(--ink-muted); font-size:14px; line-height:1.55; }
   .cart-panel { margin-top:22px; padding:18px; border:1px solid var(--line); border-radius:var(--card-r); background:var(--white); box-shadow:var(--shadow); scroll-margin-top:100px; } .cart-panel[hidden] { display:none; }
