@@ -48,7 +48,7 @@ const lang = toLang(Astro.params.lang), t = translator(lang), to = linker(lang);
     </section>
     <section class="menu-bento" aria-labelledby="bento-title">
       <h2 id="bento-title">{t('Bento cakes', 'बेंटो केक')}</h2>
-      <p class="lead">{t('Ask us for the current Bento cake price.', 'बेंटो केक की मौजूदा क़ीमत हमसे पूछें।')}</p>
+      <p class="lead">{t('Bento cake prices are calculated by flavour.', 'बेंटो केक की क़ीमत फ़्लेवर के हिसाब से तय होती है।')}</p>
       <BentoEnquiry lang={lang} />
     </section>
   </div></section>
