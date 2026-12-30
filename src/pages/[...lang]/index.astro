@@ -2,6 +2,7 @@
 import Base from '../../layouts/Base.astro';
 import CakeStage from '../../components/CakeStage.astro';
 import CakeCatalogue from '../../components/CakeCatalogue.astro';
+import BentoEnquiry from '../../components/BentoEnquiry.astro';
 import Gallery from '../../components/Gallery.astro';
 import Steps from '../../components/Steps.astro';
 import { business as b } from '../../config/business.ts';
@@ -31,7 +32,7 @@ const lang = toLang(Astro.params.lang), t = translator(lang), to = linker(lang);
   <section class="band white" id="bento-cakes"><div class="wrap bento">
     <div><p class="eyebrow">{t('SMALL CAKE, BIG JOY', 'छोटा केक, बड़ी खुशी')}</p><h2>{t('Bento cakes', 'बेंटो केक')}</h2>
     <p class="lead">{t('Our bento cakes come in a fixed 1-pound size. Choose your flavour and ask us for the current price.', 'हमारे बेंटो केक 1 पाउंड के निश्चित आकार में उपलब्ध हैं। फ्लेवर चुनें और मौजूदा कीमत पूछें।')}</p>
-    <a class="btn second" href={b.whatsapp ? `https://wa.me/${b.whatsapp}?text=${encodeURIComponent(t('Hello Dessert Delights, please share your Bento cake flavours and prices.', 'नमस्ते Dessert Delights, कृपया बेंटो केक के फ्लेवर और कीमत बताएं।'))}` : `tel:${b.phone}`}>{t('Ask for Bento cake price', 'बेंटो केक की कीमत पूछें')}</a></div>
+    <BentoEnquiry lang={lang} /></div>
     <div class="bento-placeholder" aria-label={t('Bento cake photo coming soon', 'बेंटो केक की तस्वीर जल्द आएगी')}>{t('Bento cake photo coming soon', 'बेंटो केक की तस्वीर जल्द आएगी')}</div>
   </div></section>
 
