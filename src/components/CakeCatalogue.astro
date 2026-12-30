@@ -89,7 +89,34 @@ const t = translator(lang), to = linker(lang);
     let items: CartItem[] = [];
     try { const saved = JSON.parse(localStorage.getItem(key) || '[]'); if (Array.isArray(saved)) items = saved.filter((x) => x && typeof x.name === 'string' && Number.isFinite(x.price) && Number.isInteger(x.quantity) && x.quantity > 0); } catch { /* Start with an empty cart. */ }
     const save = () => { try { localStorage.setItem(key, JSON.stringify(items)); } catch { /* Cart still works for this visit. */ } };
+    const changeCardQuantity = (card: HTMLElement, delta: number) => {
+      const select = card.querySelector<HTMLSelectElement>('select')!, option = select.selectedOptions[0];
+      const size = option?.dataset.size || option?.textContent?.trim() || '', name = card.dataset.cakeName || '', itemKey = name + '|' + size;
+      const found = items.find((x) => x.key === itemKey);
+      if (found) { found.quantity += delta; if (found.quantity < 1) items = items.filter((x) => x.key !== itemKey); }
+      else if (delta > 0) items.push({ key: itemKey, name, size, price: Number(option?.dataset.price || 0), quantity: 1 });
+      save(); render();
+    };
     const render = () => {
+      for (const card of root.querySelectorAll<HTMLElement>('.cake-card:not(.custom-card):not(.bento-card)')) {
+        const select = card.querySelector<HTMLSelectElement>('select')!;
+        const option = select.selectedOptions[0];
+        const itemKey = (card.dataset.cakeName || '') + '|' + (option?.dataset.size || option?.textContent?.trim() || '');
+        const item = items.find((x) => x.key === itemKey);
+        const add = card.querySelector<HTMLButtonElement>('[data-add]');
+        let stepper = card.querySelector<HTMLElement>('[data-card-stepper]');
+        if (item) {
+          if (!stepper) {
+            stepper = document.createElement('div'); stepper.className = 'card-stepper'; stepper.dataset.cardStepper = '';
+            const minus = document.createElement('button'), qty = document.createElement('strong'), plus = document.createElement('button');
+            minus.type = plus.type = 'button'; minus.textContent = '−'; plus.textContent = '+'; qty.dataset.cardQty = '';
+            minus.setAttribute('aria-label', hi ? 'एक कम करें' : 'Remove one'); plus.setAttribute('aria-label', hi ? 'एक और जोड़ें' : 'Add one more');
+            minus.addEventListener('click', () => changeCardQuantity(card, -1)); plus.addEventListener('click', () => changeCardQuantity(card, 1));
+            stepper.append(minus, qty, plus); add?.after(stepper);
+          }
+          stepper.hidden = false; stepper.querySelector('[data-card-qty]')!.textContent = String(item.quantity); if (add) add.hidden = true;
+        } else { if (stepper) stepper.hidden = true; if (add) add.hidden = false; }
+      }
       const quantity = items.reduce((n, x) => n + x.quantity, 0), sum = items.reduce((n, x) => n + x.price * x.quantity, 0);
       count.textContent = String(quantity); total.textContent = money(sum); subtotal.textContent = money(sum);
       dock.hidden = quantity === 0;
@@ -107,15 +134,12 @@ const t = translator(lang), to = linker(lang);
       }));
 
     };
-    for (const card of root.querySelectorAll<HTMLElement>('.cake-card:not(.custom-card)')) {
+    for (const card of root.querySelectorAll<HTMLElement>('.cake-card:not(.custom-card):not(.bento-card)')) {
       const select = card.querySelector<HTMLSelectElement>('select')!, price = card.querySelector<HTMLElement>('.price strong')!, add = card.querySelector<HTMLButtonElement>('[data-add]')!;
       const update = () => { const option = select.selectedOptions[0]; price.textContent = money(Number(option?.dataset.price || 0)); };
-      select.addEventListener('change', update); update();
+      select.addEventListener('change', () => { update(); render(); }); update();
       add.addEventListener('click', () => {
-        const option = select.selectedOptions[0], amount = Number(option?.dataset.price || 0), size = option?.dataset.size || option?.textContent?.trim() || '';
-        const name = card.dataset.cakeName || '', itemKey = name + '|' + size, found = items.find((x) => x.key === itemKey);
-        if (found) found.quantity++; else items.push({ key: itemKey, name, size, price: amount, quantity: 1 });
-        save(); render(); add.textContent = hi ? 'जोड़ दिया ✓' : 'Added ✓'; window.setTimeout(() => { add.textContent = hi ? 'कार्ट में जोड़ें' : 'Add to cart'; }, 1300);
+        changeCardQuantity(card, 1);
       });
     }
     const dateInput = root.querySelector<HTMLInputElement>('[data-order-date]')!;
@@ -155,7 +179,7 @@ const t = translator(lang), to = linker(lang);
         button.disabled = false; button.textContent = hi ? 'ऑर्डर करें और WhatsApp पर जाएँ' : 'Place order & continue to WhatsApp';
       }
     });
-    const openCart = () => { panel.hidden = false; panel.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+    const openCart = () => { panel.hidden = false; requestAnimationFrame(() => panel.scrollIntoView({ behavior: 'smooth', block: 'start' })); };
     root.querySelector('[data-cart-view]')?.addEventListener('click', openCart);
     root.querySelector('[data-dock-continue]')?.addEventListener('click', openCart);
     root.querySelector('[data-cart-close]')?.addEventListener('click', () => { panel.hidden = true; });
@@ -173,7 +197,7 @@ const t = translator(lang), to = linker(lang);
   .btn { font-size:13px; padding:11px 8px; cursor:pointer; border:0; }
   .cart-strip { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:0 0 18px; padding:12px 14px; border:1px solid var(--line); border-radius:14px; background:var(--white); box-shadow:var(--shadow-sm); }
   .cart-strip > div { display:flex; flex-wrap:wrap; align-items:baseline; gap:6px; font-size:14px; } .cart-strip [data-cart-count] { color:var(--maroon); font-size:19px; } .cart-total { font-weight:700; margin-left:5px; }
-  .cart-view { white-space:nowrap; } .add-cart { width:100%; }
+  .cart-view { white-space:nowrap; } .add-cart { width:100%; } .card-stepper { display:flex; align-items:center; justify-content:space-between; gap:12px; width:100%; min-height:44px; padding:5px 8px; border:1px solid var(--control); border-radius:999px; background:linear-gradient(110deg,#fff7f2,#f9e8e3); color:var(--maroon); } .card-stepper[hidden] { display:none; } .card-stepper button { display:grid; place-items:center; width:34px; height:34px; border:0; border-radius:50%; background:var(--maroon); color:#fff; font-size:21px; line-height:1; cursor:pointer; } .card-stepper strong { font-size:16px; font-variant-numeric:tabular-nums; }
   .cart-dock { position:fixed; z-index:1000; left:0; right:0; bottom:0; display:flex; align-items:center; justify-content:space-between; gap:16px; padding:12px max(16px,env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left)); background:rgba(255,255,255,.97); border-top:1px solid var(--line); box-shadow:0 -8px 28px rgba(48,20,24,.13); backdrop-filter:blur(12px); }
   .cart-dock[hidden] { display:none; } .dock-summary { color:var(--maroon); font-size:14px; font-weight:700; } .dock-continue { min-width:132px; border-radius:999px; padding:13px 22px; font-weight:700; }
   .bento-card { align-self:stretch; } .bento-card .cake-body { display:flex; flex-direction:column; justify-content:center; min-height:100%; gap:10px; } .bento-card :global(.bento-enquiry) { max-width:none; } .bento-card :global(.bento-enquiry .btn) { width:100%; text-align:center; }
