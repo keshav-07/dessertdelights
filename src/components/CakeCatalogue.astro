@@ -47,8 +47,14 @@ const t = translator(lang), to = linker(lang);
     <ul class="cart-items" data-cart-items></ul>
     <div class="cart-footer" data-cart-footer hidden>
       <p><span>{t('Subtotal', 'कुल')}</span><strong data-cart-subtotal>₹0</strong></p>
-      <p class="cart-note">{t('Custom cakes and delivery, if applicable, are quoted separately.', 'कस्टम केक और लागू होने पर डिलीवरी की क़ीमत अलग से बताई जाएगी।')}</p>
-      <a class="btn wide" data-checkout href="#">{t('Continue to WhatsApp order', 'WhatsApp पर ऑर्डर जारी रखें')}</a>
+      <p class="cart-note">{t('Add your details so we can save the order and send it to the bakery on WhatsApp.', 'ऑर्डर सेव करके बेकरी को WhatsApp पर भेजने के लिए अपनी जानकारी भरें।')}</p>
+      <div class="checkout-fields">
+        <label>{t('Your name', 'आपका नाम')}<input data-customer-name autocomplete="name" maxlength="60" required /></label>
+        <label>{t('WhatsApp number', 'WhatsApp नंबर')}<input data-customer-phone type="tel" inputmode="tel" autocomplete="tel" maxlength="20" required /></label>
+        <label>{t('Date you need the cake', 'केक किस तारीख़ को चाहिए')}<input data-order-date type="date" required /></label>
+      </div>
+      <p class="checkout-error" data-checkout-error role="alert"></p>
+      <button class="btn wide" type="button" data-checkout>{t('Place order & continue to WhatsApp', 'ऑर्डर करें और WhatsApp पर जाएँ')}</button>
     </div>
   </section>
 </div>
@@ -84,10 +90,7 @@ const t = translator(lang), to = linker(lang);
         remove.addEventListener('click', () => { items = items.filter((x) => x.key !== item.key); save(); render(); });
         controls.append(minus, qty, plus); amount.textContent = money(item.price * item.quantity); li.append(details, controls, amount, remove); return li;
       }));
-      const message = hi
-        ? ['नमस्ते Dessert Delights, मैं ये ऑर्डर करना चाहता/चाहती हूँ:', '', ...items.map((x) => `• ${x.name} — ${x.size} × ${x.quantity} = ${money(x.price * x.quantity)}`), '', `कुल: ${money(sum)}`, 'कृपया उपलब्धता और डिलीवरी की पुष्टि करें।'].join('\n')
-        : ['Hello Dessert Delights, I would like to place this order:', '', ...items.map((x) => `• ${x.name} — ${x.size} × ${x.quantity} = ${money(x.price * x.quantity)}`), '', `Subtotal: ${money(sum)}`, 'Please confirm availability and delivery.'].join('\n');
-      checkout.href = whatsappLink(root.dataset.phone || '', message);
+
     };
     for (const card of root.querySelectorAll<HTMLElement>('.cake-card:not(.custom-card)')) {
       const select = card.querySelector<HTMLSelectElement>('select')!, price = card.querySelector<HTMLElement>('.price strong')!, add = card.querySelector<HTMLButtonElement>('[data-add]')!;
@@ -100,6 +103,43 @@ const t = translator(lang), to = linker(lang);
         save(); render(); add.textContent = hi ? 'जोड़ दिया ✓' : 'Added ✓'; window.setTimeout(() => { add.textContent = hi ? 'कार्ट में जोड़ें' : 'Add to cart'; }, 1300);
       });
     }
+    const dateInput = root.querySelector<HTMLInputElement>('[data-order-date]')!;
+    dateInput.min = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+    root.querySelector<HTMLButtonElement>('[data-checkout]')?.addEventListener('click', async () => {
+      const button = root.querySelector<HTMLButtonElement>('[data-checkout]')!;
+      const error = root.querySelector<HTMLElement>('[data-checkout-error]')!;
+      const customer = root.querySelector<HTMLInputElement>('[data-customer-name]')!.value.trim();
+      const phoneRaw = root.querySelector<HTMLInputElement>('[data-customer-phone]')!.value.trim();
+      const phone = phoneRaw.replace(/\\D/g, '').replace(/^91(?=\\d{10}$)/, '');
+      const due = dateInput.value;
+      if (!items.length) { error.textContent = hi ? 'पहले कार्ट में केक जोड़ें।' : 'Add a cake to your cart first.'; return; }
+      if (!customer) { error.textContent = hi ? 'अपना नाम लिखें।' : 'Enter your name.'; return; }
+      if (!/^\\d{10}$/.test(phone)) { error.textContent = hi ? '10 अंकों का मोबाइल नंबर लिखें।' : 'Enter a valid 10-digit mobile number.'; return; }
+      if (!due) { error.textContent = hi ? 'केक चाहिए वह तारीख़ चुनें।' : 'Choose the date you need the cake.'; return; }
+      error.textContent = '';
+      const sum = items.reduce((n, x) => n + x.price * x.quantity, 0);
+      const orderLines = items.map((x) => `• ${x.name} — ${x.size} × ${x.quantity} = ${money(x.price * x.quantity)}`);
+      button.disabled = true; button.textContent = hi ? 'ऑर्डर सेव हो रहा है…' : 'Saving your order…';
+      try {
+        const response = await fetch('/api/orders', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({
+          lang: hi ? 'hi' : 'en', due, customer, phone, remind: false, website: '',
+          details: { what: orderLines.join('\\n'), idea: `Cart subtotal: ${money(sum)}`, handover: hi ? 'बेकरी से पुष्टि करें' : 'Please confirm pickup or delivery' }
+        }) });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || (hi ? 'ऑर्डर सेव नहीं हुआ।' : 'Could not save the order.'));
+        const track = `${location.origin}${hi ? '/hi' : ''}/order/#${result.token}`;
+        const message = hi
+          ? [`नमस्ते Dessert Delights, मैं ऑर्डर करना चाहता/चाहती हूँ।`, `ऑर्डर नंबर: ${result.no}`, `नाम: ${customer}`, `मोबाइल: ${phone}`, `तारीख़: ${new Date(`${due}T00:00:00`).toLocaleDateString('hi-IN')}`, '', 'ऑर्डर:', ...orderLines, '', `कुल: ${money(sum)}`, `ऑर्डर ट्रैक करें: ${track}`, 'कृपया उपलब्धता और पिकअप/डिलीवरी की पुष्टि करें।'].join('\\n')
+          : ['Hello Dessert Delights, I would like to place an order.', `Order number: ${result.no}`, `Customer: ${customer}`, `WhatsApp: ${phone}`, `Required date: ${new Date(`${due}T00:00:00`).toLocaleDateString('en-IN')}`, '', 'Order items:', ...orderLines, '', `Subtotal: ${money(sum)}`, `Track order: ${track}`, 'Please confirm availability and pickup/delivery.'].join('\\n');
+        try { localStorage.removeItem(key); } catch { /* Order is already saved. */ }
+        items = []; save(); render();
+        window.location.href = whatsappLink(root.dataset.phone || '', message);
+      } catch (e) {
+        error.textContent = e instanceof Error ? e.message : (hi ? 'कुछ गड़बड़ हुई। दोबारा कोशिश करें।' : 'Something went wrong. Please try again.');
+      } finally {
+        button.disabled = false; button.textContent = hi ? 'ऑर्डर करें और WhatsApp पर जाएँ' : 'Place order & continue to WhatsApp';
+      }
+    });
     root.querySelector('[data-cart-view]')?.addEventListener('click', () => { panel.hidden = false; panel.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
     root.querySelector('[data-cart-close]')?.addEventListener('click', () => { panel.hidden = true; });
     render();
@@ -123,6 +163,7 @@ const t = translator(lang), to = linker(lang);
   .cart-heading { display:flex; justify-content:space-between; align-items:center; } .cart-heading h3 { margin:0; } .close-cart { border:0; background:var(--cream); border-radius:50%; width:38px; height:38px; font-size:24px; color:var(--maroon); cursor:pointer; }
   .empty-cart { color:var(--ink-muted); } .cart-items { display:grid; gap:12px; padding:0; margin:16px 0; list-style:none; } .cart-items li { display:grid; grid-template-columns:1fr auto; gap:8px; align-items:center; padding:12px 0; border-bottom:1px solid var(--line); } .cart-items li > div:first-child { display:grid; gap:3px; } .cart-items li > div:first-child span { color:var(--ink-muted); font-size:13px; }
   .qty-controls { display:flex; align-items:center; gap:10px; } .qty-controls button { width:32px; height:32px; border:1px solid var(--control); border-radius:8px; background:var(--cream); color:var(--maroon); font-size:18px; cursor:pointer; } .remove-item { justify-self:end; border:0; background:none; color:var(--cherry); text-decoration:underline; cursor:pointer; }
+  .checkout-fields { display:grid; gap:12px; margin:14px 0; } .checkout-fields label { display:grid; gap:6px; font-size:13px; font-weight:700; } .checkout-fields input { width:100%; min-height:44px; border:1px solid var(--control); border-radius:8px; padding:9px 11px; background:var(--cream); color:var(--ink); font:inherit; } .checkout-error { color:var(--cherry); font-size:13px; } .checkout-error:empty { display:none; }
   .cart-footer { border-top:1px solid var(--line); padding-top:14px; } .cart-footer > p:first-child { display:flex; justify-content:space-between; font-size:17px; } .cart-note { color:var(--ink-muted); font-size:12px; line-height:1.5; } .cart-footer .btn { display:block; text-align:center; text-decoration:none; }
   @media(min-width:700px) { .catalogue-grid { grid-template-columns:repeat(3,minmax(0,1fr)); gap:20px; } .cake-body { padding:16px; } }
   @media(min-width:1050px) { .catalogue-grid { grid-template-columns:repeat(4,minmax(0,1fr)); } }
