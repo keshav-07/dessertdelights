@@ -9,7 +9,6 @@ import Reviews from '../../components/Reviews.astro';
 import Shruti from '../../components/Shruti.astro';
 import Visit from '../../components/Visit.astro';
 import CakeCatalogue from '../../components/CakeCatalogue.astro';
-import BentoEnquiry from '../../components/BentoEnquiry.astro';
 import { reviews } from '../../data/reviews.ts';
 import { homePicks } from '../../data/portfolio.ts';
 import Steps from '../../components/Steps.astro';
@@ -64,13 +63,7 @@ const thisYear = new Date().getFullYear(), looks = festivals.map((f) => ({ id: f
     <div class="wrap"><h2>{t('What customers say', 'ग्राहक क्या कहते हैं')}</h2><Reviews lang={lang} items={reviews} own /></div>
   </section>
 
-  <section class="band" id="bento-cakes">
-    <div class="wrap">
-      <h2>{t('Bento cakes', 'बेंटो केक')}</h2>
-      <p class="lead">{t('A little cake for a lovely moment, with a clear flavour-based price.', 'एक प्यारे पल के लिए छोटा केक, चुने हुए फ़्लेवर के हिसाब से साफ़ क़ीमत।')}</p>
-      <BentoEnquiry lang={lang} />
-    </div>
-  </section>
+
 
   <section class="band cream">
     <div class="wrap">
