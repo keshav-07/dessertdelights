@@ -85,8 +85,8 @@ const t = translator(lang), to = linker(lang);
         controls.append(minus, qty, plus); amount.textContent = money(item.price * item.quantity); li.append(details, controls, amount, remove); return li;
       }));
       const message = hi
-        ? ['नमस्ते Dessert Delights, मैं ये ऑर्डर करना चाहता/चाहती हूँ:', '', ...items.map((x) => `• ${x.name} — ${x.size} × ${x.quantity} = ${money(x.price * x.quantity)}`), '', `कुल: ${money(sum)}`, 'कृपया उपलब्धता और डिलीवरी की पुष्टि करें।'].join('\\n')
-        : ['Hello Dessert Delights, I would like to place this order:', '', ...items.map((x) => `• ${x.name} — ${x.size} × ${x.quantity} = ${money(x.price * x.quantity)}`), '', `Subtotal: ${money(sum)}`, 'Please confirm availability and delivery.'].join('\\n');
+        ? ['नमस्ते Dessert Delights, मैं ये ऑर्डर करना चाहता/चाहती हूँ:', '', ...items.map((x) => `• ${x.name} — ${x.size} × ${x.quantity} = ${money(x.price * x.quantity)}`), '', `कुल: ${money(sum)}`, 'कृपया उपलब्धता और डिलीवरी की पुष्टि करें।'].join('\n')
+        : ['Hello Dessert Delights, I would like to place this order:', '', ...items.map((x) => `• ${x.name} — ${x.size} × ${x.quantity} = ${money(x.price * x.quantity)}`), '', `Subtotal: ${money(sum)}`, 'Please confirm availability and delivery.'].join('\n');
       checkout.href = whatsappLink(root.dataset.phone || '', message);
     };
     for (const card of root.querySelectorAll<HTMLElement>('.cake-card:not(.custom-card)')) {
