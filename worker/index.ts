@@ -217,12 +217,12 @@ async function mustBeOwner(env: Env, request: Request) {
   if (!row) throw new Problem(401, 'Please sign in.');
 }
 async function everything(db: Database) {
-  const [orders, customers, items, reviews, all] = await Promise.all([
+  const [orders, customers, items, reviews, productReviews, all] = await Promise.all([
     // Open orders always come; finished ones go back a little over a year, for reminders.
     db.prepare("SELECT o.*, c.phone FROM orders o JOIN customers c ON c.id = o.customer WHERE o.status NOT IN ('done', 'cancelled') OR o.due > ? ORDER BY o.due, o.id LIMIT 2000").bind(today(Date.now() - 400 * 86_400_000)).all(),
     db.prepare("SELECT c.*, COUNT(o.id) AS orders, SUM(o.paid) AS spent, MAX(o.due) AS last FROM customers c LEFT JOIN orders o ON o.customer = c.id AND o.status != 'cancelled' GROUP BY c.id ORDER BY c.id DESC LIMIT 2000").all(),
-    db.prepare('SELECT * FROM items ORDER BY created DESC').all(), db.prepare('SELECT * FROM reviews ORDER BY id DESC LIMIT 200').all(), settings(db)]);
-  return reply({ today: today(), orders: orders.results.map((o) => ({ ...o, details: JSON.parse(o.details), pics: JSON.parse(o.pics), wish: o.wish ? JSON.parse(o.wish) : null, offer: o.offer ? JSON.parse(o.offer) : null })), customers: customers.results, items: items.results, reviews: reviews.results, settings: all });
+    db.prepare('SELECT * FROM items ORDER BY created DESC').all(), db.prepare('SELECT * FROM reviews ORDER BY id DESC LIMIT 200').all(), db.prepare('SELECT * FROM product_reviews ORDER BY id DESC LIMIT 300').all(), settings(db)]);
+  return reply({ today: today(), orders: orders.results.map((o) => ({ ...o, details: JSON.parse(o.details), pics: JSON.parse(o.pics), wish: o.wish ? JSON.parse(o.wish) : null, offer: o.offer ? JSON.parse(o.offer) : null })), customers: customers.results, items: items.results, reviews: reviews.results, productReviews: productReviews.results.map((r) => ({ ...r, photos: JSON.parse(r.photos) })), settings: all });
 }
 async function changeOrder(db: Database, body: Body) {
   const o = await db.prepare('SELECT * FROM orders WHERE id = ?').bind(Number(body.id)).first();
@@ -294,7 +294,7 @@ async function saveSettings(db: Database, body: Body) {
 }
 async function backup(db: Database) {
   const out: Row = { saved: stamp() };
-  for (const table of ['settings', 'items', 'customers', 'orders', 'events', 'reviews']) out[table] = (await db.prepare(`SELECT * FROM ${table}`).all()).results;
+  for (const table of ['settings', 'items', 'customers', 'orders', 'events', 'reviews', 'product_reviews']) out[table] = (await db.prepare(`SELECT * FROM ${table}`).all()).results;
   return reply(out, 200, { 'Content-Disposition': `attachment; filename="dessert-delights-${today()}.json"` });
 }
 
@@ -309,7 +309,7 @@ async function morning(db: Database, origin: string) {
   const due = row?.due ?? 0, wait = row?.wait ?? 0;
   // A customer's own photos are not kept for ever: they go 90 days after the order's date.
   await db.prepare("UPDATE orders SET pics = '[]', offer = '' WHERE (pics != '[]' OR offer != '') AND status IN ('done', 'cancelled') AND due < ?").bind(today(Date.now() - 90 * 86_400_000)).run();
-  await db.prepare("DELETE FROM photos WHERE created < ? AND id NOT IN (SELECT photo FROM items) AND id NOT IN (SELECT cake FROM orders) AND id NOT IN (SELECT value FROM orders, json_each(orders.pics)) AND NOT EXISTS (SELECT 1 FROM orders WHERE offer != '' AND instr(offer, photos.id)) AND NOT EXISTS (SELECT 1 FROM settings WHERE key IN ('pictures', 'stories') AND instr(value, photos.id))").bind(new Date(Date.now() - 86_400_000).toISOString()).run();
+  await db.prepare("DELETE FROM photos WHERE created < ? AND id NOT IN (SELECT photo FROM items) AND id NOT IN (SELECT value FROM product_reviews, json_each(product_reviews.photos)) AND id NOT IN (SELECT cake FROM orders) AND id NOT IN (SELECT value FROM orders, json_each(orders.pics)) AND NOT EXISTS (SELECT 1 FROM orders WHERE offer != '' AND instr(offer, photos.id)) AND NOT EXISTS (SELECT 1 FROM settings WHERE key IN ('pictures', 'stories') AND instr(value, photos.id))").bind(new Date(Date.now() - 86_400_000).toISOString()).run();
   // On Mondays the alert also looks back at the week that ended.
   if (new Date(`${now}T00:00Z`).getUTCDay() === 1) {
     const back = (days: number) => today(Date.now() - days * 86_400_000), week = await db.prepare("SELECT COUNT(*) AS n, COALESCE(SUM(paid), 0) AS got FROM orders WHERE status = 'done' AND due BETWEEN ? AND ?").bind(back(7), back(1)).first();
