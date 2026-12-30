@@ -1,5 +1,3 @@
-import type { Lang } from '../lib/i18n.ts';
-
 export interface CakePrice { size: string; sizeHi: string; rupees: number }
 export interface CakeProduct { name: string; nameHi: string; prices: CakePrice[] }
 
@@ -20,4 +18,5 @@ export const cakeCatalogue: CakeProduct[] = [
 ];
 
 export const cakeFlavours = cakeCatalogue.map(({ name, nameHi }) => ({ name, nameHi }));
-export const cakePriceLabel = (rupees: number, lang: Lang) => lang === 'hi' ? '₹' + rupees.toLocaleString('en-IN') : '₹' + rupees.toLocaleString('en-IN');
+/** Bento cakes are priced at half the 1-pound cake price plus ₹50. */
+export const bentoPrice = (onePoundRupees: number) => Math.round(onePoundRupees / 2) + 50;
