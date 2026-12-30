@@ -41,7 +41,11 @@ const t = translator(lang);
         const item = prices[Number(select.value)] || prices[0];
         price.textContent = '₹' + item.rupees.toLocaleString('en-IN');
         const size = document.documentElement.lang === 'hi' ? item.sizeHi : item.size;
-        order.href = whatsappLink(grid.dataset.phone || '', `Hello Dessert Delights, I would like to order a ${name} cake (${size}). Please confirm availability.`);
+        const hi = document.documentElement.lang === 'hi';
+        const message = hi
+          ? `नमस्ते Dessert Delights, मुझे ${name} केक (${size}) चाहिए। कृपया उपलब्धता बताएं।`
+          : `Hello Dessert Delights, I would like to order a ${name} cake (${size}). Please confirm availability.`;
+        order.href = whatsappLink(grid.dataset.phone || '', message);
       });
     }
   }
