@@ -25,7 +25,8 @@ const thisYear = new Date().getFullYear(), looks = festivals.map((f) => ({ id: f
       <div class="say"><p class="wish" hidden><b></b> <span></span></p>
         <h1 data-text="home.title">{t<string>(texts['home.title'].en, texts['home.title'].hi)}</h1>
         <p class="lead" data-text="home.lead">{t<string>(texts['home.lead'].en, texts['home.lead'].hi)}</p>
-        <div class="go"><a class="btn wide" href={to('/custom-cakes/')}>{t('Design your cake', 'अपना केक डिज़ाइन करें')}</a>
+        <div class="go"><a class="btn wide" href={to('/#cake-menu')}>{t('Explore our cakes', 'हमारे केक देखें')}</a>
+        <a class="btn second wide" href={to('/custom-cakes/')}>{t('Design your cake', 'अपना केक डिज़ाइन करें')}</a>
         <InstagramLink lang={lang} class="wide" label={t('Get ideas on Instagram', 'इंस्टाग्राम पर आइडिया देखें')} /></div>
       </div>
     </div>
@@ -52,28 +53,19 @@ const thisYear = new Date().getFullYear(), looks = festivals.map((f) => ({ id: f
 
 
   <section class="band cream">
-    <div class="wrap">
-      <h2>{t('Recently Delivered Orders', 'हाल ही में दिए गए ऑर्डर')}</h2>
-      <Gallery lang={lang} id="cakes" top={homePicks} skip={['castle', 'twotheme', 'initials', 'lovebox', 'petals', 'rosebox', 'goldrose', 'petalpaint']} />
-      <p class="more btns"><InstagramLink lang={lang} label={t('More cakes on Instagram', 'इंस्टाग्राम पर और केक')} /><a class="btn second" href={to('/cakes/')}>{t('See all our cakes', 'सारे केक देखें')}</a></p>
-    </div>
+    <div class="wrap"><h2>{t('How ordering works', 'ऑर्डर कैसे करें')}</h2><Steps lang={lang} /></div>
   </section>
 
   <section class="band">
     <div class="wrap"><h2>{t('What customers say', 'ग्राहक क्या कहते हैं')}</h2><Reviews lang={lang} items={reviews} own /></div>
   </section>
 
-
-
   <section class="band cream">
     <div class="wrap">
-      <h2>{t('A little about our bakery', 'हमारी बेकरी के बारे में')}</h2>
-      <p class="lead">{t('At Dessert Delights, we make homemade cakes for birthdays, celebrations and the moments worth making sweeter. Explore our flavours, browse recently delivered orders or share your own cake idea with Shruti.', 'Dessert Delights में जन्मदिन, ख़ुशियों और ख़ास पलों के लिए घर पर केक बनाए जाते हैं। हमारे फ़्लेवर देखें, हाल ही में दिए गए ऑर्डर देखें या श्रुति के साथ अपने केक का आइडिया साझा करें।')}</p>
+      <h2>{t('Recently Delivered Orders', 'हाल ही में दिए गए ऑर्डर')}</h2>
+      <Gallery lang={lang} id="cakes" top={homePicks} skip={['castle', 'twotheme', 'initials', 'lovebox', 'petals', 'rosebox', 'goldrose', 'petalpaint']} />
+      <p class="more btns"><InstagramLink lang={lang} label={t('More cakes on Instagram', 'इंस्टाग्राम पर और केक')} /><a class="btn second" href={to('/cakes/')}>{t('See all our cakes', 'सारे केक देखें')}</a></p>
     </div>
-  </section>
-
-  <section class="band cream">
-    <div class="wrap"><h2>{t('How ordering works', 'ऑर्डर कैसे करें')}</h2><Steps lang={lang} /></div>
   </section>
 
   <section class="band" id="stories" hidden>
