@@ -1,5 +1,5 @@
 ---
-import { cakeCatalogue } from '../data/cake-catalogue.ts';
+import { cakeCatalogue, bentoPrice } from '../data/cake-catalogue.ts';
 import { business as b } from '../config/business.ts';
 import { whatsappLink } from '../lib/order.ts';
 import { translator, type Lang } from '../lib/i18n.ts';
@@ -7,7 +7,6 @@ interface Props { lang: Lang }
 const { lang } = Astro.props;
 const t = translator(lang);
 const first = cakeCatalogue[0];
-const bentoPrice = (rupees: number) => Math.round(rupees / 2) + 50;
 const initialPrice = bentoPrice(first.prices[0].rupees);
 ---
 <div class="bento-enquiry" data-bento-enquiry data-phone={b.whatsapp} data-lang={lang}>
