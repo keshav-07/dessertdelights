@@ -1,0 +1,40 @@
+---
+import Base from '../../layouts/Base.astro';
+import BentoEnquiry from '../../components/BentoEnquiry.astro';
+import { cakeCatalogue, bentoPrice } from '../../data/cake-catalogue.ts';
+import { langPaths, linker, toLang, translator } from '../../lib/i18n.ts';
+export const getStaticPaths = () => langPaths;
+const lang = toLang(Astro.params.lang), t = translator(lang), to = linker(lang);
+---
+<Base lang={lang} title={t('Bento Cakes | Dessert Delights, Naugachhia', 'बेंटो केक | Dessert Delights, नवगछिया')} description={t('Choose from all 13 Bento cake flavours at Dessert Delights. Select your flavour and enquire on WhatsApp.', 'Dessert Delights के 13 बेंटो केक फ़्लेवर में से चुनें और WhatsApp पर ऑर्डर पूछें।')}>
+  <section class="band"><div class="wrap">
+    <a class="back" href={to('/menu/')}>← {t('Back to menu', 'मेन्यू पर वापस जाएँ')}</a>
+    <div class="intro">
+      <img src="/Elegant%20Pink%20Bento%20Cake%20Gift%20Set-3.png" alt={t('Pastel pink Bento cake decorated with hearts in a gift box', 'दिलों से सजा पेस्टल गुलाबी बेंटो केक गिफ़्ट बॉक्स में')} />
+      <div><p class="eyebrow">{t('A little cake, a lovely surprise', 'छोटा केक, प्यारा सा सरप्राइज़')}</p>
+        <h1>{t('Bento Cakes', 'बेंटो केक')}</h1>
+        <p class="lead">{t('A sweet little treat, beautifully packed and made fresh to order. Choose your favourite flavour below.', 'प्यारी पैकिंग में ताज़ा बना छोटा सा केक। नीचे अपना पसंदीदा फ़्लेवर चुनें।')}</p>
+        <BentoEnquiry lang={lang} />
+      </div>
+    </div>
+    <section class="flavours">
+      <h2>{t('Choose from 13 flavours', '13 फ़्लेवर में से चुनें')}</h2>
+      <p class="lead">{t('Every flavour is available as a half-pound Bento cake.', 'हर फ़्लेवर आधा पाउंड बेंटो केक के रूप में उपलब्ध है।')}</p>
+      <ul>{cakeCatalogue.map((cake) => <li><img src={`/${cake.image}`} alt={t(`${cake.name} cake`, `${cake.nameHi} केक`)} loading="lazy" /><div><h3>{t(cake.name, cake.nameHi)}</h3><p>₹{bentoPrice(cake.prices[0].rupees).toLocaleString('en-IN')}</p></div></li>)}</ul>
+    </section>
+  </div></section>
+</Base>
+<style>
+.back { display:inline-block; margin-bottom:24px; color:var(--maroon); font-weight:700; text-decoration:none; }
+.intro { display:grid; gap:28px; align-items:center; }
+.intro > img { width:100%; max-height:520px; aspect-ratio:1 / 1; object-fit:cover; border-radius:24px; background:var(--photo); }
+.eyebrow { color:var(--maroon); font-weight:700; letter-spacing:.04em; }
+h1 { margin:6px 0 12px; }
+.flavours { margin-top:clamp(44px,7vw,76px); }
+.flavours ul { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.flavours li { display:flex; align-items:center; gap:10px; min-width:0; padding:10px; border-radius:16px; background:#fffc; box-shadow:var(--shadow-sm); }
+.flavours li img { width:68px; height:68px; object-fit:contain; border-radius:10px; background:var(--photo); }
+h3 { font-size:15px; margin:0 0 4px; }
+.flavours li p { margin:0; color:var(--maroon); font-weight:700; }
+@media(min-width:760px) { .intro { grid-template-columns:minmax(280px,.9fr) minmax(0,1fr); gap:clamp(32px,6vw,72px); } .flavours ul { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+</style>
