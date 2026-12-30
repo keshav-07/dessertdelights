@@ -17,7 +17,6 @@ const initialPrice = bentoPrice(first.prices[0].rupees);
   </label>
   <p>{t('Fixed size: ½ Pound', 'निश्चित आकार: ½ पाउंड')}</p>
   <p class="bento-price" aria-live="polite">{t('Bento cake price', 'बेंटो केक की क़ीमत')}: ₹{initialPrice.toLocaleString('en-IN')}</p>
-  <p class="price-note">{t('Calculated as half the 1-pound cake price + ₹50 for the selected flavour.', '1 पाउंड केक की आधी क़ीमत + चुने हुए फ़्लेवर के ₹50 के हिसाब से।')}</p>
   <a class="btn second" href={whatsappLink(b.whatsapp, t(`Hello Dessert Delights, I would like to order a half-pound Bento cake in ${first.name} flavour at ₹${initialPrice}. Please confirm availability.`, `नमस्ते Dessert Delights, मुझे ${first.nameHi} फ़्लेवर में आधा पाउंड बेंटो केक ₹${initialPrice} में चाहिए। कृपया उपलब्धता पक्की करें।`))}>{t('Order on WhatsApp', 'WhatsApp पर ऑर्डर करें')}</a>
 </div>
 <script>
