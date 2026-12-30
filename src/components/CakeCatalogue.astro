@@ -10,7 +10,16 @@ const t = translator(lang);
 <div class="catalogue-grid" data-cake-catalogue data-phone={b.whatsapp}>
   {cakeCatalogue.map((cake) => (
     <article class="cake-card" data-cake-name={t(cake.name, cake.nameHi)}>
-      <div class="cake-photo" aria-label={t('Cake photo coming soon', 'केक की तस्वीर जल्द जोड़ी जाएगी')}><span>{t('Freshly made to order', 'ऑर्डर पर ताज़ा बनाया जाता है')}</span></div>
+      <div class="cake-photo">
+        <img
+          src={`/${cake.image}`}
+          alt={t(`Round ${cake.name} cake`, `गोल ${cake.nameHi} केक`)}
+          width="720"
+          height="720"
+          loading="lazy"
+          decoding="async"
+        />
+      </div>
       <div class="cake-body">
         <h3>{t(cake.name, cake.nameHi)}</h3>
         <label>{t('Choose weight', 'वज़न चुनें')}
