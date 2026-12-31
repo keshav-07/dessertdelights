@@ -1,11 +1,13 @@
 # Dessert Delights
 
+> **AI-agent / contributor handoff:** Read [`PROJECT_STATUS.md`](PROJECT_STATUS.md) first for the current implementation status, completed work, pending QA, key files, recent CI/deploy results and project rules. Keep that file updated as work progresses.
+
 Website for Dessert Delights, a homemade vegetarian bakery in Naugachhia, Bihar.
 Static pages built with [Astro](https://astro.build), with a small Cloudflare Worker and D1 database behind them for orders, payments, reviews and the owner's page. Everything fits the free plans.
 
 ## To do
 
-This list is kept up to date with every change: finished items move to Done, new ones are added here.
+This is the owner-input and longer-term checklist. For the authoritative current engineering status and immediate QA priorities, see [`PROJECT_STATUS.md`](PROJECT_STATUS.md). Keep both lists in sync when completing or adding work.
 
 ### Now: needs the bakery
 - [ ] ₹1 test: turn on alerts on Shruti's phone, add the UPI ID on her page, place one order and pay ₹1
