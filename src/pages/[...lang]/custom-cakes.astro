@@ -4,7 +4,7 @@ import InstagramLink from '../../components/InstagramLink.astro';
 import { dayCount, whatsappLink } from '../../lib/order.ts';
 import Chips from '../../components/Chips.astro';
 import { business as b } from '../../config/business.ts';
-import { colours, hindi, occasions, shapes } from '../../lib/cake.ts';
+import { hindi, occasions, shapes } from '../../lib/cake.ts';
 import { flavours } from '../../data/flavours.ts';
 import { langPaths, linker, toLang, translator } from '../../lib/i18n.ts';
 export const getStaticPaths = () => langPaths;
@@ -30,15 +30,7 @@ const cakeFlavours = flavours.cakes ?? [], help = t('Help me choose', 'चुन
       <Chips lang={lang} legend={t('What is it for?', 'किस मौक़े के लिए?')} name="occasion" options={[...occasions]} />
       <Chips lang={lang} legend={t('Shape', 'आकार')} name="shape" options={['', ...shapes, 'Another shape']} labels={[help, ...[...shapes, 'Another shape'].map((x) => t(x, hindi[x]!))]} />
       <Chips lang={lang} legend={t('Tiers', 'मंज़िलें')} name="tiers" options={['', ...tiers]} labels={[help, ...tiers.map((x) => t(x, hindi[x]!))]} id="tiers" />
-      <fieldset><legend>{t('Colour', 'रंग')}</legend>
-        <div class="swatches">
-          <label class="none"><input type="radio" name="colour" value="" data-name={help} checked aria-label={help} /><i>?</i></label>
-          {colours.map((c) => <label title={t<string>(c.name, hindi[c.name]!)}><input type="radio" name="colour" value={c.hex} data-name={t<string>(c.name, hindi[c.name]!)} aria-label={t<string>(c.name, hindi[c.name]!)} /><i style={`background:${c.hex}`}></i></label>)}
-          <label class="any"><input type="radio" name="colour" value="any" data-name={t('My own colour', 'मेरा अपना रंग')} aria-label={t('Any other colour', 'कोई और रंग')} /><i></i></label>
-        </div>
-        <p class="small" id="colour-name" aria-live="polite">{help}</p>
-        <label class="field pick" id="pick" hidden><b>{t('Pick any colour', 'कोई भी रंग चुनें')}</b><input type="color" id="c-any" value="#7fb7a3" /></label>
-      </fieldset>
+      <label class="field"><b>{t('Colour', 'रंग')}</b><input id="c-colour" name="colour" maxlength="60" autocomplete="off" /><span class="small">{t('Type the colour you want, like light pink and white. Leave it empty if you are not sure.', 'जो रंग चाहिए वह लिखें, जैसे हल्का गुलाबी और सफ़ेद। पक्का न हो तो ख़ाली छोड़ दें।')}</span></label>
       <button type="button" class="btn wide" id="next">{t('Next: date and details', 'आगे: तारीख़ और जानकारी')}</button>
       </div>
       <div class="step" id="step-2" role="tabpanel" aria-labelledby="tab-2" hidden>
@@ -95,16 +87,13 @@ const cakeFlavours = flavours.cakes ?? [], help = t('Help me choose', 'चुन
   .gh { margin-bottom: 18px; } form { padding-bottom: 64px; }
   .show { display: grid; gap: 12px; padding: 18px 16px; border-radius: 18px; background: linear-gradient(160deg, #ffe9dc, #fbd3da); } .show h2 { font-size: 25px; } .show .small { margin: 0; }
   .label { background: #fffcf5; border-radius: var(--card-r); box-shadow: var(--shadow); padding: 4px; margin-top: 16px; } .inner { display: grid; gap: 24px; padding: 14px; }
-  .swatches { display: flex; flex-wrap: wrap; gap: 6px; } .swatches label { position: relative; width: 48px; height: 48px; } .swatches input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
-  .swatches i { display: block; width: 40px; height: 40px; margin: 4px; border-radius: 50%; border: 2px solid var(--control); } .any i { background: conic-gradient(#e2637c, #ffd166, #a9d8bf, #9cc9e8, #c5b0e0, #e2637c); }
-  .swatches input:checked + i { box-shadow: 0 0 0 3px var(--cream), 0 0 0 6px var(--maroon); } .swatches input:focus-visible + i { outline: 3px solid var(--focus); outline-offset: 7px; }
   .none i { display: grid; place-items: center; border-style: dashed; background: #fff; color: var(--maroon); font: 700 18px/1 var(--text); }
-  #colour-name { margin-top: 8px; } .pick { margin-top: 10px; } .field .small { display: block; margin-top: 5px; } #c-any { padding: 4px; }
+  .field .small { display: block; margin-top: 5px; }
   #review { display: grid; gap: 12px; border-top: 1px solid var(--control); padding-top: 22px; } #review h2 { font-size: 26px; } .message { background: var(--white); border-radius: var(--r); padding: 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
   @media (min-width: 900px) { form { width: min(100% - 2 * var(--edge), 720px); } .inner { padding: 28px; } }
 </style>
 <script>
-  import { designFromHash, designToHash, hindi } from '../../lib/cake.ts';
+  import { colourWords, designFromHash, designToHash, hindi } from '../../lib/cake.ts';
   import { site } from '../../lib/live.ts';
   import { cleanPhone, closedOn, isDayOff, type Days } from '../../lib/shop.ts';
   import { shrink } from '../../lib/shrink.ts';
@@ -152,10 +141,7 @@ const cakeFlavours = flavours.cakes ?? [], help = t('Help me choose', 'चुन
     check('occasion', shared.occasion ?? null);
     check('shape', shared.shape ?? null);
     check('tiers', tierNames[(shared.tiers ?? 0) - 1] ?? null);
-    if (!shared.colour) return;
-    check('colour', 'any');
-    $<HTMLInputElement>('c-any').value = shared.colour;
-    check('colour', shared.colour);
+    if (shared.colour) $<HTMLInputElement>('c-colour').value = colourWords(shared.colour, lang);
   };
   load();
   const notice = Number(form.dataset.notice);
@@ -207,19 +193,10 @@ const cakeFlavours = flavours.cakes ?? [], help = t('Help me choose', 'चुन
   });
   const markQuick = () => { for (const b of quick.children) b.setAttribute('aria-pressed', String((b as HTMLElement).dataset.day === date.value)); };
 
-  const colour = () => {
-    const picked = form.querySelector<HTMLInputElement>('input[name="colour"]:checked')!;
-    const any = picked.value === 'any';
-    const hex = any ? $<HTMLInputElement>('c-any').value : picked.value;
-    return { any, hex, label: any ? `${picked.dataset.name} (${hex})` : picked.dataset.name! };
-  };
-  const design = () => ({ name: value('name').trim(), occasion: value('occasion'), shape: value('shape'), tiers: tierNames.indexOf(value('tiers')) + 1, colour: colour().hex });
+  const design = () => ({ name: value('name').trim(), occasion: value('occasion'), shape: value('shape'), tiers: tierNames.indexOf(value('tiers')) + 1, colour: value('colour').trim() });
   const draw = () => {
-    const c = colour();
     const oneTier = value('shape') === 'Heart';
     for (const radio of form.querySelectorAll<HTMLInputElement>('input[name="tiers"]')) radio.disabled = oneTier;
-    $('pick').hidden = !c.any;
-    $('colour-name').textContent = c.label;
     markQuick();
   };
   // The last cake ordered on this phone, so a repeat order needs only a new date and name.
@@ -232,7 +209,8 @@ const cakeFlavours = flavours.cakes ?? [], help = t('Help me choose', 'चुन
   const sameAgain = () => {
     if (!before) return;
     for (const key of ['occasion', 'shape', 'tiers', 'flavour', 'handover']) check(key, before[key] ?? null);
-    if (/^#[0-9a-f]{6}$/i.test(before.hex ?? '')) { check('colour', 'any'); $<HTMLInputElement>('c-any').value = before.hex!; check('colour', before.hex!); }
+    // Phones that ordered before the colour was typed have its code saved instead.
+    $<HTMLInputElement>('c-colour').value = colourWords(before.colour ?? before.hex ?? '', lang);
     for (const [id, key] of [['c-size', 'size'], ['c-idea', 'idea'], ['c-who', 'who'], ['c-phone', 'phone']] as const) $<HTMLInputElement>(id).value = before[key] ?? '';
     lastBox.hidden = true; draw(); openDetails();
   };
@@ -260,7 +238,7 @@ const cakeFlavours = flavours.cakes ?? [], help = t('Help me choose', 'चुन
     // With a photo, a look nobody chose means "like the photo", so the order never says something the photo does not.
     const words = pics.length ? (lang === 'hi' ? 'जैसा फ़ोटो में है' : 'As in my photo') : (lang === 'hi' ? 'चुनने में मदद करें' : 'Help me choose');
     for (const name of ['shape', 'tiers']) form.querySelector(`input[name="${name}"][value=""] + span`)!.textContent = words;
-    const none = form.querySelector<HTMLInputElement>('input[name="colour"][value=""]')!; none.dataset.name = words; none.ariaLabel = words; draw();
+    draw();
   };
   picsBox.addEventListener('change', async () => {
     const files = [...picsBox.files ?? []]; picsBox.value = ''; $('pics-error').textContent = '';
@@ -294,7 +272,7 @@ const cakeFlavours = flavours.cakes ?? [], help = t('Help me choose', 'चुन
         const r = await fetch('/api/orders', { method: 'POST', signal: AbortSignal.timeout(7000), headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ lang, due: date.value, details, customer: $<HTMLInputElement>('c-who').value, phone: $<HTMLInputElement>('c-phone').value, remind: $<HTMLInputElement>('c-remind').checked, website: $<HTMLInputElement>('c-website').value }) });
         const got = await r.json();
         if (r.status === 400) { $('send-error').textContent = got.error; return; }
-        if (r.ok) { placed = got; try { localStorage.setItem('dd-last', JSON.stringify({ occasion: value('occasion'), shape: value('shape'), tiers: value('tiers'), hex: colour().hex, flavour: value('flavour'), size: value('size'), idea: value('idea'), handover: value('handover'), who: $<HTMLInputElement>('c-who').value, phone: $<HTMLInputElement>('c-phone').value })); } catch { /* Not needed for the order. */ } localStorage.setItem('dd-orders', JSON.stringify([got, ...JSON.parse(localStorage.getItem('dd-orders') ?? '[]')].slice(0, 10))); }
+        if (r.ok) { placed = got; try { localStorage.setItem('dd-last', JSON.stringify({ occasion: value('occasion'), shape: value('shape'), tiers: value('tiers'), colour: value('colour').trim(), flavour: value('flavour'), size: value('size'), idea: value('idea'), handover: value('handover'), who: $<HTMLInputElement>('c-who').value, phone: $<HTMLInputElement>('c-phone').value })); } catch { /* Not needed for the order. */ } localStorage.setItem('dd-orders', JSON.stringify([got, ...JSON.parse(localStorage.getItem('dd-orders') ?? '[]')].slice(0, 10))); }
       } catch { /* WhatsApp still carries the whole order. */ } finally { send.ariaBusy = null; send.textContent = words; }
     }
     if (placed && pics.length) {
@@ -319,8 +297,8 @@ const cakeFlavours = flavours.cakes ?? [], help = t('Help me choose', 'चुन
     const bad = wrong.find(([, , problem]) => problem);
     if (bad) return bad[0].focus();
     placed = null;
-    details = { occasion: value('occasion'), shape: value('shape'), tiers: value('shape') === 'Heart' ? '' : value('tiers'), colour: value('colour') && colour().label, flavour: value('flavour'), name: value('name'), size: value('size'), idea: value('idea'), photo: pics.length ? 'Yes' : '', handover: value('handover') };
-    message = cakeMessage({ occasion: label('occasion'), date: date.value, shape: [value('shape') && label('shape'), value('tiers') && label('tiers').toLowerCase()].filter(Boolean).join(', ') || label('shape'), tiers: '', colour: colour().label, flavour: value('flavour') && label('flavour'), name: value('name'), size: value('size'), idea: value('idea'), photo: pics.length ? (lang === 'hi' ? `${pics.length}, ऑर्डर के साथ` : `${pics.length} with my order`) : '', handover: label('handover') }, lang);
+    details = { occasion: value('occasion'), shape: value('shape'), tiers: value('shape') === 'Heart' ? '' : value('tiers'), colour: value('colour').trim(), flavour: value('flavour'), name: value('name'), size: value('size'), idea: value('idea'), photo: pics.length ? 'Yes' : '', handover: value('handover') };
+    message = cakeMessage({ occasion: label('occasion'), date: date.value, shape: [value('shape') && label('shape'), value('tiers') && label('tiers').toLowerCase()].filter(Boolean).join(', ') || label('shape'), tiers: '', colour: value('colour').trim() || (pics.length ? (lang === 'hi' ? 'जैसा फ़ोटो में है' : 'As in my photo') : (lang === 'hi' ? 'चुनने में मदद करें' : 'Help me choose')), flavour: value('flavour') && label('flavour'), name: value('name'), size: value('size'), idea: value('idea'), photo: pics.length ? (lang === 'hi' ? `${pics.length}, ऑर्डर के साथ` : `${pics.length} with my order`) : '', handover: label('handover') }, lang);
     $('message').textContent = message;
     $('done').hidden = true;
     review.hidden = false;

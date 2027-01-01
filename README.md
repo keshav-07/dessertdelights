@@ -39,6 +39,7 @@ This is the owner-input and longer-term checklist. For the authoritative current
 - [ ] By December 2027: 2028 dates for the festivals that move (Holi, Eid, Rakhi, Janmashtami, Ganesh Chaturthi, Durga Puja, Diwali, Chhath) in `src/lib/festival.ts`
 
 ### Done
+- [x] Cake form: the colour is typed in the customer's own words, no colour buttons
 - [x] Monthly costs: written once, added to spending every month on their day
 - [x] Shopping list from the next 7 days of confirmed orders, once the owner writes what a 1-pound cake uses (the app never guesses a recipe)
 - [x] Refunds and deleting any earning, with the order kept right

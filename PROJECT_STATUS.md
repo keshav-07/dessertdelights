@@ -72,6 +72,7 @@ This file is the current handoff for AI coding agents and contributors. Read it 
 
 ### Money, stock and the five-tab owner app, 1 January 2027
 - [x] `money` is one book: `order` lines are written by `changeOrder()` whenever `paid` changes (the difference, so book and order always agree), `sale` and `spend` lines by the owner. Money counts on the day it came, not the order's date. Payments from before were filled in by the migration.
+- [x] Cake form colour is a text box. `colourWords()` turns codes from older links and repeat orders into names.
 - [x] `repeats`: `writeRepeats()` runs every morning and after a save, and catches up on missed days. Each month is written once; a deleted line does not come back.
 - [x] `src/lib/shopping.ts`: needs = recipe per pound (per cake for pieces and packets) x confirmed or baking orders due within 7 days. Orders without a readable weight are listed, not guessed.
 - [x] Refund (`refund()`): a minus line on its day; paid and price both go down, so the customer is not asked again. Deleting a payment line makes that amount unpaid again. A cancelled order keeps its price.

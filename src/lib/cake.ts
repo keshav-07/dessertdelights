@@ -123,6 +123,9 @@ export function drawCake(design: CakeDesign): string {
 export const designToHash = (d: CakeDesign) =>
   `#${new URLSearchParams({ occasion: d.occasion, shape: d.shape, tiers: String(d.tiers), colour: d.colour, ...(d.name && { name: d.name }) })}`;
 
+/** A colour as words. Older links and saved orders hold a code: one of ours becomes its name, any other is left out. */
+export const colourWords = (c: string, lang: 'en' | 'hi') => { if (!c.startsWith('#')) return c; const name = colours.find((x) => x.hex === c.toLowerCase())?.name; return name ? (lang === 'hi' ? hindi[name]! : name) : ''; };
+
 /** Reads a design link. Anything missing or tampered with is left out. */
 export function designFromHash(hash: string): Partial<CakeDesign> {
   const p = new URLSearchParams(hash.replace(/^#/, ''));
@@ -132,6 +135,6 @@ export function designFromHash(hash: string): Partial<CakeDesign> {
   if (occasion && (occasions as readonly string[]).includes(occasion)) out.occasion = occasion;
   if (shape && [...shapes, 'Another shape'].includes(shape)) out.shape = shape;
   if ([1, 2, 3].includes(tiers)) out.tiers = tiers;
-  if (colour && /^#[0-9a-f]{6}$/i.test(colour)) out.colour = colour.toLowerCase();
+  if (colour) out.colour = [...colour].slice(0, 60).join('');
   return out;
 }

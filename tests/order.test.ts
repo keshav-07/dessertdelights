@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { cakeMessage, dateProblem, isoDate, reminderFile, whatsappLink } from '../src/lib/order.ts';
-import { colours, designFromHash, designToHash, drawCake, hindi, occasions, letterColour, luminance, shapes } from '../src/lib/cake.ts';
+import { colours, colourWords, designFromHash, designToHash, drawCake, hindi, occasions, letterColour, luminance, shapes } from '../src/lib/cake.ts';
 
 const order = { occasion: 'Birthday', date: '2027-02-14', shape: 'Heart', tiers: '', colour: 'Mint', name: ' Aarav ', size: '', idea: 'Rockets & stars', photo: 'No', handover: 'Pickup' };
 
@@ -52,10 +52,11 @@ test('reminder for an old date starts in the future', () => {
   assert.match(file, /DATE:20270606/);
 });
 test('design link survives a round trip and rejects nonsense', () => {
-  const d = { name: 'प्रिया & Co', occasion: 'Annaprashan', shape: 'Heart', tiers: 3, colour: '#12ab9f' };
+  const d = { name: 'प्रिया & Co', occasion: 'Annaprashan', shape: 'Heart', tiers: 3, colour: 'हल्का गुलाबी & white' };
   assert.deepEqual(designFromHash(designToHash(d)), d);
   assert.deepEqual(designFromHash('#gallery'), {});
-  assert.deepEqual(designFromHash('#shape=<b>&tiers=99&colour=red&occasion=x'), {});
+  assert.deepEqual(designFromHash('#shape=<b>&tiers=99&occasion=x'), {});
+  assert.deepEqual([colourWords('#F9B4BD', 'en'), colourWords('#f9b4bd', 'hi'), colourWords('#12ab9f', 'en'), colourWords('Sky blue', 'en')], ['Blush', 'हल्का गुलाबी', '', 'Sky blue']);
   assert.deepEqual(designFromHash(designToHash({ name: '', occasion: 'Birthday', shape: '', tiers: 0, colour: '' })), { occasion: 'Birthday' }, 'nothing chosen stays not chosen');
 });
 test('custom cakes need their notice period', () => {
