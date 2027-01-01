@@ -1,3 +1,4 @@
+import { business } from '../config/business.ts';
 import type { Lang } from './i18n.ts';
 
 export interface CakeOrder {
@@ -5,6 +6,8 @@ export interface CakeOrder {
   /** Empty when the customer wants help choosing. */
   flavour?: string;
   name: string; size: string; idea: string; photo: string; handover: string;
+  /** Needed sooner than the usual notice. */
+  rush?: boolean;
   /** Link that opens the designer showing this exact cake. */
 }
 
@@ -23,15 +26,22 @@ export const dayCount = (n: number, lang: Lang = 'en') => (lang === 'hi' ? `${n}
 export const niceDate = (iso: string, lang: Lang = 'en') =>
   new Date(`${iso}T00:00`).toLocaleDateString(`${lang}-IN`, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 
+/** Needed sooner than the usual notice, counted from the day it was ordered. */
+export const isRush = (due: string, ordered: string, kind: keyof typeof business.noticeDays) => Boolean(due) && due < addDays(ordered, business.noticeDays[kind]);
+/** The first day that can be picked: today, or tomorrow once the shop has closed. */
+export const firstDay = (now: Date) => addDays(isoDate(now), now.getHours() >= business.closesAt ? 1 : 0);
+/** What a customer reads next to a rush date. */
+export const rushNote = (due: string, today: string, lang: Lang) => {
+  const now = due === today;
+  return lang === 'hi' ? `${now ? 'आज ही केक चाहिए?' : 'केक जल्दी चाहिए?'} ऑर्डर भेज दें। बन पाएगा या नहीं, हम WhatsApp पर बताएँगे। हमारे हाँ कहने के बाद ही ऑर्डर पक्का होगा।` : `${now ? 'Need it today?' : 'Need it this soon?'} Send your order and we will tell you on WhatsApp if we can make it. It is booked only after we say yes.`;
+};
+
 /** Returns what is wrong with a date, or '' when it is fine. */
-export function dateProblem(iso: string, today: string, fullDates: readonly string[], lang: Lang = 'en', notice = 0, dayOff = false): string {
+export function dateProblem(iso: string, today: string, fullDates: readonly string[], lang: Lang = 'en', dayOff = false, first = today): string {
   const hi = lang === 'hi';
   if (!iso) return hi ? 'वह तारीख़ चुनें जब केक चाहिए।' : 'Choose the date you need it.';
   if (iso < today) return hi ? 'यह तारीख़ बीत चुकी है। आगे की तारीख़ चुनें।' : 'That date has passed. Choose a later one.';
-  const earliest = addDays(today, notice);
-  if (iso < earliest) return hi
-    ? `कस्टम केक के लिए यह तारीख़ बहुत जल्दी है। सबसे पहली तारीख़: ${niceDate(earliest, lang)}।`
-    : `That is too soon for a custom cake. The earliest date is ${niceDate(earliest)}.`;
+  if (iso < first) return hi ? 'आज के लिए दुकान बंद हो चुकी है। आगे की तारीख़ चुनें।' : 'We have closed for today. Choose a later date.';
   if (dayOff) return hi ? 'उस दिन हम बंद रहते हैं। दूसरी तारीख़ चुनें।' : 'We are closed that day. Choose another date.';
   if (fullDates.includes(iso)) return hi ? 'उस दिन की सारी बुकिंग हो चुकी है। दूसरी तारीख़ चुनें या हमें कॉल करें।' : 'We are fully booked that day. Choose another date, or call us.';
   return '';
@@ -56,7 +66,7 @@ export function cakeMessage(o: CakeOrder, lang: Lang = 'en'): string {
   return [
     hi ? 'नमस्ते Dessert Delights, मुझे एक केक चाहिए।' : 'Hello Dessert Delights, I would like a cake.', '',
     ...lines.filter(([, , answer]) => answer).map(([en, inHindi, answer]) => `${hi ? inHindi : en}: ${answer}`), '',
-    hi ? 'कृपया क़ीमत बताएँ और यह भी कि इस तारीख़ पर केक मिल सकता है या नहीं।' : 'Please confirm the price and whether this date is available.',
+    o.rush ? (hi ? 'मुझे केक जल्दी चाहिए। कृपया बताएँ कि बन पाएगा या नहीं, और क़ीमत भी।' : 'I need it at short notice. Please tell me if you can make it, and the price.') : hi ? 'कृपया क़ीमत बताएँ और यह भी कि इस तारीख़ पर केक मिल सकता है या नहीं।' : 'Please confirm the price and whether this date is available.',
   ].join('\n');
 }
 

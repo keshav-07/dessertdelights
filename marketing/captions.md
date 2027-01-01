@@ -26,7 +26,7 @@ Which one is your favourite?
 2. Send it on WhatsApp, and we reply with the price
 3. Collect it from Gajadhar Bhagat Road, near Vodafone Tower
 
-Please order 1 day before for our regular cakes and 2 days before for custom cakes.
+Please order 1 day before for our regular cakes and 2 days before for custom cakes. Need it today? Ask us, and we will tell you if we can make it.
 
 #Naugachhia #CakeOrder #HomemadeCakes
 

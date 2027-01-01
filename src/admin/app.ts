@@ -1,6 +1,6 @@
 /** The owner's page: five tabs, one job per screen, and always one obvious next button. */
 import { h, type Child } from '../lib/dom.ts';
-import { niceDate, whatsappLink } from '../lib/order.ts';
+import { isRush, niceDate, whatsappLink } from '../lib/order.ts';
 import { hindi, occasions } from '../lib/cake.ts';
 import { cakeFlavours, cartOrder } from '../data/cake-catalogue.ts';
 import { advanceDue, canMove, clock, cleanPhone, closedOn, dayName, dueNow, isDayOff, offerMessage, orderNo, rupees, similar, stepMessage, stepNames, steps, weekday, wishMessage, type Offer, type Status, type Wish } from '../lib/shop.ts';
@@ -69,6 +69,8 @@ const what = (o: Order) => cart(o)?.cakes || [o.details.what, word(o.details.occ
 const trackLink = (o: Order) => `${location.origin}${o.lang === 'hi' ? '/hi' : ''}/order/#${o.token}`;
 const tell = (o: Order, fresh = '') => { location.href = whatsappLink(o.phone, stepMessage(o, trackLink(o), o.lang, niceDate(o.due, o.lang), fresh)); };
 const asks = (o: Order) => Boolean(o.wish && !o.wish.answer && openOrder(o));
+/** A website order that came sooner than the usual notice and still waits for a yes. */
+const rush = (o: Order) => o.status === 'new' && o.source === 'website' && isRush(o.due, new Date(Date.parse(o.created) + 5.5 * 3600_000).toISOString().slice(0, 10), o.details.what ? 'cake' : 'custom');
 const needsHer = (o: Order) => o.status === 'new' || Boolean(o.claim && o.status !== 'cancelled') || asks(o);
 const noteOf = (o: Order) => all.customers.find((c) => c.id === o.customer)?.note ?? '';
 
@@ -168,7 +170,7 @@ const firstReplies = (): Reply[] => { const off = all.settings.daysOff ?? [], ho
   { name: 'How to order', en: `Please choose your cake here. It takes about two minutes: ${location.origin}/custom-cakes/`, hi: `अपना केक यहाँ चुनें, लगभग दो मिनट लगते हैं: ${location.origin}/hi/custom-cakes/` },
   { name: 'Payment', en: 'You can pay by UPI to {upi}. Please send us a screenshot after paying.', hi: 'आप {upi} पर UPI से भुगतान कर सकते हैं। भुगतान के बाद स्क्रीनशॉट भेज दें।' },
   { name: 'Fully booked', en: 'Sorry, we are fully booked for that day. Would another date work for you?', hi: 'माफ़ कीजिए, उस दिन की सारी बुकिंग हो चुकी है। क्या कोई और तारीख़ चलेगी?' },
-  { name: 'Notice needed', en: 'Regular cakes need 1 day and custom cakes need 2 days.', hi: 'सामान्य केक के लिए 1 दिन और कस्टम केक के लिए 2 दिन चाहिए।' },
+  { name: 'Notice needed', en: 'We usually need 1 day for regular cakes and 2 days for custom cakes.', hi: 'आम तौर पर सामान्य केक के लिए 1 दिन और कस्टम केक के लिए 2 दिन चाहिए।' },
 ]; };
 /** The payment reply waits until her UPI ID is saved, so a customer never gets a message with a gap in it. */
 const replyList = () => (all.settings.replies ?? firstReplies()).filter((x) => all.settings.upi || !`${x.en}${x.hi}`.includes('{upi}'));
@@ -259,7 +261,7 @@ function orders() {
   const on = (o: Order) => daysTo(o.due), calm = open.filter((o) => !needsHer(o));
   const groups: [string, Order[]][] = show === 'past' ? [['', past.slice(0, 100)]] : [[T('Needs you now', 'अभी देखना है'), open.filter(needsHer)], [T('Today', 'आज'), calm.filter((o) => on(o) <= 0)], [T('Tomorrow', 'कल'), calm.filter((o) => on(o) === 1)], [T('Later', 'बाद में'), calm.filter((o) => on(o) > 1)]];
   const card = (o: Order) => { const tap = show === 'open' && nextTap(o); return h('section', { className: 'card job' }, h('button', { type: 'button', className: 'open', onclick: () => go(() => order(o.id)) },
-    h('span', { className: 'row' }, h('b', { textContent: o.name }), h('span', { className: `tag ${o.claim || asks(o) ? 'claim' : o.status}`, textContent: o.claim ? T('Says paid', 'भुगतान बताया') : asks(o) ? T('Wants a change', 'बदलाव चाहिए') : stepName(o.status) })),
+    h('span', { className: 'row' }, h('b', { textContent: o.name }), h('span', { className: `tag ${o.claim || asks(o) ? 'claim' : rush(o) ? 'rush' : o.status}`, textContent: o.claim ? T('Says paid', 'भुगतान बताया') : asks(o) ? T('Wants a change', 'बदलाव चाहिए') : rush(o) ? o.due === all.today ? T('Needed today', 'आज ही चाहिए') : T('Needed soon', 'जल्दी चाहिए') : stepName(o.status) })),
     h('span', { textContent: [near(o.due), clock(o.details.time, hi ? 'hi' : 'en'), what(o)].filter(Boolean).join(' · ') }),
     o.price !== null && h('span', { className: 'soft', textContent: o.paid >= o.price ? T(`${rupees(o.price)}, paid in full`, `${rupees(o.price)}, पूरा मिल गया`) : T(`${rupees(o.price)}, ${rupees(o.price - o.paid)} left`, `${rupees(o.price)}, ${rupees(o.price - o.paid)} बाक़ी`) }),
     o.offer?.liked && canMove(o.status) && h('span', { className: 'soft', textContent: T('❤️ Likes your picture', '❤️ आपकी फ़ोटो पसंद आई') })), tap); };
@@ -304,7 +306,9 @@ function order(id: number) {
     const newNote = () => (note.value.trim() === o.note ? '' : note.value.trim());
     const past = similar(o, all.orders, all.settings.perKg), helper = past.length > 0 && h('div', { className: 'helper' }, h('b', { textContent: T('Cakes like this one before', 'पहले बने ऐसे केक') }), ...past.map((x) => h('div', { className: 'row' }, h('span', { className: 'soft', textContent: `${what(x)} · ${near(x.due)}` }), button(rupees(x.price!), () => { price.value = String(x.price); price.dispatchEvent(new Event('input')); }, 'mini'))), h('span', { className: 'small', textContent: T('Tap an amount to use it, then change it if you like.', 'रक़म दबाने पर वह लिख जाएगी, फिर चाहें तो बदलें।') }));
     const money = [!known && helper, field(T('Price (₹)', 'क़ीमत (₹)'), price, known ? T('Added up from the cart at your website prices.', 'वेबसाइट की क़ीमत से कार्ट का जोड़।') : ''), advance.row, h('details', { open: Boolean(o.note) }, h('summary', { textContent: T('Add a message', 'संदेश जोड़ें') }), field(T('Message to the customer', 'ग्राहक के लिए संदेश'), note, T('Sent once, with the price.', 'क़ीमत के साथ एक ही बार जाता है।')))];
-    if (o.status === 'new') next = h('section', { className: 'card' }, title(1, known ? T('Accept this order', 'यह ऑर्डर लें') : T('Set the price', 'क़ीमत बताएँ')), ...money, button(T('Send price on WhatsApp', 'WhatsApp पर क़ीमत भेजें'), () => change(body(), true)), button(T('Already agreed: confirm now', 'बात हो गई: अभी पक्का करें'), () => change({ ...body(), status: 'confirmed' }, true, newNote()), 'btn second wide'));
+    if (o.status === 'new') next = h('section', { className: 'card' }, title(1, known ? T('Accept this order', 'यह ऑर्डर लें') : T('Set the price', 'क़ीमत बताएँ')),
+      rush(o) && h('div', { className: 'hurry' }, h('b', { textContent: T(`Needed ${o.due === all.today ? 'today' : near(o.due) === 'Tomorrow' ? 'tomorrow' : `on ${near(o.due)}`}. Can you make it?`, `${near(o.due)} ही चाहिए। बन पाएगा?`) }), h('span', { textContent: T('If yes, send the price below. If not, tell the customer now.', 'हाँ, तो नीचे से क़ीमत भेजें। नहीं, तो ग्राहक को अभी बता दें।') }), button(T('Sorry, cannot make it', 'माफ़ करें, नहीं बन पाएगा'), async () => { if (sure(T('Say no to this order and tell the customer on WhatsApp?', 'इस ऑर्डर को मना करके ग्राहक को WhatsApp पर बताएँ?'))) await change({ status: 'cancelled' }, true, o.lang === 'hi' ? 'माफ़ कीजिए, इतने कम समय में हम यह केक नहीं बना पाएँगे। क्या कोई और दिन चलेगा?' : 'Sorry, we cannot make this cake in such a short time. Would another day work for you?'); }, 'btn second wide')),
+      ...money, button(T('Send price on WhatsApp', 'WhatsApp पर क़ीमत भेजें'), () => change(body(), true)), button(T('Already agreed: confirm now', 'बात हो गई: अभी पक्का करें'), () => change({ ...body(), status: 'confirmed' }, true, newNote()), 'btn second wide'));
     else {
       const ahead = advanceDue(o), sum = cash();
       next = h('section', { className: 'card' }, title(2, T('Confirm the order', 'ऑर्डर पक्का करें')), h('p', { textContent: [`${T('Price', 'क़ीमत')} ${rupees(o.price ?? 0)}`, o.advance ? `${T('Advance', 'एडवांस')} ${rupees(o.advance)}` : T('No advance', 'एडवांस नहीं'), o.paid > 0 && `${T('Received', 'मिला')} ${rupees(o.paid)}`].filter(Boolean).join(' · ') }),

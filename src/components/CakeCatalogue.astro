@@ -9,7 +9,7 @@ interface Props { lang: Lang }
 const { lang } = Astro.props;
 const t = translator(lang), to = linker(lang);
 ---
-<div class="catalogue" data-cake-catalogue data-phone={b.whatsapp} data-notice={b.noticeDays.cake} data-custom-url={to('/custom-cakes/')}>
+<div class="catalogue" data-cake-catalogue data-phone={b.whatsapp} data-custom-url={to('/custom-cakes/')}>
   <div class="cart-strip" data-cart-strip aria-live="polite" hidden>
     <div><strong data-cart-count>0</strong> <span>{t('items in your cart', 'आइटम आपके कार्ट में')}</span><span class="cart-total" data-cart-total>₹0</span></div>
     <button class="btn cart-view" type="button" data-cart-view>{t('View cart', 'कार्ट देखें')}</button>
@@ -58,6 +58,7 @@ const t = translator(lang), to = linker(lang);
         <label>{t('WhatsApp number', 'WhatsApp नंबर')}<input data-customer-phone type="tel" inputmode="tel" autocomplete="tel" maxlength="20" required /></label>
         <label>{t('Date you need the cake', 'केक किस तारीख़ को चाहिए')}<input data-order-date type="date" required /></label>
       </div>
+      <p class="rush" data-rush role="status">{t('Need it today? You can pick today, and we will confirm.', 'आज ही चाहिए? आज की तारीख़ चुन सकते हैं, हम बताकर पक्का करेंगे।')}</p>
       <p class="checkout-error" data-checkout-error role="alert"></p>
       <button class="btn wide" type="button" data-checkout>{t('Place order & continue to WhatsApp', 'ऑर्डर करें और WhatsApp पर जाएँ')}</button>
     </div>
@@ -68,7 +69,7 @@ const t = translator(lang), to = linker(lang);
   </div>
 </div>
 <script>
-  import { whatsappLink } from '../lib/order.ts';
+  import { dateProblem, firstDay, isoDate, isRush, rushNote, whatsappLink } from '../lib/order.ts';
   import { plain } from '../data/cake-catalogue.ts';
   type CartItem = { key: string; name: string; size: string; price: number; quantity: number };
   const money = (n: number) => '₹' + n.toLocaleString('en-IN');
@@ -144,19 +145,23 @@ const t = translator(lang), to = linker(lang);
       });
     }
     const dateInput = root.querySelector<HTMLInputElement>('[data-order-date]')!;
-    dateInput.min = new Date(Date.now() - new Date().getTimezoneOffset() * 60000 + Number(root.dataset.notice) * 86_400_000).toISOString().slice(0, 10);
+    const rushBox = root.querySelector<HTMLElement>('[data-rush]')!, askToday = rushBox.textContent!, lang = hi ? 'hi' : 'en';
+    const rush = () => dateInput.value >= isoDate(new Date()) && isRush(dateInput.value, isoDate(new Date()), 'cake');
+    dateInput.min = firstDay(new Date());
+    const showRush = () => { const now = rush(); rushBox.classList.toggle('on', now); rushBox.textContent = now ? rushNote(dateInput.value, isoDate(new Date()), lang) : askToday; rushBox.hidden = !now && (Boolean(dateInput.value) || dateInput.min !== isoDate(new Date())); };
+    dateInput.addEventListener('change', showRush); showRush();
     root.querySelector<HTMLButtonElement>('[data-checkout]')?.addEventListener('click', async () => {
       const button = root.querySelector<HTMLButtonElement>('[data-checkout]')!;
       const error = root.querySelector<HTMLElement>('[data-checkout-error]')!;
       const customer = root.querySelector<HTMLInputElement>('[data-customer-name]')!.value.trim();
       const phoneRaw = root.querySelector<HTMLInputElement>('[data-customer-phone]')!.value.trim();
       const phone = phoneRaw.replace(/\D/g, '').replace(/^91(?=\d{10}$)/, '');
-      const due = dateInput.value;
+      const due = dateInput.value, hurry = rush();
       if (!items.length) { error.textContent = hi ? 'पहले कार्ट में केक जोड़ें।' : 'Add a cake to your cart first.'; return; }
       if (!customer) { error.textContent = hi ? 'अपना नाम लिखें।' : 'Enter your name.'; return; }
       if (!/^\d{10}$/.test(phone)) { error.textContent = hi ? '10 अंकों का मोबाइल नंबर लिखें।' : 'Enter a valid 10-digit mobile number.'; return; }
-      if (!due) { error.textContent = hi ? 'वह तारीख़ चुनें जब केक चाहिए।' : 'Choose the date you need the cake.'; return; }
-      if (due < dateInput.min) { error.textContent = hi ? 'केक के लिए कम से कम 1 दिन चाहिए। अगली तारीख़ चुनें, या जल्दी हो तो WhatsApp पर पूछें।' : 'We need at least 1 day for a cake. Choose a later date, or ask us on WhatsApp if it is urgent.'; return; }
+      const wrongDay = dateProblem(due, isoDate(new Date()), [], lang, false, firstDay(new Date()));
+      if (wrongDay) { error.textContent = wrongDay; return; }
       error.textContent = '';
       const sum = items.reduce((n, x) => n + x.price * x.quantity, 0);
       const orderLines = items.map((x) => `• ${x.name} — ${x.size} × ${x.quantity} = ${money(x.price * x.quantity)}`);
@@ -170,8 +175,8 @@ const t = translator(lang), to = linker(lang);
         if (!response.ok) throw new Error(result.error || (hi ? 'ऑर्डर सेव नहीं हुआ।' : 'Could not save the order.'));
         const track = `${location.origin}${hi ? '/hi' : ''}/order/#${result.token}`;
         const message = hi
-          ? [`नमस्ते Dessert Delights, मुझे ऑर्डर करना है।`, `ऑर्डर नंबर: ${result.no}`, `नाम: ${customer}`, `मोबाइल: ${phone}`, `तारीख़: ${new Date(`${due}T00:00:00`).toLocaleDateString('hi-IN')}`, '', 'ऑर्डर:', ...orderLines, '', `कुल: ${money(sum)}`, `ऑर्डर ट्रैक करें: ${track}`, 'कृपया उपलब्धता और पिकअप/डिलीवरी की पुष्टि करें।'].join('\n')
-          : ['Hello Dessert Delights, I would like to place an order.', `Order number: ${result.no}`, `Customer: ${customer}`, `WhatsApp: ${phone}`, `Required date: ${new Date(`${due}T00:00:00`).toLocaleDateString('en-IN')}`, '', 'Order items:', ...orderLines, '', `Subtotal: ${money(sum)}`, `Track order: ${track}`, 'Please confirm availability and pickup/delivery.'].join('\n');
+          ? [`नमस्ते Dessert Delights, मुझे ऑर्डर करना है।`, `ऑर्डर नंबर: ${result.no}`, `नाम: ${customer}`, `मोबाइल: ${phone}`, `तारीख़: ${new Date(`${due}T00:00:00`).toLocaleDateString('hi-IN')}`, '', 'ऑर्डर:', ...orderLines, '', `कुल: ${money(sum)}`, `ऑर्डर ट्रैक करें: ${track}`, hurry ? 'मुझे केक जल्दी चाहिए। कृपया बताएँ कि बन पाएगा या नहीं, और पिकअप/डिलीवरी भी।' : 'कृपया उपलब्धता और पिकअप/डिलीवरी की पुष्टि करें।'].join('\n')
+          : ['Hello Dessert Delights, I would like to place an order.', `Order number: ${result.no}`, `Customer: ${customer}`, `WhatsApp: ${phone}`, `Required date: ${new Date(`${due}T00:00:00`).toLocaleDateString('en-IN')}`, '', 'Order items:', ...orderLines, '', `Subtotal: ${money(sum)}`, `Track order: ${track}`, hurry ? 'I need it at short notice. Please tell me if you can make it, and confirm pickup/delivery.' : 'Please confirm availability and pickup/delivery.'].join('\n');
         try { localStorage.removeItem(key); } catch { /* Order is already saved. */ }
         items = []; save(); render();
         window.location.href = whatsappLink(root.dataset.phone || '', message);
@@ -191,6 +196,7 @@ const t = translator(lang), to = linker(lang);
   }
 </script>
 <style>
+  .rush { margin:0; font-size:15px; } .rush.on { padding:12px 16px; border-radius:16px; background:linear-gradient(100deg,#ffe2a8,#ffd0c2); color:#3d2400; font-weight:600; }
   .catalogue-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
   .cake-card { display:flex; flex-direction:column; overflow:hidden; border-radius:var(--card-r); background:linear-gradient(170deg,#fff 55%,#ffece6); box-shadow:var(--shadow-sm); transition:transform .25s,box-shadow .25s; }
   .cake-card:has(:global(.card-stepper:not([hidden]))) { box-shadow:0 0 0 2px var(--cherry),var(--shadow-sm); }

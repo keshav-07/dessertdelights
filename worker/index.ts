@@ -122,7 +122,8 @@ async function placeOrder(db: Database, request: Request, tell: Tell) {
   await limit(db, request, 'order', 6, 60);
   const { no, token } = await addOrder(db, body, 'website');
   const name = text(body.customer, 60), day = `${due.slice(8)}/${due.slice(5, 7)}`;
-  tell(`New order ${no}: ${name}, for ${day}`, `नया ऑर्डर ${no}: ${name}, ${day} के लिए`);
+  const rush = due === today();
+  tell(`${rush ? 'NEEDED TODAY: order' : 'New order'} ${no}: ${name}, for ${rush ? 'today. Can you make it?' : day}`, rush ? `आज ही चाहिए: ऑर्डर ${no}: ${name}। बन पाएगा?` : `नया ऑर्डर ${no}: ${name}, ${day} के लिए`);
   return reply({ no, token }, 201);
 }
 async function findOrder(db: Database, request: Request): Promise<Row> {

@@ -39,6 +39,7 @@ This is the owner-input and longer-term checklist. For the authoritative current
 - [ ] By December 2027: 2028 dates for the festivals that move (Holi, Eid, Rakhi, Janmashtami, Ganesh Chaturthi, Durga Puja, Diwali, Chhath) in `src/lib/festival.ts`
 
 ### Done
+- [x] Same-day orders: customers can pick today (until 9 PM); the owner gets a "Needed today" order to accept or decline
 - [x] Owner app home page: greeting card with today's figures, four quick buttons, and Open and Finished as tabs
 - [x] Owner app: full-size logo icon for the phone, logo in the header, its own alert symbol
 - [x] Cake form: the colour is typed in the customer's own words, no colour buttons; round and one tier are chosen to begin with

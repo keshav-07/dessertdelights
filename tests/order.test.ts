@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { cakeMessage, dateProblem, isoDate, reminderFile, whatsappLink } from '../src/lib/order.ts';
+import { cakeMessage, dateProblem, firstDay, isoDate, isRush, reminderFile, whatsappLink } from '../src/lib/order.ts';
 import { colours, colourWords, designFromHash, designToHash, drawCake, hindi, occasions, letterColour, luminance, shapes } from '../src/lib/cake.ts';
 
 const order = { occasion: 'Birthday', date: '2027-02-14', shape: 'Heart', tiers: '', colour: 'Mint', name: ' Aarav ', size: '', idea: 'Rockets & stars', photo: 'No', handover: 'Pickup' };
@@ -59,8 +59,8 @@ test('design link survives a round trip and rejects nonsense', () => {
   assert.deepEqual([colourWords('#F9B4BD', 'en'), colourWords('#f9b4bd', 'hi'), colourWords('#12ab9f', 'en'), colourWords('Sky blue', 'en')], ['Blush', 'हल्का गुलाबी', '', 'Sky blue']);
   assert.deepEqual(designFromHash(designToHash({ name: '', occasion: 'Birthday', shape: '', tiers: 0, colour: '' })), { occasion: 'Birthday' }, 'nothing chosen stays not chosen');
 });
-test('custom cakes need their notice period', () => {
-  assert.match(dateProblem('2026-12-31', '2026-12-30', [], 'en', 2), /too soon.*1 January/);
-  assert.equal(dateProblem('2027-01-01', '2026-12-30', [], 'en', 2), '');
-  assert.match(dateProblem('2026-12-31', '2026-12-30', [], 'hi', 2), /जल्दी.*1 जनवरी/);
+test('a cake can be asked for today until closing time, as a rush order', () => {
+  assert.equal(firstDay(new Date(2026, 11, 30, 20, 59)), '2026-12-30'); assert.equal(firstDay(new Date(2026, 11, 31, 21, 0)), '2027-01-01');
+  assert.equal(dateProblem('2026-12-30', '2026-12-30', []), ''); assert.match(dateProblem('2026-12-30', '2026-12-30', [], 'en', false, '2026-12-31'), /closed for today/);
+  assert.deepEqual(['2026-12-30', '2026-12-31', '2027-01-01'].map((d) => [isRush(d, '2026-12-30', 'cake'), isRush(d, '2026-12-30', 'custom')]), [[true, true], [false, true], [false, false]]);
 });
