@@ -42,6 +42,7 @@ This is the owner-input and longer-term checklist. For the authoritative current
 
 ### Done
 - [x] What each cake is made of: a short line on every card and a description on its page, in both languages, editable in the owner's app
+- [x] Bento cakes and Customise your cake each have their own container on the homepage
 - [x] All WhatsApp messages rewritten: short, the order at a glance, what is left to pay, where to pick up, one link (English and Hindi)
 - [x] My bakery updates itself when a new version is out, and shows a cake's new name everywhere, old orders and stock included
 - [x] Whipped ganache is now called Chocolate fudge; old links, carts and orders still work
