@@ -28,8 +28,8 @@ const cakeFlavours = flavours.cakes ?? [], help = t('Help me choose', 'चुन
         <InstagramLink lang={lang} class="wide" label={t('Find ideas on Instagram', 'इंस्टाग्राम पर आइडिया देखें')} /></div>
       <label class="field"><b>{t('Name or message on the cake', 'केक पर नाम या संदेश')}</b><input id="c-name" name="name" maxlength="18" autocomplete="off" /></label>
       <Chips lang={lang} legend={t('What is it for?', 'किस मौक़े के लिए?')} name="occasion" options={[...occasions]} />
-      <Chips lang={lang} legend={t('Shape', 'आकार')} name="shape" options={['', ...shapes, 'Another shape']} labels={[help, ...[...shapes, 'Another shape'].map((x) => t(x, hindi[x]!))]} />
-      <Chips lang={lang} legend={t('Tiers', 'मंज़िलें')} name="tiers" options={['', ...tiers]} labels={[help, ...tiers.map((x) => t(x, hindi[x]!))]} id="tiers" />
+      <Chips lang={lang} legend={t('Shape', 'आकार')} name="shape" selected={1} options={['', ...shapes, 'Another shape']} labels={[help, ...[...shapes, 'Another shape'].map((x) => t(x, hindi[x]!))]} />
+      <Chips lang={lang} legend={t('Tiers', 'मंज़िलें')} name="tiers" selected={1} options={['', ...tiers]} labels={[help, ...tiers.map((x) => t(x, hindi[x]!))]} id="tiers" />
       <label class="field"><b>{t('Colour', 'रंग')}</b><input id="c-colour" name="colour" maxlength="60" autocomplete="off" /><span class="small">{t('Type the colour you want, like light pink and white. Leave it empty if you are not sure.', 'जो रंग चाहिए वह लिखें, जैसे हल्का गुलाबी और सफ़ेद। पक्का न हो तो ख़ाली छोड़ दें।')}</span></label>
       <button type="button" class="btn wide" id="next">{t('Next: date and details', 'आगे: तारीख़ और जानकारी')}</button>
       </div>
@@ -228,6 +228,9 @@ const cakeFlavours = flavours.cakes ?? [], help = t('Help me choose', 'चुन
   // Photos are made light on the phone, and sent once the order has its number.
   let pics: Blob[] = [];
   const picsAdd = $('pics-add'), picsBox = $<HTMLInputElement>('c-pics');
+  // Round and one tier, until the customer taps something else or a photo shows the look.
+  const usualLook = [['shape', 'Round'], ['tiers', 'One tier']] as const, chosen = new Set<string>();
+  form.addEventListener('change', (e) => { chosen.add((e.target as HTMLInputElement).name); });
   const showPics = () => {
     $('pics').replaceChildren(...pics.map((p, i) => {
       const box = document.createElement('div'), img = document.createElement('img'), off = Object.assign(document.createElement('button'), { type: 'button', ariaLabel: lang === 'hi' ? `फ़ोटो ${i + 1} हटाएँ` : `Remove photo ${i + 1}` });
@@ -237,7 +240,10 @@ const cakeFlavours = flavours.cakes ?? [], help = t('Help me choose', 'चुन
     picsAdd.hidden = pics.length >= 3; $('no-pics').hidden = pics.length > 0;
     // With a photo, a look nobody chose means "like the photo", so the order never says something the photo does not.
     const words = pics.length ? (lang === 'hi' ? 'जैसा फ़ोटो में है' : 'As in my photo') : (lang === 'hi' ? 'चुनने में मदद करें' : 'Help me choose');
-    for (const name of ['shape', 'tiers']) form.querySelector(`input[name="${name}"][value=""] + span`)!.textContent = words;
+    for (const [name, usual] of usualLook) {
+      form.querySelector(`input[name="${name}"][value=""] + span`)!.textContent = words;
+      if (!chosen.has(name) && value(name) === (pics.length ? usual : '')) form.querySelector<HTMLInputElement>(`input[name="${name}"][value="${pics.length ? '' : usual}"]`)!.checked = true;
+    }
     draw();
   };
   picsBox.addEventListener('change', async () => {
