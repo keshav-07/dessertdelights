@@ -21,7 +21,7 @@ This is the owner-input and longer-term checklist. For the authoritative current
 - [ ] Delivery area and charges, and how early to order items other than cakes
 - [ ] Should the house number be shown?
 - [ ] FSSAI number, if registered
-- [ ] Someone reads the Hindi pages once
+- [ ] A Hindi speaker reads the Hindi pages once (mistakes corrected on 1 January 2027)
 - [ ] Buy the domain (suggested: dessertdelightsbakery.in, free on 28 December 2026), connect it, then connect Google Search Console and submit the sitemap
 - [ ] Put the new link on the Google listing, the Instagram bio and in `marketing/captions.md`, then post the launch posts
 - [ ] Shruti's OK for the "Meet Shruti" post
@@ -39,6 +39,8 @@ This is the owner-input and longer-term checklist. For the authoritative current
 - [ ] By December 2027: 2028 dates for the festivals that move (Holi, Eid, Rakhi, Janmashtami, Ganesh Chaturthi, Durga Puja, Diwali, Chhath) in `src/lib/festival.ts`
 
 ### Done
+- [x] Hindi pages read through and corrected (spelling, grammar, "आपका कार्ट", and titles that could be misread)
+- [x] "How ordering works" moved between the cakes and the delivered orders, in its own maroon panel
 - [x] Each cake's link shows its own picture when shared on WhatsApp. After changing a cake photo, run `node scripts/share-cards.mjs`
 - [x] "Make one like this" adds that cake's photo to the order form, and it goes to the bakery with the order
 - [x] Cake cards redesigned: one-tap weights (1, 2, 3 pound), clear + and − buttons, cleaned photos; a new picture of three real cakes for custom cakes

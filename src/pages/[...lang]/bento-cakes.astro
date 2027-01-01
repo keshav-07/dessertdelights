@@ -19,7 +19,7 @@ const lang = toLang(Astro.params.lang), t = translator(lang), to = linker(lang);
     </div>
     <section class="flavours">
       <h2>{t('Choose from 13 flavours', '13 फ़्लेवर में से चुनें')}</h2>
-      <p class="lead">{t('Every flavour is available as a half-pound Bento cake.', 'हर फ़्लेवर आधा पाउंड बेंटो केक के रूप में उपलब्ध है।')}</p>
+      <p class="lead">{t('Every flavour is available as a half-pound Bento cake.', 'हर फ़्लेवर आधे पाउंड के बेंटो केक में मिलता है।')}</p>
       <ul>{cakeCatalogue.map((cake) => <li><img src={`/${cake.image}`} alt={t(`${cake.name} cake`, `${cake.nameHi} केक`)} loading="lazy" /><div><h3>{t(cake.name, cake.nameHi)}</h3><p>₹{bentoPrice(cake.prices[0].rupees).toLocaleString('en-IN')}</p></div></li>)}</ul>
     </section>
   </div></section>

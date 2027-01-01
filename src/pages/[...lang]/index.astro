@@ -40,16 +40,16 @@ const thisYear = new Date().getFullYear(), looks = festivals.map((f) => ({ id: f
     </div>
   </section>
 
-  <section class="band cream">
-    <div class="wrap">
-      <h2>{t('Recently Delivered Orders', 'हाल ही में दिए गए ऑर्डर')}</h2>
-      <Gallery lang={lang} id="cakes" top={homePicks} skip={['castle', 'twotheme', 'initials', 'lovebox', 'petals', 'rosebox', 'goldrose', 'petalpaint']} />
-      <p class="more btns"><InstagramLink lang={lang} label={t('More cakes on Instagram', 'इंस्टाग्राम पर और केक')} /><a class="btn second" href={to('/cakes/')}>{t('See all our cakes', 'सारे केक देखें')}</a></p>
-    </div>
+  <section class="band cream how">
+    <div class="wrap"><div class="panel"><h2>{t('How ordering works', 'ऑर्डर कैसे करें')}</h2><Steps lang={lang} /></div></div>
   </section>
 
   <section class="band cream">
-    <div class="wrap"><h2>{t('How ordering works', 'ऑर्डर कैसे करें')}</h2><Steps lang={lang} /></div>
+    <div class="wrap">
+      <h2>{t('Recently Delivered Orders', 'हाल ही में डिलीवर हुए ऑर्डर')}</h2>
+      <Gallery lang={lang} id="cakes" top={homePicks} skip={['castle', 'twotheme', 'initials', 'lovebox', 'petals', 'rosebox', 'goldrose', 'petalpaint']} />
+      <p class="more btns"><InstagramLink lang={lang} label={t('More cakes on Instagram', 'इंस्टाग्राम पर और केक')} /><a class="btn second" href={to('/cakes/')}>{t('See all our cakes', 'सारे केक देखें')}</a></p>
+    </div>
   </section>
 
   <section class="band">
@@ -137,4 +137,7 @@ const thisYear = new Date().getFullYear(), looks = festivals.map((f) => ({ id: f
     .go { grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; max-width: none; margin-top: 18px; } .go .btn { padding-inline: 8px; } .go :global(.insta) { grid-column: 1 / -1; }
   }
   @media (min-width: 700px) { .hero :global(.art) { max-width: 500px; margin-inline: auto; } .hero .wrap { padding-block: 32px 44px; } }
+  /* A maroon panel, so the cakes you can order and the cakes already delivered do not run together. */
+  .band.how { padding-block: 0; background: linear-gradient(rgb(255, 250, 240), rgb(253, 236, 235)); } .panel { padding: clamp(26px, 4vw, 48px); border-radius: clamp(24px, 3vw, 36px); background: radial-gradient(circle at 12% 0, #a51f42, transparent 55%), linear-gradient(135deg, var(--cherry), var(--maroon) 60%, var(--maroon-deep)); box-shadow: var(--shadow); color: #fff4ec; }
+  .panel h2, .panel :global(h3) { color: #fff; } .panel :global(ol i) { background: linear-gradient(160deg, #fff, #ffd5d0); color: var(--maroon); }
 </style>

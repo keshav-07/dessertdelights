@@ -34,3 +34,8 @@ test('a cart order is added up from our own prices, never from the amounts sent 
   assert.equal(cartOrder('• Bento Rasmalai — 2 Pounds × 1 = ₹5'), null);
   assert.equal(cartOrder('• Unknown — 2 Pounds × 1 = ₹5'), null); assert.equal(cartOrder('Two boxes of cookies'), null); assert.equal(cartOrder(undefined), null);
 });
+
+test('Hindi orders saved with the older spelling still match', () => {
+  for (const name of ['ब्लैक फॉरेस्ट', 'ब्लैक फ़ॉरेस्ट']) assert.equal(cartOrder(`• ${name} — 1 पाउंड × 2 = ₹1,100`)?.total, 1100);
+  assert.ok(cartOrder('• बेंटो चॉकलेट ट्रफल — ½ पाउंड × 1 = ₹450'));
+});

@@ -77,7 +77,7 @@ const description = t(`A freshly prepared ${cake.name.toLowerCase()} cake from D
     root.querySelector('[data-rating]')!.textContent=reviews.length?avg.toFixed(1)+' ★':'—';
     root.querySelector('[data-average]')!.textContent=reviews.length?avg.toFixed(1)+' / 5':'—';
     root.querySelector('[data-count]')!.textContent=reviews.length?(hi?reviews.length+' रिव्यू':reviews.length+' reviews'):(hi?'अभी कोई रेटिंग नहीं':'No ratings yet');
-    list.innerHTML=reviews.length?reviews.map((x:any)=>'<article class="review-card"><div class="review-stars">'+ '★'.repeat(x.stars)+'☆'.repeat(5-x.stars)+'</div><b>'+esc(x.name)+'</b><p>'+esc(x.text||'')+'</p>'+(x.photos||[]).map((id:string)=>'<img class="review-photo" src="/photo/'+id+'" alt="Customer cake photo" loading="lazy">').join('')+'</article>').join(''):'<p class="muted">'+(hi?'अभी पहला रिव्यू दें।':'Be the first to review this cake.')+'</p>';
+    list.innerHTML=reviews.length?reviews.map((x:any)=>'<article class="review-card"><div class="review-stars">'+ '★'.repeat(x.stars)+'☆'.repeat(5-x.stars)+'</div><b>'+esc(x.name)+'</b><p>'+esc(x.text||'')+'</p>'+(x.photos||[]).map((id:string)=>'<img class="review-photo" src="/photo/'+id+'" alt="Customer cake photo" loading="lazy">').join('')+'</article>').join(''):'<p class="muted">'+(hi?'पहला रिव्यू आप दें।':'Be the first to review this cake.')+'</p>';
   }
   void load();
   form.addEventListener('submit',async(e)=>{

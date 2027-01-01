@@ -8,12 +8,12 @@ const first = cakeCatalogue[0];
 const initialPrice = bentoPrice(first.prices[0].rupees);
 ---
 <div class="bento-enquiry" data-bento-enquiry data-lang={lang}>
-  <label>{t('Choose a flavour', 'फ्लेवर चुनें')}
+  <label>{t('Choose a flavour', 'फ़्लेवर चुनें')}
     <select>
       {cakeCatalogue.map((flavour) => <option value={flavour.name} data-name-hi={flavour.nameHi} data-price={bentoPrice(flavour.prices[0].rupees)}>{t(flavour.name, flavour.nameHi)}</option>)}
     </select>
   </label>
-  <p>{t('Fixed size: ½ Pound', 'निश्चित आकार: ½ पाउंड')}</p>
+  <p>{t('Fixed size: ½ Pound', 'एक ही साइज़: ½ पाउंड')}</p>
   <p class="bento-price" aria-live="polite">{t('Bento cake price', 'बेंटो केक की क़ीमत')}: ₹{initialPrice.toLocaleString('en-IN')}</p>
   <button class="btn" type="button" data-bento-add>{t('Add to cart', 'कार्ट में जोड़ें')}</button>
   <p class="added" aria-live="polite" hidden><span data-bento-note></span> <a href={to('/#cart')} data-bento-cart>{t('Go to cart', 'कार्ट पर जाएँ')}</a></p>
@@ -31,7 +31,7 @@ const initialPrice = bentoPrice(first.prices[0].rupees);
       const found = items.find((x) => x?.key === id);
       if (found) found.quantity++; else items.push({ key: id, name, size, price: amount(), quantity: 1 });
       added.hidden = false;
-      try { localStorage.setItem(key, JSON.stringify(items)); } catch { note.textContent = hi ? 'कार्ट सेव नहीं हुई। कृपया WhatsApp पर ऑर्डर करें।' : 'Your cart could not be saved. Please order on WhatsApp.'; return; }
+      try { localStorage.setItem(key, JSON.stringify(items)); } catch { note.textContent = hi ? 'कार्ट सेव नहीं हुआ। कृपया WhatsApp पर ऑर्डर करें।' : 'Your cart could not be saved. Please order on WhatsApp.'; return; }
       note.textContent = hi ? `${name} कार्ट में है (${found?.quantity ?? 1})।` : `${name} is in your cart (${found?.quantity ?? 1}).`;
     });
   }

@@ -12,7 +12,7 @@ import { langPaths, linker, toLang, translator } from '../../lib/i18n.ts';
 export const getStaticPaths = () => langPaths;
 const lang = toLang(Astro.params.lang), t = translator(lang), to = linker(lang);
 ---
-<Base lang={lang} title={t('Meet Shruti, the baker | Dessert Delights, Naugachhia', 'श्रुति से मिलिए | Dessert Delights, नवगछिया')} description={t('Shruti started Dessert Delights at home in Naugachhia, and she bakes every cake herself.', 'श्रुति ने नवगछिया में अपने घर से Dessert Delights की शुरुआत की, और हर केक ख़ुद बनाती हैं।')}>
+<Base lang={lang} title={t('Meet Shruti, the baker | Dessert Delights, Naugachhia', 'श्रुति से मिलिए | Dessert Delights, नवगछिया')} description={t('Shruti started Dessert Delights at home in Naugachhia, and she bakes every cake herself.', 'श्रुति ने नवगछिया में अपने घर से Dessert Delights की शुरुआत की, और वे हर केक ख़ुद बनाती हैं।')}>
   <section class="hero"><div class="wrap">
     <div class="face"><Shruti lang={lang} sizes="(min-width: 700px) 420px, 66vw" /></div>
     <div>
