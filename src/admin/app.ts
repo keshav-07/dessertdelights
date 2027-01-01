@@ -94,17 +94,20 @@ function photoPicker(now: string) {
 }
 
 /* ---------- frame ---------- */
+/** A line drawing from our own path data, never from anything typed. */
+const drawn = (d: string) => `<svg viewBox="0 0 24 24"><path d="${d}"/></svg>`;
 const badge = () => all.orders.filter(needsHer).length;
 function frame(title: string, goBack: (() => void) | null, ...inside: Child[]) {
   back = goBack;
-  const tabs: [string, string, string, () => void][] = [['orders', '🧾', T('Orders', 'ऑर्डर'), orders], ['money', '💰', T('Money', 'पैसा'), moneyPage], ['stock', '🧺', T('Stock', 'सामान'), stockPage], ['cakes', '🎂', T('Cakes', 'केक'), cakes], ['more', '☰', T('More', 'और'), morePage]];
+  const tabs: [string, string, string, () => void][] = [['orders', 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6', T('Orders', 'ऑर्डर'), orders], ['money', 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M9 8h6M9 11h6M9 8c4.5 0 4.5 5.5 0 5.5l3.5 3.5', T('Money', 'पैसा'), moneyPage], ['stock', 'M3 10h18l-2 10H5zM8 10l3-6M16 10l-3-6M9.5 13.5v3M14.5 13.5v3', T('Stock', 'सामान'), stockPage], ['cakes', 'M4 20h16M5 20v-7a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v7M5 15c1.8 1.6 3.2 1.6 4.7 0 1.5 1.6 3.1 1.6 4.6 0 1.5 1.6 2.9 1.6 4.7 0M12 11V7.500M12 4.800v.1', T('Cakes', 'केक'), cakes], ['more', 'M4 7h16M4 12h16M4 17h16', T('More', 'और'), morePage]];
   const dots: Record<string, [number, string]> = { orders: [badge(), T('need you', 'देखें')], stock: [buying().length, T('to buy', 'ख़रीदने हैं')] };
   app.replaceChildren(h('header', { className: 'bar-top' }, goBack ? button(T('‹ Back', '‹ पीछे'), close, '') : h('img', { src: '/logo-96.png', alt: '', width: 46, height: 46 }), h('h1', { className: 'grow', textContent: title })),
     h('main', { className: 'page' }, ...inside),
-    h('nav', { className: 'tabs', ariaLabel: T('Main', 'मुख्य') }, ...tabs.map(([id, icon, name, open]) => { const b = h('button', { type: 'button' }, h('span', { textContent: icon, ariaHidden: 'true' }), name, Boolean(dots[id]?.[0]) && h('i', { className: `dot ${id}`, textContent: String(dots[id]![0]), ariaLabel: dots[id]!.join(' ') })); if (id === tab) b.setAttribute('aria-current', 'page'); b.addEventListener('click', () => { tab = id; book = ''; trail.length = 0; history.replaceState({ depth: 0 }, ''); open(); }); return b; })));
+    h('nav', { className: 'tabs', ariaLabel: T('Main', 'मुख्य') }, ...tabs.map(([id, icon, name]) => { const b = h('button', { type: 'button' }, h('span', { ariaHidden: 'true', innerHTML: drawn(icon) }), name, Boolean(dots[id]?.[0]) && h('i', { className: `dot ${id}`, textContent: String(dots[id]![0]), ariaLabel: dots[id]!.join(' ') })); if (id === tab) b.setAttribute('aria-current', 'page'); b.addEventListener('click', () => openTab(id)); return b; })));
   scrollTo(0, 0);
 }
 const home = () => ({ orders, money: moneyPage, stock: stockPage, cakes, more: morePage })[tab]!();
+function openTab(id: string) { tab = id; book = ''; trail.length = 0; history.replaceState({ depth: 0 }, ''); home(); }
 /** The screens opened on top of the tab, and how far down the screen below was. Back always returns to the one she came from. */
 const trail: { open: () => void; at: number }[] = [];
 function go(open: () => void) { trail.push({ open, at: scrollY }); history.pushState({ depth: trail.length }, ''); open(); }
@@ -260,10 +263,14 @@ function orders() {
     h('span', { textContent: [near(o.due), clock(o.details.time, hi ? 'hi' : 'en'), what(o)].filter(Boolean).join(' · ') }),
     o.price !== null && h('span', { className: 'soft', textContent: o.paid >= o.price ? T(`${rupees(o.price)}, paid in full`, `${rupees(o.price)}, पूरा मिल गया`) : T(`${rupees(o.price)}, ${rupees(o.price - o.paid)} left`, `${rupees(o.price)}, ${rupees(o.price - o.paid)} बाक़ी`) }),
     o.offer?.liked && canMove(o.status) && h('span', { className: 'soft', textContent: T('❤️ Likes your picture', '❤️ आपकी फ़ोटो पसंद आई') })), tap); };
+  const hour = new Date().getHours(), greet = hour < 12 ? ['Good morning', 'सुप्रभात'] : hour < 17 ? ['Good afternoon', 'नमस्ते'] : ['Good evening', 'शुभ संध्या'];
+  const bake = open.filter((o) => ['confirmed', 'baking'].includes(o.status) && on(o) <= 0).length, fact = (n: string, name: string, tap: () => void) => h('button', { type: 'button', onclick: tap }, h('b', { textContent: n }), h('span', { textContent: name }));
   frame(T('My bakery', 'मेरी बेकरी'), null,
-    canAlert && !alertsOn && button(T('🔔 Turn on alerts for new orders', '🔔 नए ऑर्डर की सूचना चालू करें'), () => go(alerts), 'btn wide'),
-    h('div', { className: 'tools' }, button(T('+ Add order', '+ ऑर्डर जोड़ें'), () => go(newOrder), 'btn second'), button(T('👩‍🍳 Baking list', '👩‍🍳 बेकिंग लिस्ट'), () => go(baking), 'btn second')),
-    h('div', { className: 'pills' }, ...([['open', T('Open', 'चल रहे'), open.length], ['past', T('Finished', 'पूरे हुए'), past.length]] as [string, string, number][]).map(([k, name, n]) => { const b = h('button', { type: 'button', textContent: `${name} (${n})`, onclick: () => { show = k; orders(); } }); b.setAttribute('aria-pressed', String(k === show)); return b; })),
+    h('section', { className: 'card purse hello' }, h('div', {}, h('h2', { textContent: T(`${greet[0]}, Shruti`, `${greet[1]}, श्रुति`) }), h('span', { textContent: new Date(`${all.today}T00:00`).toLocaleDateString(hi ? 'hi-IN' : 'en-IN', { weekday: 'long', day: 'numeric', month: 'long' }) })),
+      h('div', { className: 'three' }, fact(String(badge()), T('Need you', 'देखने हैं'), () => { if (show !== 'open') { show = 'open'; orders(); } document.querySelector('.when')?.scrollIntoView({ behavior: 'smooth' }); }), fact(String(bake), T('To bake today', 'आज बनाने हैं'), () => { span = 0; go(baking); }), fact(signed(totals(all.money.filter((e) => e.day === all.today)).came), T('Came in today', 'आज आया'), () => openTab('money')))),
+    h('nav', { className: 'quick-four', ariaLabel: T('Quick buttons', 'ज़रूरी बटन') }, ...([['M12 5v14M5 12h14', T('Add order', 'ऑर्डर जोड़ें'), newOrder], ['M9 4h6v3H9zM9 5.5H7a2 2 0 0 0-2 2V19a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7.5a2 2 0 0 0-2-2h-2M8.5 12l1.2 1.2 2-2.2M8.5 17l1.2 1.2 2-2.2M14 12.5h2M14 17.5h2', T('Baking list', 'बेकिंग लिस्ट'), baking], ['M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM4 10h16M8 3v4M16 3v4M9 15l2 2 4-4', T('Calendar', 'कैलेंडर'), calendar], ['M6 3h12v18l-3-2-3 2-3-2-3 2zM9.500 7.500h5M9.500 10.500h5M9.500 7.500c4.500 0 4.500 5.500 0 5.500l3.500 3', T('Add spending', 'ख़र्च लिखें'), spending]] as [string, string, () => void][]).map(([icon, name, open]) => h('button', { type: 'button', onclick: () => go(open) }, h('i', { ariaHidden: 'true', innerHTML: drawn(icon) }), h('span', { textContent: name })))),
+    canAlert && !alertsOn && h('button', { type: 'button', className: 'card nudge', onclick: () => go(alerts) }, h('span', { textContent: '🔔', ariaHidden: 'true' }), h('b', { className: 'grow', textContent: T('Turn on alerts for new orders', 'नए ऑर्डर की सूचना चालू करें') }), h('span', { textContent: '›', ariaHidden: 'true' })),
+    h('div', { className: 'halves', role: 'group', ariaLabel: T('Orders', 'ऑर्डर') }, ...([['open', T('Open orders', 'चल रहे ऑर्डर'), open.length], ['past', T('Finished', 'पूरे हुए'), past.length]] as [string, string, number][]).map(([k, name, n]) => { const b = h('button', { type: 'button', onclick: () => { show = k; const at = scrollY; orders(); scrollTo(0, at); } }, name, ' ', h('b', { textContent: String(n) })); b.setAttribute('aria-pressed', String(k === show)); return b; })),
     ...groups.flatMap(([name, some]) => (some.length ? [name ? h('h2', { className: 'when', textContent: `${name} (${some.length})` }) : null, ...some.map(card)] : [])),
     !groups.some(([, some]) => some.length) && h('p', { className: 'card soft', textContent: T('Nothing here right now. New orders appear by themselves.', 'अभी यहाँ कुछ नहीं है। नए ऑर्डर अपने आप दिखेंगे।') }));
 }
