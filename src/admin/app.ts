@@ -99,7 +99,7 @@ function frame(title: string, goBack: (() => void) | null, ...inside: Child[]) {
   back = goBack;
   const tabs: [string, string, string, () => void][] = [['orders', '🧾', T('Orders', 'ऑर्डर'), orders], ['money', '💰', T('Money', 'पैसा'), moneyPage], ['stock', '🧺', T('Stock', 'सामान'), stockPage], ['cakes', '🎂', T('Cakes', 'केक'), cakes], ['more', '☰', T('More', 'और'), morePage]];
   const dots: Record<string, [number, string]> = { orders: [badge(), T('need you', 'देखें')], stock: [buying().length, T('to buy', 'ख़रीदने हैं')] };
-  app.replaceChildren(h('header', { className: 'bar-top' }, goBack && button(T('‹ Back', '‹ पीछे'), close, ''), h('h1', { className: 'grow', textContent: title })),
+  app.replaceChildren(h('header', { className: 'bar-top' }, goBack ? button(T('‹ Back', '‹ पीछे'), close, '') : h('img', { src: '/logo-96.png', alt: '', width: 46, height: 46 }), h('h1', { className: 'grow', textContent: title })),
     h('main', { className: 'page' }, ...inside),
     h('nav', { className: 'tabs', ariaLabel: T('Main', 'मुख्य') }, ...tabs.map(([id, icon, name, open]) => { const b = h('button', { type: 'button' }, h('span', { textContent: icon, ariaHidden: 'true' }), name, Boolean(dots[id]?.[0]) && h('i', { className: `dot ${id}`, textContent: String(dots[id]![0]), ariaLabel: dots[id]!.join(' ') })); if (id === tab) b.setAttribute('aria-current', 'page'); b.addEventListener('click', () => { tab = id; book = ''; trail.length = 0; history.replaceState({ depth: 0 }, ''); open(); }); return b; })));
   scrollTo(0, 0);
@@ -698,7 +698,7 @@ function person(id: number) {
 
 /* ---------- start ---------- */
 function signIn() {
-  const key = input('', { type: 'password', autocomplete: 'current-password', name: 'password' }), form = h('form', { className: 'enter' }, h('img', { src: '/icon-192.png', alt: '' }), h('h1', { textContent: T('My bakery', 'मेरी बेकरी'), style: 'text-align:center' }), h('input', { hidden: true, name: 'username', autocomplete: 'username', value: 'bakery' }), field(T('Password', 'पासवर्ड'), key), h('button', { className: 'btn wide', textContent: T('Sign in', 'साइन इन') }), h('p', { className: 'small', textContent: T('This phone stays signed in for 6 months.', 'यह फ़ोन 6 महीने तक साइन इन रहेगा।') }));
+  const key = input('', { type: 'password', autocomplete: 'current-password', name: 'password' }), form = h('form', { className: 'enter' }, h('img', { src: '/logo-192.png', alt: 'Dessert Delights' }), h('h1', { textContent: T('My bakery', 'मेरी बेकरी'), style: 'text-align:center' }), h('input', { hidden: true, name: 'username', autocomplete: 'username', value: 'bakery' }), field(T('Password', 'पासवर्ड'), key), h('button', { className: 'btn wide', textContent: T('Sign in', 'साइन इन') }), h('p', { className: 'small', textContent: T('This phone stays signed in for 6 months.', 'यह फ़ोन 6 महीने तक साइन इन रहेगा।') }));
   form.addEventListener('submit', async (e) => { e.preventDefault(); try { await send('login', { key: key.value }); await load(); } catch (x) { toast((x as Error).message, true); } });
   app.replaceChildren(h('main', {}, form));
 }
