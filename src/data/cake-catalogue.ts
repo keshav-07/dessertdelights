@@ -1,4 +1,6 @@
 export interface CakePrice { size: string; sizeHi: string; rupees: number }
+/** One line of an order: which flavour, how many pounds each, how many cakes. */
+export interface CartCake { flavour: string; pounds: number; count: number }
 export interface CakeProduct { name: string; nameHi: string; image: string; prices: CakePrice[] }
 
 export const cakeCatalogue: CakeProduct[] = [
@@ -25,14 +27,14 @@ export const bentoPrice = (onePoundRupees: number) => Math.round(onePoundRupees 
 export const plain = (s: string) => s.normalize('NFD').replace(/\u093c/g, '');
 
 /** The cakes in a cart order, read from its saved lines, with our own prices. Null when a line is not one of ours, so a wrong total is never suggested. */
-export function cartOrder(lines: string | undefined): { cakes: string; total: number } | null {
+export function cartOrder(lines: string | undefined): { cakes: string; total: number; items: CartCake[] } | null {
   if (!lines?.startsWith('• ')) return null;
-  const cakes: string[] = []; let total = 0;
+  const cakes: string[] = [], items: CartCake[] = []; let total = 0;
   for (const line of lines.split('\n')) {
     const [, name, size, count] = line.match(/^• (.+) — (.+) × (\d+) = /) ?? [], bento = /^(?:Bento|बेंटो) (.+)$/.exec(name ?? '')?.[1], cake = cakeCatalogue.find((c) => [c.name, c.nameHi].some((n) => plain(n) === plain(bento ?? name ?? '')));
     const rupees = bento ? cake && /^½ (?:Pound|पाउंड)$/.test(size ?? '') && bentoPrice(cake.prices[0]!.rupees) : cake?.prices.find((p) => p.size === size || p.sizeHi === size)?.rupees;
     if (!rupees) return null;
-    total += rupees * Number(count); cakes.push(`${name}, ${size}${Number(count) > 1 ? ` × ${count}` : ''}`);
+    total += rupees * Number(count); items.push({ flavour: cake!.name, pounds: bento ? 0.5 : parseInt(size!, 10), count: Number(count) }); cakes.push(`${name}, ${size}${Number(count) > 1 ? ` × ${count}` : ''}`);
   }
-  return { cakes: cakes.join(' + '), total };
+  return { cakes: cakes.join(' + '), total, items };
 }

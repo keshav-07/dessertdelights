@@ -4,6 +4,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import service, { today, type Database } from '../worker/index.ts';
 import { byDay, spentOn, tidy, totals } from '../src/lib/money.ts';
+import { cakesIn, toBuy } from '../src/lib/shopping.ts';
 import { cleanPhone, dueNow, kilosIn, similar, stepMessage, upiLink, weekday } from '../src/lib/shop.ts';
 
 /** The same database engine Cloudflare uses, in memory. */
@@ -272,8 +273,8 @@ test('the money book follows payments, spending and sales, day by day', async ()
   assert.deepEqual(byDay(all.money).map((d) => [d.day, d.came, d.spent, d.left]), [[now, 1150, 0, 1150], [yesterday, 0, 300, -300]]);
   assert.equal(all.months.reduce((n: number, m: any) => n + m.came - m.spent, 0), 850);
   for (const bad of [{ kind: 'spend', amount: 5, about: 'nonsense', day: now }, { kind: 'spend', amount: 0, about: 'fuel', day: now }, { kind: 'spend', amount: 5, about: 'fuel', day: today(Date.now() + 2 * 86_400_000) }, { kind: 'sale', amount: -5, day: now }, { kind: 'sale', amount: 5, day: '2026-02-31' }]) assert.equal((await post('money', bad)).status, 400);
-  // An order's payment can move to the right day, but not change its amount or be deleted here.
-  const first = all.money.find((m: any) => m.amount === 400); await post('money', { id: first.id, day: yesterday, amount: 9 }); all = (await post('money-delete', { id: first.id })).data;
+  // An order's payment can move to the right day, but not change its amount here.
+  const first = all.money.find((m: any) => m.amount === 400); all = (await post('money', { id: first.id, day: yesterday, amount: 9 })).data;
   assert.deepEqual(all.money.find((m: any) => m.id === first.id), { ...first, day: yesterday });
   const sheet = await call('/api/owner/money-sheet', undefined, me); assert.match(sheet.raw, /,,300,"Gas and electricity","'=1\+1"/); assert.match(sheet.raw, /"Order DD-1001","Asha"/);
   assert.equal((await call('/api/owner/money-sheet')).status, 401); assert.equal((await call('/api/owner/money', { kind: 'sale', amount: 5, day: now })).status, 401);
@@ -302,4 +303,55 @@ test('payments from before the money book land on the right days', () => {
     INSERT INTO events (order_id, at, what) VALUES (1, '2026-12-31T20:00:00.000Z', 'paid ₹1,000'), (1, '2027-01-05T09:00:00.000Z', 'paid ₹1,000'), (2, '2027-01-01T09:00:00.000Z', 'paid ₹500'), (2, '2027-01-01T09:00:00.000Z', 'paid total ₹700');`);
   run('0004_money_stock.sql');
   assert.deepEqual(db.prepare('SELECT order_id, day, amount FROM money ORDER BY id').all().map((r) => Object.values(r)), [[1, '2027-01-01', 1000], [1, '2027-01-05', 1000], [2, '2027-01-02', 700]]);
+});
+
+test('a monthly cost is written once a month, on its day, even after missed mornings', async () => {
+  const { env, call, signIn } = shop(), me = await signIn(), post = async (what: string, body: object) => call(`/api/owner/${what}`, body, me), now = today(), month = now.slice(0, 7), rent = { name: 'Rent', about: 'other', amount: 3000, day: 1 };
+  for (const bad of [{ ...rent, name: '' }, { ...rent, amount: 0 }, { ...rent, day: 32 }, { ...rent, day: 1.5 }, { ...rent, about: 'x' }]) assert.equal((await post('repeat', bad)).status, 400);
+  assert.equal((await post('repeat', rent)).data.money.length, 0, 'not this month unless asked');
+  let all = (await post('repeat', { ...rent, name: 'Internet', amount: 500, thisMonth: true })).data;
+  assert.deepEqual(all.money.map((m: any) => [m.day, m.kind, m.amount, m.about, m.note]), [[`${month}-01`, 'spend', 500, 'other', 'Internet']]);
+  // Taking the line out does not bring it back, and neither does another morning.
+  await post('money-delete', { id: all.money[0].id }); await service.scheduled(null, env); await service.scheduled(null, env);
+  assert.equal((await call('/api/owner/all', undefined, me)).data.money.length, 0);
+  // Two months were missed, one of them short.
+  const back = (n: number) => { const d = new Date(`${month}-01T00:00Z`); d.setUTCMonth(d.getUTCMonth() - n); return d.toISOString().slice(0, 7); };
+  await env.DB.prepare("UPDATE repeats SET last = ?, day = 31 WHERE name = 'Rent'").bind(back(3)).run(); await service.scheduled(null, env); await service.scheduled(null, env);
+  all = (await call('/api/owner/all', undefined, me)).data; const end = (m: string) => new Date(Date.UTC(Number(m.slice(0, 4)), Number(m.slice(5)), 0)).toISOString().slice(0, 10);
+  assert.deepEqual(all.money.map((m: any) => m.day).filter((d: string) => d < `${month}-01`), [end(back(1)), end(back(2))]);
+  all = (await post('repeat-delete', { id: all.repeats[0].id })).data; assert.equal(all.repeats.length, 1); assert.ok(all.money.length >= 2);
+  assert.equal((await call('/api/owner/backup', undefined, me)).data.repeats.length, 1);
+});
+
+test('the shopping list adds up what the coming cakes need', async () => {
+  const cart = { details: { what: '• Rasmalai — 2 Pounds × 2 = ₹2,600\n• Bento चॉकलेट ट्रफ़ल — ½ Pound × 1 = ₹450' } }, custom = { details: { flavour: 'Chocolate truffle', size: '1 kg' } }, phone = { details: { what: 'mango cake 3 pound' } }, vague = { details: { what: 'a nice cake' } };
+  assert.deepEqual(cakesIn(cart), [{ flavour: 'Rasmalai', pounds: 2, count: 2 }, { flavour: 'Chocolate truffle', pounds: 0.5, count: 1 }]);
+  assert.deepEqual(cakesIn(custom), [{ flavour: 'Chocolate truffle', pounds: 2.2, count: 1 }]); assert.deepEqual(cakesIn(phone), [{ flavour: 'Mango', pounds: 3, count: 1 }]); assert.equal(cakesIn(vague), null);
+  const thing = (name: string, unit: string, qty: number, uses: number, flavours: string[] = [], low = 0) => ({ id: 1, name, unit, qty, low, uses, flavours });
+  const list = toBuy([thing('Maida', 'kg', 1, 0.2), thing('Chocolate', 'kg', 0.1, 0.15, ['Chocolate truffle']), thing('Boxes', 'pieces', 2, 1), thing('Sugar', 'kg', 9, 0.1), thing('Candles', 'packets', 1, 0, [], 2)], [cart, custom, phone, vague]);
+  assert.deepEqual(list.map((x) => [x.s.name, x.need, x.short]), [['Maida', 1.94, 0.94], ['Chocolate', 0.405, 0.31], ['Boxes', 5, 3], ['Candles', 0, 0]]);
+  const { call, signIn } = shop(), me = await signIn(), saved = (await call('/api/owner/stock', { name: 'Maida', unit: 'kg', qty: 1, low: 0, uses: 0.2, flavours: ['Mango'] }, me)).data.stock[0];
+  assert.equal(saved.uses, 0.2); assert.deepEqual(saved.flavours, ['Mango']);
+});
+
+test('refunds and deleted payments keep the order and the money book in step', async () => {
+  const { call, signIn } = shop(), me = await signIn(), post = async (what: string, body: object) => call(`/api/owner/${what}`, body, me), now = today();
+  await call('/api/orders', order); await post('order', { id: 1, price: 1000, advance: 400, received: 1000, status: 'done' });
+  const check = (all: any, price: number, paid: number) => { const o = all.orders[0]; assert.deepEqual([o.price, o.paid, totals(all.money.filter((m: any) => m.order_id === 1)).came], [price, paid, paid]); };
+  assert.equal((await post('refund', { order: 1, amount: 1001, day: now })).status, 400); assert.equal((await post('refund', { order: 1, amount: 0, day: now })).status, 400); assert.equal((await post('refund', { order: 9, amount: 1, day: now })).status, 404);
+  let all = (await post('refund', { order: 1, amount: 300, day: now })).data; check(all, 700, 700);
+  // A refund entered by mistake: the money is hers again. A payment that never came: the order is owed again.
+  all = (await post('refund', { order: 1, amount: 700, day: now })).data; check(all, 0, 0); assert.equal(all.orders[0].advance, 0);
+  await post('order-delete', { id: 1 }); await call('/api/orders', order); await post('order', { id: 2, price: 1000, advance: 0, received: 600, status: 'confirmed' });
+  all = (await post('order', { id: 2, received: 400 })).data; const at = (all2: any) => [all2.orders[0].price, all2.orders[0].paid, totals(all2.money).came];
+  all = (await post('money-delete', { id: all.money.find((m: any) => m.amount === 400).id })).data; assert.deepEqual(at(all), [1000, 600, 600]);
+  // Refunding part of it leaves the same 400 still to pay; a cancelled order keeps its price.
+  all = (await post('refund', { order: 2, amount: 100, day: now })).data; assert.deepEqual(at(all), [900, 500, 500]);
+  all = (await post('money-delete', { id: all.money.find((m: any) => m.amount === -100).id })).data; assert.deepEqual(at(all), [1000, 600, 600], 'undoing a refund puts the price back too');
+  await post('refund', { order: 2, amount: 100, day: now });
+  await post('order', { id: 2, status: 'cancelled' }); all = (await post('refund', { order: 2, amount: 500, day: now })).data; assert.deepEqual(at(all), [900, 0, 0]);
+  const gone = all.money.find((m: any) => m.amount === -500); all = (await post('money-delete', { id: gone.id })).data; assert.deepEqual(at(all), [900, 500, 500]);
+  all = (await post('money', { kind: 'sale', amount: 200, about: 'Brownies', day: now })).data; const sale = all.money.find((m: any) => m.kind === 'sale');
+  assert.equal((await post('refund', { sale: sale.id, amount: 201, day: now })).status, 400); all = (await post('refund', { sale: sale.id, amount: 50, day: now })).data; assert.equal(totals(all.money).came, 650);
+  assert.equal((await call('/api/owner/refund', { order: 2, amount: 1, day: now })).status, 401);
 });

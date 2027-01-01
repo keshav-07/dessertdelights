@@ -5,7 +5,7 @@ export interface MonthSum { month: string; came: number; spent: number }
 export interface Stock { id: number; name: string; unit: string; qty: number; low: number }
 
 /** What money is spent on: saved word, English, Hindi. */
-export const spendKinds: [string, string, string][] = [['ingredients', 'Ingredients', 'सामान'], ['packing', 'Boxes and packing', 'डिब्बे और पैकिंग'], ['fuel', 'Gas and electricity', 'गैस और बिजली'], ['tools', 'Tools and machines', 'बर्तन और मशीन'], ['travel', 'Travel and delivery', 'आना-जाना और डिलीवरी'], ['help', 'Helper’s pay', 'मदद करने वाले का पैसा'], ['other', 'Something else', 'कुछ और']];
+export const spendKinds: [string, string, string][] = [['ingredients', 'Ingredients', 'सामान'], ['packing', 'Boxes and packing', 'डिब्बे और पैकिंग'], ['fuel', 'Gas and electricity', 'गैस और बिजली'], ['rent', 'Rent', 'किराया'], ['tools', 'Tools and machines', 'बर्तन और मशीन'], ['travel', 'Travel and delivery', 'आना-जाना और डिलीवरी'], ['help', 'Helper’s pay', 'मदद करने वाले का पैसा'], ['other', 'Something else', 'कुछ और']];
 export const units: [string, string, string][] = [['kg', 'kg', 'किलो'], ['g', 'g', 'ग्राम'], ['litre', 'litre', 'लीटर'], ['ml', 'ml', 'मि.ली.'], ['pieces', 'pieces', 'पीस'], ['packets', 'packets', 'पैकेट']];
 
 export const totals = (list: Pick<Entry, 'kind' | 'amount'>[]) => { let came = 0, spent = 0; for (const e of list) if (e.kind === 'spend') spent += e.amount; else came += e.amount; return { came, spent, left: came - spent }; };

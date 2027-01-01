@@ -38,11 +38,10 @@ This is the owner-input and longer-term checklist. For the authoritative current
 - [ ] Automatic WhatsApp messages, only if a free way appears
 - [ ] By December 2027: 2028 dates for the festivals that move (Holi, Eid, Rakhi, Janmashtami, Ganesh Chaturthi, Durga Puja, Diwali, Chhath) in `src/lib/festival.ts`
 
-### Ideas for the owner app, not started
-- [ ] Spending that repeats every month (rent, electricity) written once
-- [ ] A shopping list that looks at the orders of the coming week
-
 ### Done
+- [x] Monthly costs: written once, added to spending every month on their day
+- [x] Shopping list from the next 7 days of confirmed orders, once the owner writes what a 1-pound cake uses (the app never guesses a recipe)
+- [x] Refunds and deleting any earning, with the order kept right
 - [x] Money tab: what came in, what was spent and what is left, by day, by month and by kind of spending; still to collect; Excel download
 - [x] Stock tab: what is left, a "buy soon" list for WhatsApp, and buying that writes the spending too
 - [x] Owner app in five tabs (Orders, Money, Stock, Cakes, More); Back always returns to the screen before; guide and PDF redone in 8 steps
@@ -88,7 +87,8 @@ Needs Node 22.18 or newer.
 
 | Part | Where |
 | --- | --- |
-| Money book and stock: sums, and the tables | `src/lib/money.ts`, `migrations/0004_money_stock.sql` |
+| Money book and stock: sums, and the tables | `src/lib/money.ts`, `migrations/0004_money_stock.sql`, `migrations/0005_repeat_recipe.sql` |
+| Shopping list from orders | `src/lib/shopping.ts` |
 | Owner's page, at `/admin/` | `src/admin/app.ts`, `src/pages/admin.astro` |
 | Customer's order page, at `/order/#code` | `src/pages/[...lang]/order.astro` |
 | Service (every `/api/` and `/photo/` address) | `worker/index.ts` |
