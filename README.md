@@ -17,8 +17,8 @@ This is the owner-input and longer-term checklist. For the authoritative current
 - [ ] How many people 1 kg really serves (Website, Cake size guide; 10 for now)
 - [ ] Allergens for each flavour
 - [ ] Full photos of the black forest and red velvet cakes (the files we got were cut in half, so one half is mirrored)
-- [ ] Photos in daylight: rasmalai cake, pastries, a cut slice, Shruti's hands decorating
-- [ ] Photos of muffins, glass cakes, dora cakes, cookies, cheesecakes, jars and hampers (drawings for now)
+- [ ] Photos in daylight: rasmalai cake, a cut slice, Shruti's hands decorating
+- [ ] Photos of glass cakes, dora cakes, cookies, cheesecakes and hampers (drawings for now)
 - [ ] First discount code: how much, until when (More, Coupons)
 - [ ] Delivery area and charges, and how early to order items other than cakes
 - [ ] Should the house number be shown?
@@ -42,6 +42,7 @@ This is the owner-input and longer-term checklist. For the authoritative current
 
 ### Done
 - [x] What each cake is made of: a short line on every card and a description on its page, in both languages, editable in the owner's app
+- [x] Muffins, dessert jars and pastries removed from the menu (owner's request)
 - [x] Cakes on the Menu page shows the vanilla cake
 - [x] Bento cakes and Customise your cake each have their own container on the homepage
 - [x] All WhatsApp messages rewritten: short, the order at a glance, what is left to pay, where to pick up, one link (English and Hindi)

@@ -449,7 +449,7 @@ function spending() {
 }
 function sale() {
   const sum = cash(), about = input('', { maxLength: 60 }), day = dayBox();
-  frame(T('Add a sale', 'बिक्री लिखें'), home, h('p', { className: 'soft', textContent: T('For things sold without an order, like pastries at the counter. Order payments are added by themselves.', 'जो बिना ऑर्डर के बिका, जैसे काउंटर पर पेस्ट्री। ऑर्डर का पैसा अपने आप जुड़ता है।') }), h('section', { className: 'card' }, field(T('How much came in? (₹)', 'कितना मिला? (₹)'), sum), field(T('What did you sell? (optional)', 'क्या बेचा? (ज़रूरी नहीं)'), about), field(T('Which day?', 'किस दिन?'), day), button(T('Save', 'सेव करें'), async () => { await save('money', { kind: 'sale', amount: need(amount(sum)), about: about.value, day: day.value }); saved(day.value); })));
+  frame(T('Add a sale', 'बिक्री लिखें'), home, h('p', { className: 'soft', textContent: T('For things sold without an order, like brownies at the counter. Order payments are added by themselves.', 'जो बिना ऑर्डर के बिका, जैसे काउंटर पर ब्राउनी। ऑर्डर का पैसा अपने आप जुड़ता है।') }), h('section', { className: 'card' }, field(T('How much came in? (₹)', 'कितना मिला? (₹)'), sum), field(T('What did you sell? (optional)', 'क्या बेचा? (ज़रूरी नहीं)'), about), field(T('Which day?', 'किस दिन?'), day), button(T('Save', 'सेव करें'), async () => { await save('money', { kind: 'sale', amount: need(amount(sum)), about: about.value, day: day.value }); saved(day.value); })));
 }
 /** One line of the money book: put it right, give it back, or take it out. */
 function entry(id: number) {

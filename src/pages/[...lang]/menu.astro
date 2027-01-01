@@ -11,7 +11,7 @@ import { products } from '../../data/products.ts';
 import { dayCount, whatsappLink } from '../../lib/order.ts';
 import { langPaths, linker, toLang, translator } from '../../lib/i18n.ts';
 export const getStaticPaths = () => langPaths;
-const kind = (id: string) => (id === 'gift-hampers' ? 'gifts' : ['cakes', 'custom-cakes', 'bento-cakes', 'cheesecakes', 'pastries'].includes(id) ? 'cakes' : 'treats');
+const kind = (id: string) => (id === 'gift-hampers' ? 'gifts' : ['cakes', 'custom-cakes', 'bento-cakes', 'cheesecakes'].includes(id) ? 'cakes' : 'treats');
 const lang = toLang(Astro.params.lang), t = translator(lang), to = linker(lang);
 ---
 <Base lang={lang} title={t('Cake flavours, bento cakes & bakery menu | Dessert Delights', 'केक, बेंटो केक और बेकरी मेन्यू | Dessert Delights')} description={t('Explore all 13 cake flavours with prices, bento cakes and our available bakery treats. Order from Dessert Delights, Naugachhia.', 'सभी 13 केक फ़्लेवर, पक्की क़ीमतें, बेंटो केक और हमारी बेकरी के अन्य विकल्प देखें। Dessert Delights, नवगछिया से ऑर्डर करें।')}>

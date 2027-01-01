@@ -5,6 +5,5 @@ const rasmalai = { id: 'Rasmalai', hi: 'रसमलाई' }, truffle = { id: '
 export const flavours: Partial<Record<CategoryId, Flavour[]>> = {
   cakes: [rasmalai, truffle],
   'custom-cakes': [rasmalai, truffle],
-  pastries: [rasmalai, truffle],
   brownies: [{ id: 'Triple chocolate', hi: 'ट्रिपल चॉकलेट' }],
 };
