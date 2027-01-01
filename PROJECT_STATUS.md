@@ -58,6 +58,7 @@ This file is the current handoff for AI coding agents and contributors. Read it 
 
 ### Update, 1 January 2027: owner app, hero and QA
 - [x] Phone hero is about half a screen: words beside the cake, buttons side by side, cakes for sale visible without scrolling.
+- [x] Hero cake builds itself: `src/components/HeroCake.astro` splits `src/assets/hero-cake.svg` by its `layer-` groups and animates only position, size and opacity. Keep those group names when editing the drawing.
 - [x] Owner app home is one list (Needs you now, Today, Tomorrow, Later). Each order shows one next-step button. Calendar, ready replies, numbers and the guide are under "More tools".
 - [x] Order screen follows 5 numbered steps: Price, Confirmed, Baking, Ready, Given. Everything else is folded below.
 - [x] Cart orders arrive with the price already added up by `cartOrder()` in `src/data/cake-catalogue.ts`. It reads the saved lines but uses our own prices, so changing the line format in `CakeCatalogue.astro` needs a matching change there (covered by a test).

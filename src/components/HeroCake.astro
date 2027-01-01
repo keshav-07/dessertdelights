@@ -1,0 +1,61 @@
+---
+/**
+ * The cake that builds itself on the homepage. Each part of hero-cake.svg is its own layer and only position, size and
+ * opacity change, so phones move them without redrawing anything. No video, no library, no extra download.
+ * A tap plays it again. People who ask their phone for less motion see the finished cake.
+ */
+import drawing from '../assets/hero-cake.svg?raw';
+interface Props { alt: string }
+const { alt } = Astro.props;
+/** Shared shapes and colours get their own names here, so they never clash with another drawing on the page. */
+const svg = drawing.replace(/(id="|href="#|url\(#)(?!layer-)/g, '$1hc-'), defs = svg.match(/<defs>[^]*<\/defs>/)![0];
+const layers = [...svg.matchAll(/<g id="layer-([\w-]+)">([^]*?)<\/g>\n/g)].map(([, name, inside]) => ({ name, inside }));
+const heart = 'M0 9C-14-1-7-10 0-3 7-10 14-1 0 9z', spark = 'M0-10Q1.5-1.5 10 0 1.5 1.5 0 10-1.5 1.5-10 0-1.5-1.5 0-10z';
+/** Hearts and sparkles around the cake: colour (none for a sparkle), place and size, in the drawing's 600 by 640 units. */
+const bits = ([['', 92, 200, 1.3], ['', 500, 150, 1.5], ['', 520, 330, 1], ['', 60, 360, 0.9], ['', 168, 110, 0.9], ['', 424, 66, 1], ['#e2637c', 120, 140, 1.5], ['#e2637c', 478, 226, 1.7], ['#f08ea4', 66, 280, 1.1], ['#f08ea4', 420, 120, 1], ['#f08ea4', 548, 250, 1], ['#f08ea4', 196, 58, 1.1]] as [string, number, number, number][])
+  .map(([fill, x, y, size], i) => ({ fill, size, style: `left:${x / 6}%;top:${y / 6.4}%;--i:${i % 6}` }));
+/** The burst when the topper lands. */
+const colours = ['#a3122f', '#f58fa0', '#e0a548', '#fff', '#bfa3dd'], burst = Array.from({ length: 14 }, (_, i) => { const turn = (i / 14) * 2 * Math.PI, far = i % 2 ? 1 : 0.68; return { heart: i % 3 === 0, style: `--x:${Math.round(Math.cos(turn) * 620 * far)}%;--y:${Math.round(Math.sin(turn) * 460 * far)}%;--t:${(i * 137) % 360}deg;color:${colours[i % 5]}` }; });
+---
+<div class="art">
+  <img class="show" data-pic="hero" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 640'/%3E" width="600" height="640" alt={alt} />
+  <div class="cake" aria-hidden="true">
+    {layers.map(({ name, inside }, i) => <svg class={`part p-${name}`} viewBox="0 0 600 640" set:html={(i ? '' : defs) + inside} />)}
+    {bits.map((b) => <svg class={b.fill ? 'love' : 'spark'} style={b.style} viewBox="-20 -20 40 40"><path transform={`scale(${b.size})`} fill={b.fill || '#fff'} d={b.fill ? heart : spark} /></svg>)}
+    {burst.map((b) => <svg class="pop" style={b.style} viewBox="-20 -20 40 40">{b.heart ? <path transform="scale(1.3)" fill="currentColor" d={heart} /> : <rect x="-9" y="-3.5" width="18" height="7" rx="3.5" fill="currentColor" />}</svg>)}
+  </div>
+</div>
+<script>
+  // A tap on the cake bakes it again.
+  const art = document.querySelector<HTMLElement>('.art')!;
+  art.addEventListener('click', () => { for (const a of art.getAnimations({ subtree: true })) a.currentTime = 0; });
+</script>
+<style>
+  .art { position: relative; -webkit-tap-highlight-color: transparent; } .show { display: block; width: 100%; height: auto; }
+  .cake { position: absolute; inset: 0; pointer-events: none; } .cake svg { position: absolute; overflow: visible; } .part { inset: 0; width: 100%; height: 100%; } .show.own + .cake { display: none; }
+  .show.own { aspect-ratio: 5 / 6; object-fit: cover; border: 5px solid #fff; border-radius: 50% 50% 22px 22px / 41.7% 41.7% 22px 22px; box-shadow: var(--shadow); }
+  .love, .spark { width: 6.667%; margin: -3.333% 0 0 -3.333%; } .pop { left: 50%; top: 11%; width: 5%; margin: -2.5% 0 0 -2.5%; opacity: 0; }
+  /* Where each part stands, so it squashes and turns around the right point. */
+  .p-stand { transform-origin: 50% 96%; } .p-one { transform-origin: 50% 86%; } .p-two { transform-origin: 50% 64.5%; } .p-three { transform-origin: 50% 44%; } .p-drip-two { transform-origin: 50% 41%; } .p-drip-three { transform-origin: 50% 24.8%; } .p-topper { transform-origin: 50% 25%; }
+  .p-cream { transform-origin: 50% 28%; } .p-berries { transform-origin: 50% 27%; } .p-roses-left { transform-origin: 35% 48%; } .p-roses-right { transform-origin: 70% 67%; } .p-sweets-left { transform-origin: 21% 84%; } .p-sweets-right { transform-origin: 82% 84%; }
+  @media (prefers-reduced-motion: no-preference) {
+    .art { cursor: pointer; } .p-glow { animation: fade 1.2s both; }
+    .p-stand { animation: land .7s .05s both; } .p-one { animation: drop .75s .35s both, jelly 8s 5s infinite; } .p-two { animation: drop .75s .8s both, jelly 8s 5.12s infinite; } .p-three { animation: drop .75s 1.25s both, jelly 8s 5.24s infinite; }
+    .p-drip-two { animation: pour .7s 1.35s both, jelly 8s 5.12s infinite; } .p-drip-three { animation: pour .7s 1.8s both, jelly 8s 5.24s infinite; }
+    .p-cream { animation: pop .5s 2.1s both; } .p-berries { animation: pop .55s 2.3s both; } .p-roses-left { animation: bloom .7s 2.2s both, nod 6s 4s ease-in-out infinite; } .p-roses-right { animation: bloom .7s 2.4s both, nod 6s 4.5s ease-in-out infinite reverse; } .p-sweets-left { animation: pop .5s 2.5s both; } .p-sweets-right { animation: pop .5s 2.65s both; }
+    .p-topper { animation: drop .7s 2.7s both, sway 5s 3.4s ease-in-out infinite; } .pop { animation: burst 1.5s 3.1s cubic-bezier(.12, .7, .3, 1) forwards; }
+    .love { animation: rise 7s calc(3.2s + var(--i) * .9s) ease-in-out infinite backwards; } .spark { animation: twinkle 3.6s calc(2.8s + var(--i) * .5s) ease-in-out infinite backwards; }
+  }
+  @keyframes fade { from { opacity: 0; } }
+  @keyframes land { from { transform: translateY(18%) scale(.6); opacity: 0; } 65% { transform: scale(1.05); opacity: 1; } }
+  @keyframes drop { 0% { transform: translateY(-55%); opacity: 0; animation-timing-function: cubic-bezier(.5, 0, .9, .6); } 30% { opacity: 1; } 52% { transform: none; } 66% { transform: scale(1.05, .9); } 82% { transform: scale(.985, 1.035); } 100% { transform: none; } }
+  @keyframes pour { from { transform: scaleY(.12); opacity: 0; } 20% { opacity: 1; } 75% { transform: scaleY(1.07); } }
+  @keyframes pop { from { transform: scale(0); } 65% { transform: scale(1.18); } }
+  @keyframes bloom { from { transform: scale(0) rotate(-70deg); } 70% { transform: scale(1.12) rotate(6deg); } }
+  @keyframes burst { from { transform: scale(.2); opacity: 1; } 60% { opacity: 1; } to { transform: translate(var(--x), calc(var(--y) + 260%)) rotate(var(--t)); opacity: 0; } }
+  @keyframes jelly { 0%, 9%, 100% { transform: none; } 2.5% { transform: scale(1.025, .965); } 5% { transform: scale(.988, 1.022); } 7.5% { transform: scale(1.006, .994); } }
+  @keyframes nod { 50% { transform: rotate(2.5deg) scale(1.03); } }
+  @keyframes sway { 25% { transform: rotate(4deg); } 75% { transform: rotate(-4deg); } }
+  @keyframes rise { 0% { transform: translateY(90%) scale(.7); opacity: 0; } 30%, 60% { opacity: 1; } 100% { transform: translateY(-150%) scale(1.1); opacity: 0; } }
+  @keyframes twinkle { 0%, 100% { transform: scale(.35); opacity: .2; } 50% { transform: scale(1.15); opacity: 1; } }
+</style>
