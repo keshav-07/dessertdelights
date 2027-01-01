@@ -34,7 +34,7 @@ const cakeFlavours = cakeCatalogue.map((c) => ({ id: c.name, hi: c.nameHi })), h
       <button type="button" class="btn wide" id="next">{t('Next: date and details', 'आगे: तारीख़ और जानकारी')}</button>
       </div>
       <div class="step" id="step-2" role="tabpanel" aria-labelledby="tab-2" hidden>
-      <label class="field"><b>{t('Which date?', 'किस तारीख़ को?')}</b><input type="date" id="c-date" name="date" required aria-describedby="date-help date-error rush" /><span class="error" id="date-error" role="alert"></span></label>
+      <label class="field"><b>{t('Which date?', 'किस तारीख़ को?')}</b><input type="date" id="c-date" name="date" required aria-describedby="date-help date-error rush" /><span class="shut" data-closed hidden></span><span class="error" id="date-error" role="alert"></span></label>
       <div class="quick" id="quick" role="group" aria-label={t('Quick dates', 'झटपट तारीख़ें')}></div>
       <p class="rush" id="rush" role="status"></p>
       <p class="small date-help" id="date-help">{t(`We usually need ${dayCount(b.noticeDays.custom)} for a custom cake and ${dayCount(b.noticeDays.cake)} for a regular cake.`, `आम तौर पर कस्टम केक के लिए ${dayCount(b.noticeDays.custom, 'hi')} और सामान्य केक के लिए ${dayCount(b.noticeDays.cake, 'hi')} चाहिए।`)} <a href={to('/#cake-menu')}>{t('See regular cakes', 'सामान्य केक देखें')}</a></p>
@@ -74,6 +74,7 @@ const cakeFlavours = cakeCatalogue.map((c) => ({ id: c.name, hi: c.nameHi })), h
 <style>
   .top { padding-block: 24px 16px; } h1 { margin-bottom: 6px; } @media (max-width: 699px) { h1 { font-size: 31px; } }
   @media (max-width: 899px) { form :is(input, textarea, button, a, h2, .steps) { scroll-margin-top: 16px; } }
+  .shut { padding: 12px 16px; border-radius: 16px; background: linear-gradient(100deg, #ffe2a8, #ffd0c2); color: #3d2400; font-weight: 600; } .shut[hidden] { display: none; }
   .rush { margin: -6px 0 0; padding: 12px 16px; border-radius: 16px; background: linear-gradient(100deg, #ffe2a8, #ffd0c2); color: #3d2400; font-weight: 600; } .rush:empty { display: none; }
   .date-help { margin-top: -12px; } .date-help a { font-weight: 700; }
   .quick { display: flex; flex-wrap: wrap; gap: 8px; margin-top: -12px; } .quick :global(button) { min-height: 46px; padding: 0 16px; border: 2px solid var(--control); border-radius: 999px; background: var(--white); color: var(--maroon); font: 700 15px/1.2 var(--text); cursor: pointer; } .quick :global([aria-pressed='true']) { background: var(--btn) border-box; border-color: transparent; color: var(--cream); }
@@ -188,7 +189,7 @@ const cakeFlavours = cakeCatalogue.map((c) => ({ id: c.name, hi: c.nameHi })), h
   void site.then((s) => { if (s?.perKg && s.perKg >= 4 && s.perKg <= 20) { perKg = s.perKg; guide(); } });
   // Days the owner has marked as full, and flavours she has added.
   void site.then((s) => {
-    if (s) closed = { daysOff: s.daysOff, openDates: s.openDates };
+    if (s) closed = { daysOff: s.daysOff, openDates: s.openDates, closedDates: s.closedDates };
     for (const day of s?.fullDates ?? []) if (!full.includes(day)) full.push(day);
     if (s?.daysOff?.length) $('date-help').prepend(lang === 'hi' ? `${closedOn(s.daysOff, 'hi')} को हम बंद रहते हैं। ` : `Closed on ${closedOn(s.daysOff, 'en')}. `);
     usualDay(); offerDays(); markQuick(); showProblem();

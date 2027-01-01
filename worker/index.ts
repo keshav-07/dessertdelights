@@ -1,6 +1,6 @@
 /** The bakery's service: orders, status, payments, reviews and the owner's page. Every other address is a plain static file. */
 import { alertKey, alertPhones, isPhone } from './alerts.ts';
-import { cakeCatalogue, cartOrder, flavourOf, priced } from '../src/data/cake-catalogue.ts';
+import { cakeCatalogue, cartOrder, cupcakeBoxes, cupcakesOf, flavourOf, priced, soldNames } from '../src/data/cake-catalogue.ts';
 import { cleanCode, couponOff, isCoupon, isLive, type Coupon } from '../src/lib/coupon.ts';
 import { spendKinds, tidy, units } from '../src/lib/money.ts';
 import { canMove, cleanPhone, isDayOff, isStatus, orderNo, rupees, type Offer, type Wish } from '../src/lib/shop.ts';
@@ -31,7 +31,7 @@ const random = (bytes = 16) => [...crypto.getRandomValues(new Uint8Array(bytes))
 const hash = async (s: string) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map((b) => b.toString(16).padStart(2, '0')).join('');
 
 /** Settings visitors may see. Everything else in the table stays on the owner's page. */
-const openSettings = ['texts', 'fullDates', 'flavours', 'news', 'newsHi', 'pictures', 'sections', 'questions', 'perKg', 'festival', 'stories', 'daysOff', 'openDates', 'cakePrices', 'cakesOff', 'cakeAbout'];
+const openSettings = ['texts', 'fullDates', 'flavours', 'news', 'newsHi', 'pictures', 'sections', 'questions', 'perKg', 'festival', 'stories', 'daysOff', 'openDates', 'closedDates', 'cakePrices', 'cakesOff', 'cakeAbout'];
 const allSettings = [...openSettings, 'upi', 'payee', 'advance', 'replies', 'coupons'];
 
 async function settings(db: Database): Promise<Row> {
@@ -113,7 +113,7 @@ async function checkDay(db: Database, due: string, hi: boolean) {
   const now = today();
   if (!isDate(due) || due < now || due > `${Number(now.slice(0, 4)) + 1}${now.slice(4)}`) throw new Problem(400, hi ? 'दूसरी तारीख़ चुनें।' : 'Choose another date.');
   const all = await settings(db);
-  if (isDayOff(due, all)) throw new Problem(400, hi ? 'उस दिन हम बंद रहते हैं। दूसरी तारीख़ चुनें।' : 'We are closed that day. Choose another date.');
+  if (isDayOff(due, all)) throw new Problem(400, hi ? 'उस दिन बेकरी बंद है। दूसरी तारीख़ चुनें।' : 'The bakery is closed that day. Choose another date.');
   if (all.fullDates?.includes(due)) throw new Problem(400, hi ? 'उस दिन की सारी बुकिंग हो चुकी है। दूसरी तारीख़ चुनें।' : 'We are fully booked that day. Choose another date.');
 }
 /** A code that works for this cart today. Without a phone number, whether this customer has used it before is checked later, with the order. */
@@ -137,8 +137,8 @@ async function tryCoupon(db: Database, request: Request) {
 async function checkCart(db: Database, body: Body, hi: boolean): Promise<Record<string, string>> {
   const details = (body.details ?? {}) as Body, all = await settings(db), cart = cartOrder(text(details.what, 2000), priced(all.cakePrices));
   if (!cart) return {};
-  const off = cart.items.find((x) => all.cakesOff?.includes(x.flavour)), name = off && flavourOf(off.flavour)!;
-  if (name) throw new Problem(409, hi ? `${name.nameHi} अभी उपलब्ध नहीं है। उसे कार्ट से हटाकर दूसरा फ़्लेवर चुनें।` : `${name.name} is not available right now. Remove it from your cart and choose another flavour.`);
+  const off = cart.items.find((x) => all.cakesOff?.includes(x.cupcakes ?? x.flavour)), name = off && (cupcakesOf(off.cupcakes ?? '') ?? flavourOf(off.flavour)!);
+  if (name) throw new Problem(409, hi ? `${name.nameHi} अभी उपलब्ध नहीं है। उसे कार्ट से हटाकर दूसरा फ़्लेवर चुनें।` : `${name.name} ${name.name.endsWith('cupcakes') ? 'are' : 'is'} not available right now. Remove it from your cart and choose another flavour.`);
   if (!cart.same) throw new Problem(409, hi ? 'हमारी क़ीमतें अभी बदली हैं। कार्ट में नई क़ीमत देखकर फिर ऑर्डर करें।' : 'Our prices have just changed. Check the new total in your cart, then order again.');
   const c = await findCoupon(all, db, details.coupon, cart.total, hi, cleanPhone(text(body.phone, 30))), less = c ? couponOff(c, cart.total) : 0;
   return { total: String(cart.total - less), ...(c && { coupon: c.code, off: String(less) }) };
@@ -401,12 +401,12 @@ async function saveSettings(db: Database, body: Body) {
     if (key === 'festival' && !(value === 'auto' || value === 'off' || (value && typeof value === 'object' && /^[a-z]{2,20}$/.test(String((value as Body).id)) && isDate(String((value as Body).until))))) throw new Problem(400, 'Choose a festival and a last day.');
     if (key === 'stories' && !(Array.isArray(value) && value.length <= 6 && value.every((x) => x && [x.before, x.after].every((id) => /^[0-9a-f]{32}$/.test(String(id))) && text(x.title, 80)))) throw new Problem(400, 'Add both photos and a name.');
     if (key === 'daysOff' && !(Array.isArray(value) && value.length <= 6 && value.every((d) => Number.isInteger(d) && d >= 0 && d <= 6))) throw new Problem(400, 'Keep at least one day open.');
-    if (key === 'cakePrices' && !(value && typeof value === 'object' && !Array.isArray(value) && Object.entries(value).every(([name, p]) => cakeCatalogue.some((c) => c.name === name) && Array.isArray(p) && (p.length === 3 || p.length === 4) && p.every((n) => Number.isInteger(n) && n >= 50 && n <= 50_000)))) throw new Problem(400, 'Write every price, from ₹50 to ₹50,000.');
+    if (key === 'cakePrices' && !(value && typeof value === 'object' && !Array.isArray(value) && Object.entries(value).every(([name, p]) => soldNames().includes(name) && Array.isArray(p) && (cupcakeBoxes.some((c) => c.name === name) ? p.length === 1 : p.length === 3 || p.length === 4) && p.every((n) => Number.isInteger(n) && n >= 50 && n <= 50_000)))) throw new Problem(400, 'Write every price, from ₹50 to ₹50,000.');
     if (key === 'cakeAbout' && !(value && typeof value === 'object' && !Array.isArray(value) && Object.entries(value).every(([name, w]) => cakeCatalogue.some((c) => c.name === name) && w && text(w.line, 80) && text(w.about, 400) && [w.line, w.lineHi, w.about, w.aboutHi].every((x, i) => typeof x === 'string' && x.length <= (i < 2 ? 80 : 400))))) throw new Problem(400, 'Write the short line and the description.');
-    if (key === 'cakesOff' && !(Array.isArray(value) && value.every((name) => cakeCatalogue.some((c) => c.name === name)))) throw new Problem(400, 'Choose a flavour from the list.');
+    if (key === 'cakesOff' && !(Array.isArray(value) && value.every((name) => soldNames().includes(name)))) throw new Problem(400, 'Choose a flavour from the list.');
     if (key === 'coupons' && !(Array.isArray(value) && value.length <= 50 && value.every(isCoupon) && new Set(value.map((c) => c.code)).size === value.length)) throw new Problem(400, 'Check the coupon: the code needs 3 to 16 letters or numbers and must be new, and the discount must be a whole number, at most 90% or ₹10,000.');
     if (key === 'replies' && !(value === null || (Array.isArray(value) && value.length <= 20 && value.every((x) => x && text(x.name, 60) && (text(x.en, 800) || text(x.hi, 800)))))) throw new Problem(400, 'Every reply needs a name and a message.');
-    if ((key === 'fullDates' || key === 'openDates') && !(Array.isArray(value) && value.every((d) => typeof d === 'string' && isDate(d)))) throw new Problem(400, 'Choose dates from the calendar.');
+    if ((key === 'fullDates' || key === 'openDates' || key === 'closedDates') && !(Array.isArray(value) && value.every((d) => typeof d === 'string' && isDate(d)))) throw new Problem(400, 'Choose dates from the calendar.');
   }
   if (changes.length) await db.batch(changes.map(([k, v]) => db.prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').bind(k, JSON.stringify(v))));
 }

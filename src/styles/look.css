@@ -54,3 +54,4 @@ picture{display:contents}
 
 /* The owner's announcement, across the top of every page. */
 .news{margin:0;padding:10px var(--edge);background:var(--insta);color:var(--maroon);font-weight:700;text-align:center}
+.news.shut{background:linear-gradient(100deg,#ffe2a8,#ffd0c2);color:#3d2400}

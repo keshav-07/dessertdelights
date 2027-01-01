@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readWords, wordsOf } from '../src/data/cake-about.ts';
-import { cakeCatalogue, cakeFlavours, cartOrder } from '../src/data/cake-catalogue.ts';
+import { cakeCatalogue, cakeFlavours, cartOrder, cupcakeBoxes, priced } from '../src/data/cake-catalogue.ts';
 import { products } from '../src/data/products.ts';
 
 test('confirmed cake catalogue has all 13 flavours and exact supplied prices', () => {
@@ -35,6 +35,15 @@ test('a cart order is added up from our own prices, never from the amounts sent 
   assert.deepEqual(bill('• Bento Rasmalai — 250-300 g × 2 = ₹1\n• बेंटो वनीला — ½ पाउंड × 1 = ₹1'), { cakes: 'Bento Rasmalai, 250-300 g × 2 + बेंटो वनीला, ½ पाउंड', total: 1100 });
   assert.equal(cartOrder('• Bento Rasmalai — 2 Pounds × 1 = ₹5'), null);
   assert.equal(cartOrder('• Unknown — 2 Pounds × 1 = ₹5'), null); assert.equal(cartOrder('Two boxes of cookies'), null); assert.equal(cartOrder(undefined), null);
+});
+
+test('cupcakes are sold by the box of 6, at the owner prices or her new ones', () => {
+  assert.deepEqual(cupcakeBoxes.map((c) => c.rupees), [300, 350, 400]);
+  const line = '• Assorted vanilla cupcakes — Box of 6 × 2 = ₹600\n• चॉकलेट ट्रफ़ल कपकेक — 6 का बॉक्स × 1 = ₹400';
+  const got = cartOrder(line)!; assert.equal(got.total, 1000); assert.ok(got.same);
+  assert.deepEqual(got.items, [{ flavour: 'Vanilla', pounds: 0, count: 2, cupcakes: 'Assorted vanilla cupcakes' }, { flavour: 'Chocolate truffle', pounds: 0, count: 1, cupcakes: 'Chocolate truffle cupcakes' }]);
+  assert.equal(cartOrder(line, priced({ 'Assorted vanilla cupcakes': [320] }))!.total, 1040);
+  assert.equal(cartOrder('• Assorted vanilla cupcakes — 1 Pound × 1 = ₹300'), null);
 });
 
 test('orders placed before a flavour was renamed still match', () => {

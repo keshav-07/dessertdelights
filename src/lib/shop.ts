@@ -24,12 +24,28 @@ export const priceNote = (o: Owed & { note: string }) => (o.status === 'quoted' 
 export const upiLink = (o: { upi: string; payee: string; amount: number; no: string }) =>
   `upi://pay?pa=${encodeURIComponent(o.upi)}&pn=${encodeURIComponent(o.payee)}&am=${o.amount.toFixed(2)}&cu=INR&tn=${encodeURIComponent(o.no)}`;
 
-/** Days she is closed: single full days, and weekly days off (0 is Sunday) unless she opened that one date. */
-export interface Days { fullDates?: string[]; daysOff?: number[]; openDates?: string[] }
+/** Days without orders: full days, dates the bakery is closed, and weekly days off (0 is Sunday) unless she opened that one date. */
+export interface Days { fullDates?: string[]; closedDates?: string[]; daysOff?: number[]; openDates?: string[] }
 export const weekday = (iso: string) => new Date(`${iso}T00:00Z`).getUTCDay();
-export const isDayOff = (iso: string, d: Days) => Boolean(d.daysOff?.includes(weekday(iso)) && !d.openDates?.includes(iso));
+export const isDayOff = (iso: string, d: Days) => Boolean(d.closedDates?.includes(iso) || d.daysOff?.includes(weekday(iso)) && !d.openDates?.includes(iso));
 export const dayName = (n: number, lang: Lang) => new Date(Date.UTC(2026, 1, 1 + n)).toLocaleDateString(lang === 'hi' ? 'hi-IN' : 'en-IN', { weekday: 'long', timeZone: 'UTC' });
 export const closedOn = (days: number[], lang: Lang) => new Intl.ListFormat(lang === 'hi' ? 'hi-IN' : 'en-IN').format([...days].sort((a, b) => a - b).map((n) => dayName(n, lang)));
+/** Dates in a row as one stretch: [['2027-01-05', '2027-01-07'], ['2027-01-20', '2027-01-20']]. */
+export function stretches(dates: string[]): [string, string][] {
+  const out: [string, string][] = [];
+  for (const d of [...new Set(dates)].sort()) { const last = out.at(-1); if (last && Date.parse(d) - Date.parse(last[1]) === 86_400_000) last[1] = d; else out.push([d, d]); }
+  return out;
+}
+/** "5 January and 20 to 23 January", in the reader's language. */
+export function datesInWords(dates: string[], lang: Lang): string {
+  const locale = lang === 'hi' ? 'hi-IN' : 'en-IN', day = (iso: string, month = true) => new Date(`${iso}T00:00Z`).toLocaleDateString(locale, { day: 'numeric', ...(month && { month: 'long' }), timeZone: 'UTC' });
+  return new Intl.ListFormat(locale).format(stretches(dates).map(([a, b]) => (a === b ? day(a) : `${day(a, a.slice(0, 7) !== b.slice(0, 7))} ${lang === 'hi' ? 'से' : 'to'} ${day(b)}`)));
+}
+/** What the website says about the closed dates still to come in the next two months. Empty when there are none. */
+export function closedNotice(d: Days, now: string, lang: Lang): string {
+  const until = new Date(Date.parse(now) + 60 * 86_400_000).toISOString().slice(0, 10), ahead = (d.closedDates ?? []).filter((x) => x >= now && x <= until), words = ahead.length ? datesInWords(ahead, lang) : '';
+  return words && (lang === 'hi' ? `बेकरी ${words} को बंद रहेगी। कृपया कोई और तारीख़ चुनें।` : `The bakery is closed on ${words}. Please choose another date.`);
+}
 /** What a customer asked to change. `answer` appears once the owner has replied. */
 export interface Wish { due: string; time: string; note: string; answer?: 'yes' | 'no' }
 /** Orders that can still be moved by the customer. After this the baking has started. */

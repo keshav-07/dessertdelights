@@ -125,6 +125,7 @@ This file is the current handoff for AI coding agents and contributors. Read it 
 - [ ] Confirm FSSAI details if registered and whether the house number should be public.
 - [ ] Get approval for Shruti profile/marketing photos and all customer cake photos.
 - [ ] Decide policy for copyrighted cartoon character requests and review existing character-themed portfolio images before promotion.
+- [x] Cupcake boxes of 6 sold through the cart (`cupcakeBoxes` in `src/data/cake-catalogue.ts`; pictures are illustrations until real photos arrive). Cancel reasons in `src/lib/messages.ts`. Closed dates are the setting `closedDates`.
 - [x] WhatsApp messages rewritten, short and clear, in `src/lib/messages.ts`. My bakery reloads itself when a new version is out, and shows renamed cakes under their new name everywhere.
 - [x] UPI ID saved; first order DD-1001 recorded as paid and given.
 - [x] SEO metadata, sitemap (54 pages), robots.txt, favicon and sharing picture checked. They follow `LIVE_URL` once the domain is connected.

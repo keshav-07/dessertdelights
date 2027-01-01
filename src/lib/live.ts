@@ -1,4 +1,4 @@
-import { closedOn } from './shop.ts';
+import { closedNotice, closedOn } from './shop.ts';
 /** Puts the owner's changes on the page. The page is complete without this, so a lost connection only means older content. */
 export interface Item { id: string; kind: 'cake' | 'menu'; category: string; name: string; name_hi: string; about: string; about_hi: string; price: number | null; unit: string; photo: string; home: number; hidden: number }
 /** Changes to the menu's sections: new names, ones taken off, and ones the owner added. */
@@ -7,7 +7,7 @@ export interface Question { q: string; a: string; qh: string; ah: string }
 /** A customer's idea beside the finished cake. */
 export interface Story { before: string; after: string; title: string; hi: string }
 export interface Site {
-  texts?: Record<string, { en: string; hi: string }>; pictures?: Record<string, string>; fullDates?: string[]; daysOff?: number[]; openDates?: string[]; flavours?: { en: string; hi: string }[]; news?: string; newsHi?: string;
+  texts?: Record<string, { en: string; hi: string }>; pictures?: Record<string, string>; fullDates?: string[]; daysOff?: number[]; openDates?: string[]; closedDates?: string[]; flavours?: { en: string; hi: string }[]; news?: string; newsHi?: string;
   sections?: Sections; questions?: Question[] | null; perKg?: number; festival?: import('./festival.ts').Choice; stories?: Story[]; cakePrices?: Record<string, number[]>; cakesOff?: string[]; cakeAbout?: import('../data/cake-about.ts').OwnWords; coupons?: boolean;
   items: Item[]; reviews: { name: string; stars: number; text: string; month: string }[];
 }
@@ -123,6 +123,8 @@ void site.then((s) => {
   }
   // Browsers hold the old first card in place, which would leave the shelf half scrolled.
   if (shelf) shelf.scrollLeft = 0;
+  const closed = closedNotice(s, new Date().toLocaleDateString('en-CA'), hi ? 'hi' : 'en');
+  if (closed) { document.querySelector('main')!.prepend(el('p', { className: 'news shut', textContent: closed })); for (const spot of document.querySelectorAll<HTMLElement>('[data-closed]')) { spot.textContent = closed; spot.hidden = false; } }
   const news = s.news && pick(s.news, s.newsHi ?? '');
   if (news) document.querySelector('main')!.prepend(el('p', { className: 'news', textContent: news }));
 });

@@ -42,6 +42,9 @@ This is the owner-input and longer-term checklist. For the authoritative current
 
 ### Done
 - [x] What each cake is made of: a short line on every card and a description on its page, in both languages, editable in the owner's app
+- [x] Cupcakes in boxes of 6 (assorted vanilla ₹300, chocolate fudge ₹350, chocolate truffle ₹400) on the homepage, Menu page and in the cart; price and on/off switch in My bakery
+- [x] Cancelling an order asks for the reason, shows the message first and politely offers another date; the same reasons are ready replies
+- [x] "Close the bakery" in the calendar: customers cannot choose those days and every page says the bakery is closed
 - [x] Muffins, dessert jars and pastries removed from the menu (owner's request)
 - [x] Cakes on the Menu page shows the vanilla cake
 - [x] Bento cakes and Customise your cake each have their own container on the homepage

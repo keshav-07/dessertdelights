@@ -5,8 +5,8 @@ import { DatabaseSync } from 'node:sqlite';
 import service, { today, type Database } from '../worker/index.ts';
 import { byDay, spentOn, tidy, totals } from '../src/lib/money.ts';
 import { cakesIn, toBuy } from '../src/lib/shopping.ts';
-import { cleanPhone, dueNow, kilosIn, similar, upiLink, weekday } from '../src/lib/shop.ts';
-import { offerMessage, stepMessage, wishMessage } from '../src/lib/messages.ts';
+import { cleanPhone, dueNow, kilosIn, similar, closedNotice, upiLink, weekday } from '../src/lib/shop.ts';
+import { cancelReasons, offerMessage, stepMessage, wishMessage } from '../src/lib/messages.ts';
 
 /** The same database engine Cloudflare uses, in memory. */
 function database(): Database {
@@ -161,7 +161,7 @@ test('phone numbers, payments and messages', () => {
   assert.match(say({ status: 'confirmed' }, 'Come at 5'), /Come at 5/);
   // Ready: what is left, where to collect, and no shop address for a delivery.
   assert.match(say({ status: 'ready', paid: 500, what: 'Mango, 1 Pound' }), /Mango, 1 Pound\nLeft to pay: \*₹700\*[^]*Gajadhar Bhagat Road/); assert.match(say({ status: 'ready', paid: 1200 }), /Paid in full/); assert.doesNotMatch(say({ status: 'ready', delivery: true }), /Gajadhar|directions/);
-  assert.match(say({ status: 'cancelled', paid: 500 }), /about the ₹500/); assert.doesNotMatch(say({ status: 'cancelled' }, 'Sorry, we cannot make it.'), /cancelled/);
+  assert.match(say({ status: 'cancelled', paid: 500 }), /about the ₹500/); for (const r of cancelReasons) { const text = say({ status: 'cancelled', theirs: r.theirs }, r.en); assert.ok(text.includes(r.en)); assert.equal(/another date/.test(text), !r.theirs, r.id); }
   for (const lang of ['en', 'hi'] as const) for (const status of ['new', 'quoted', 'confirmed', 'baking', 'ready', 'done', 'cancelled'] as const) for (const paid of [0, 500, 1200]) {
     const text = stepMessage({ ...o, status, paid }, 'https://x.test', lang, 'Saturday'); assert.doesNotMatch(text, /undefined|null|NaN|false|\n\n\n/); assert.ok((status === 'cancelled' || text.includes('https://x.test')) && text.length < 360 && text.endsWith('Dessert Delights'));
   }
@@ -376,6 +376,7 @@ test('the owner sets cake prices and switches a flavour off, and a cart is check
   const mango = '• Mango — 2 Pounds × 1 = ₹900';
   assert.equal((await cart(mango)).status, 201);
   assert.equal((await set({ cakePrices: { Mango: [500, 1000] } })).status, 400); assert.equal((await set({ cakePrices: { Stone: [500, 1000, 1500] } })).status, 400); assert.equal((await set({ cakesOff: ['Stone'] })).status, 400);
+  assert.equal((await set({ cakePrices: { 'Chocolate fudge cupcakes': [360, 1, 2] } })).status, 400); assert.equal((await set({ cakePrices: { 'Chocolate fudge cupcakes': [360] } })).status, 200);
   assert.equal((await set({ cakePrices: { Mango: [500, 1000, 1400] } })).status, 200);
   assert.deepEqual((await call('/api/site')).data.cakePrices, { Mango: [500, 1000, 1400] });
   assert.equal((await set({ cakePrices: { Mango: [500, 1000, 1400, 20] } })).status, 400); assert.equal((await set({ cakePrices: { Mango: [500, 1000, 1400, 280] } })).status, 200);
@@ -388,6 +389,22 @@ test('the owner sets cake prices and switches a flavour off, and a cart is check
   await set({ cakesOff: ['Mango'] });
   assert.match((await cart('• Bento Mango — 250-300 g × 1 = ₹300')).data.error, /Mango is not available/); assert.match((await cart('• बेंटो मैंगो — ½ पाउंड × 1 = ₹300', 'hi')).data.error, /मैंगो अभी उपलब्ध नहीं/);
   assert.equal((await cart('• Vanilla — 1 Pound × 1 = ₹400')).status, 201);
+});
+
+test('a closed bakery takes no orders for those days and says so', async () => {
+  const { call, signIn } = shop(), me = await signIn(), put = (b: object) => call('/api/owner/settings', b, me), day = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
+  assert.equal((await put({ closedDates: ['soon'] })).status, 400); assert.equal((await put({ closedDates: [day(5), day(6)] })).status, 200);
+  assert.match((await call('/api/orders', { ...order, lang: 'en', due: day(5) })).data.error, /bakery is closed/); assert.equal((await call('/api/orders', { ...order, lang: 'en', due: day(7) })).status, 201);
+  assert.deepEqual((await call('/api/site')).data.closedDates, [day(5), day(6)]);
+  const shut = { closedDates: ['2026-12-30', '2027-01-05', '2027-01-06', '2027-01-07', '2027-01-20', '2027-01-31', '2027-02-01', '2027-06-01'] };
+  assert.equal(closedNotice(shut, '2027-01-01', 'en'), 'The bakery is closed on 5 to 7 January, 20 January and 31 January to 1 February. Please choose another date.'); assert.match(closedNotice(shut, '2027-01-01', 'hi'), /5 से 7 जनवरी/); assert.equal(closedNotice({}, '2027-01-01', 'en'), '');
+});
+
+test('a box of cupcakes has its own price and its own switch', async () => {
+  const { call, signIn } = shop(), me = await signIn(), set = (b: object) => call('/api/owner/settings', b, me), cart = (what: string) => call('/api/orders', { ...order, lang: 'en', details: { what, name: '', handover: 'Pickup', time: '', total: '1' } });
+  const box = '• Chocolate fudge cupcakes — Box of 6 × 1 = ₹'; assert.equal((await cart(`${box}350`)).status, 201);
+  await set({ cakePrices: { 'Chocolate fudge cupcakes': [360] } }); assert.equal((await cart(`${box}350`)).status, 409); assert.equal((await cart(`${box}360`)).status, 201);
+  await set({ cakesOff: ['Chocolate fudge cupcakes'] }); assert.match((await cart(`${box}360`)).data.error, /cupcakes are not available/); assert.equal((await cart('• Chocolate fudge — 1 Pound × 1 = ₹650')).status, 201, 'the cake stays on');
 });
 
 test('a coupon takes money off only when it should, and the service does the sums', async () => {

@@ -27,6 +27,7 @@ const lang = toLang(Astro.params.lang), t = translator(lang), to = linker(lang);
           {(c.id === 'cakes' || c.id === 'custom-cakes') && <p class="small notice">{t(`Order ${dayCount(b.noticeDays[c.id === 'cakes' ? 'cake' : 'custom'])} ahead`, `${dayCount(b.noticeDays[c.id === 'cakes' ? 'cake' : 'custom'], 'hi')} पहले ऑर्डर करें`)}</p>}
           {flavours[c.id] && <p class="small flavours">{flavours[c.id]!.map((f, i) => t(i ? f.id.toLowerCase() : f.id, f.hi)).join(', ')} {t('and more', 'और भी')}</p>}
           {c.id === 'cakes' && <p class="small menu-link-copy">{t('13 flavours, each in three weights.', '13 फ़्लेवर, हर एक तीन वज़न में।')}</p>}
+          {c.id === 'cupcakes' && <p class="small menu-link-copy">{t('3 flavours, in a box of 6.', '3 फ़्लेवर, 6 के बॉक्स में।')}</p>}
           {products.some((p) => p.category === c.id) && (
             <dl>{products.filter((p) => p.category === c.id).map((p) => (
               <div><dt>{t(p.name, p.nameHi ?? p.name)}{p.note && <small>{t(p.note, p.noteHi ?? p.note)}</small>}</dt>
@@ -35,6 +36,8 @@ const lang = toLang(Astro.params.lang), t = translator(lang), to = linker(lang);
           )}
           {c.id === 'cakes'
             ? <a class="btn" href="#cake-prices-title">{t('Flavours and prices', 'फ़्लेवर और क़ीमतें')}</a>
+            : c.id === 'cupcakes'
+              ? <a class="btn" href="#cupcake-boxes">{t('Flavours and prices', 'फ़्लेवर और क़ीमतें')}</a>
             : c.id === 'bento-cakes'
               ? <a class="btn" href={to('/bento-cakes/')}>{t('Explore Bento cakes', 'बेंटो केक देखें')}</a>
               : c.id === 'custom-cakes'

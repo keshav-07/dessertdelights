@@ -19,8 +19,9 @@ export function cakesIn(o: Baked, perKg = 10): CartCake[] | null {
   const all = same([d.flavour, d.what, d.idea].filter(Boolean).join(' '));
   return [{ flavour: d.flavour && !/^(Another flavour|Help me choose)$/.test(d.flavour) ? d.flavour : cakeCatalogue.find((c) => [c.name, c.nameHi].some((n) => all.includes(same(n))))?.name ?? '', pounds, count: 1 }];
 }
+/** Cupcakes are left out: the owner writes what a cake uses, not a cupcake. The app lists those orders as not counted. */
 export function needed(s: Pick<Recipe, 'unit' | 'uses' | 'flavours'>, cakes: CartCake[]): number {
-  return cakes.filter((c) => !s.flavours.length || s.flavours.some((f) => same(f) === same(c.flavour))).reduce((n, c) => n + s.uses * c.count * (byPiece(s.unit) ? 1 : c.pounds), 0);
+  return cakes.filter((c) => !c.cupcakes).filter((c) => !s.flavours.length || s.flavours.some((f) => same(f) === same(c.flavour))).reduce((n, c) => n + s.uses * c.count * (byPiece(s.unit) ? 1 : c.pounds), 0);
 }
 /** One list to buy from: what the orders need beyond what is left, and what is running low anyway. */
 export function toBuy<S extends Recipe>(stock: S[], orders: Baked[], perKg = 10) {

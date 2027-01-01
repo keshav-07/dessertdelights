@@ -43,7 +43,7 @@ export function dateProblem(iso: string, today: string, fullDates: readonly stri
   if (!iso) return hi ? 'वह तारीख़ चुनें जब केक चाहिए।' : 'Choose the date you need it.';
   if (iso < today) return hi ? 'यह तारीख़ बीत चुकी है। आगे की तारीख़ चुनें।' : 'That date has passed. Choose a later one.';
   if (iso < first) return hi ? 'आज के लिए दुकान बंद हो चुकी है। आगे की तारीख़ चुनें।' : 'We have closed for today. Choose a later date.';
-  if (dayOff) return hi ? 'उस दिन हम बंद रहते हैं। दूसरी तारीख़ चुनें।' : 'We are closed that day. Choose another date.';
+  if (dayOff) return hi ? 'उस दिन बेकरी बंद है। दूसरी तारीख़ चुनें।' : 'The bakery is closed that day. Choose another date.';
   if (fullDates.includes(iso)) return hi ? 'उस दिन की सारी बुकिंग हो चुकी है। दूसरी तारीख़ चुनें या हमें कॉल करें।' : 'We are fully booked that day. Choose another date, or call us.';
   return '';
 }
