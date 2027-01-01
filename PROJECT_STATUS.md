@@ -70,23 +70,11 @@ This file is the current handoff for AI coding agents and contributors. Read it 
 
 ## Immediate pending work — do these before adding features
 
-### P0: visual and functional QA
-- [ ] Open production site on mobile and desktop and verify the Cakes menu image is attractive and correctly framed.
-- [x] Verify the Bento photo loads from `/bento.webp` on the menu card and dedicated Bento page.
-- [ ] Test every Bento CTA/link from homepage/menu and verify it opens the correct language-specific Bento page.
-- [x] Test all 13 Bento flavours: displayed price, selector update, WhatsApp message flavour and amount.
-- [ ] Confirm the Bento price calculation and displayed values are correct with the bakery owner; current calculation is half of the 1-pound price + ₹50.
-- [x] Test regular cake cart end-to-end: add/remove items, quantities, refresh persistence, validation, order creation, D1 record, customer WhatsApp content.
-- [ ] Test custom cake enquiry end-to-end, including database save, tracking URL and WhatsApp.
-- [ ] Verify owner/admin alert delivery; distinguish push notifications from WhatsApp.
-- [ ] Check English and Hindi pages, mobile layouts, image loading, navigation and broken links.
-
-### P1: reconcile homepage and README content
-- [ ] Re-check the homepage source and live site against the owner's requested cleanup. Earlier inspection found a discrepancy: the source still had the old `home.lead` promotional copy and the old “Everything we make” section in a prior snapshot. A later fetch showed the homepage with the “Recently Delivered Orders” heading and no visible “Everything we make” block. Verify current main and live output before claiming cleanup is complete.
-- [ ] Owner requested removal of the phrase “Eggless, and made in any shape or colour, you ask for.” and the “Everything we make” section. Preserve eggless/vegetarian information on other pages unless owner asks for site-wide removal.
-- [ ] Ensure homepage intro copy is short and appealing.
-- [ ] Review all prices and product names against owner-approved catalogue; do not silently edit prices.
-- [ ] Reconcile the older README To do list below: remove retired product categories (cake pops, cakesicles, macarons) from pending photo requests if no longer sold; update outdated statements that prices are not shown, since regular cake prices are currently displayed.
+### P0 and P1: finished on 1 January 2027
+- [x] Menu pictures, Bento links in both languages, all 13 Bento prices, cart, custom cake order (photo, saved order, order page, WhatsApp text) and owner screens checked on a local copy at phone size; all pages checked for broken links, overflow and accessibility.
+- [x] Homepage cleanup confirmed: the old lead and the "Everything we make" section are gone. Texts no longer say that cake prices are unpublished.
+- [ ] Alerts on the owner's real phone are not yet confirmed.
+- [ ] Owner to confirm the 13 cake prices and the Bento formula.
 
 ### P2: launch readiness and owner inputs
 - [ ] Confirm final domain choice and DNS/Cloudflare setup; current live URL remains workers.dev.
@@ -98,8 +86,8 @@ This file is the current handoff for AI coding agents and contributors. Read it 
 - [ ] Confirm FSSAI details if registered and whether the house number should be public.
 - [ ] Get approval for Shruti profile/marketing photos and all customer cake photos.
 - [ ] Decide policy for copyrighted cartoon character requests and review existing character-themed portfolio images before promotion.
-- [ ] Test ₹1 payment/UPI and owner alerts only with the owner's approval.
-- [ ] Review SEO metadata, sitemap, robots.txt, favicon, social sharing preview and contact details.
+- [x] UPI ID saved; first order DD-1001 recorded as paid and given.
+- [x] SEO metadata, sitemap (54 pages), robots.txt, favicon and sharing picture checked. They follow `LIVE_URL` once the domain is connected.
 
 ## Important pricing and product facts
 

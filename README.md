@@ -10,12 +10,13 @@ Static pages built with [Astro](https://astro.build), with a small Cloudflare Wo
 This is the owner-input and longer-term checklist. For the authoritative current engineering status and immediate QA priorities, see [`PROJECT_STATUS.md`](PROJECT_STATUS.md). Keep both lists in sync when completing or adding work.
 
 ### Now: needs the bakery
-- [ ] ₹1 test: turn on alerts on Shruti's phone, add the UPI ID on her page, place one order and pay ₹1
+- [ ] Alerts: turn them on with Shruti's phone and send a test alert (the button on the Orders page)
+- [ ] Confirm the 13 cake prices and the Bento prices (half the 1-pound price plus ₹50: ₹250 to ₹450)
 - [ ] Choose weekly days off (Orders, Calendar)
 - [ ] How many people 1 kg really serves (Website, Cake size guide; 10 for now)
-- [ ] Full flavour list, and allergens
+- [ ] Allergens for each flavour
 - [ ] Photos in daylight: rasmalai cake, pastries, a cut slice, Shruti's hands decorating
-- [ ] Photos of muffins, cake pops, cakesicles, glass cakes, dora cakes, cookies, cheesecakes, jars, hampers and macarons (drawings for now)
+- [ ] Photos of muffins, glass cakes, dora cakes, cookies, cheesecakes, jars and hampers (drawings for now)
 - [ ] Delivery area and charges, and how early to order items other than cakes
 - [ ] Should the house number be shown?
 - [ ] FSSAI number, if registered
@@ -31,12 +32,14 @@ This is the owner-input and longer-term checklist. For the authoritative current
 ### Later
 - [ ] Wedding cakes page, once there are real wedding cake photos
 - [ ] Print QR cards in number, only after the domain is connected
-- [ ] Prices on the website, if the bakery decides to show them
+- [ ] Prices for brownies, cupcakes and the other treats, if the bakery wants to show them
 - [ ] Limit on orders per day (skipped for now: the owner marks full days herself)
 - [ ] Automatic WhatsApp messages, only if a free way appears
 - [ ] By December 2027: 2028 dates for the festivals that move (Holi, Eid, Rakhi, Janmashtami, Ganesh Chaturthi, Durga Puja, Diwali, Chhath) in `src/lib/festival.ts`
 
 ### Done
+- [x] UPI ID saved, and the first test order (DD-1001) followed to "paid in full" and "given"
+- [x] Questions, menu and ordering steps reworded for the cart and the published cake prices; products no longer sold removed from the texts
 - [x] Homepage cake that builds itself (tiers drop, drip pours, roses bloom, hearts burst), replays on a tap, about 1 KB more, still for people who ask for less motion
 - [x] Bento cakes can be added to the cart, so their orders are saved with the price filled in
 - [x] Simpler owner app: one list by what comes first, five numbered steps, prices of cart orders filled in, advance and payments by one tap
