@@ -1,5 +1,7 @@
 /** The bakery's service: orders, status, payments, reviews and the owner's page. Every other address is a plain static file. */
 import { alertKey, alertPhones, isPhone } from './alerts.ts';
+import { cakeCatalogue, cartOrder, flavourOf, priced } from '../src/data/cake-catalogue.ts';
+import { cleanCode, couponOff, isCoupon, isLive, type Coupon } from '../src/lib/coupon.ts';
 import { spendKinds, tidy, units } from '../src/lib/money.ts';
 import { canMove, cleanPhone, isDayOff, isStatus, orderNo, rupees, type Offer, type Wish } from '../src/lib/shop.ts';
 
@@ -29,8 +31,8 @@ const random = (bytes = 16) => [...crypto.getRandomValues(new Uint8Array(bytes))
 const hash = async (s: string) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map((b) => b.toString(16).padStart(2, '0')).join('');
 
 /** Settings visitors may see. Everything else in the table stays on the owner's page. */
-const openSettings = ['texts', 'fullDates', 'flavours', 'news', 'newsHi', 'pictures', 'sections', 'questions', 'perKg', 'festival', 'stories', 'daysOff', 'openDates'];
-const allSettings = [...openSettings, 'upi', 'payee', 'advance', 'replies'];
+const openSettings = ['texts', 'fullDates', 'flavours', 'news', 'newsHi', 'pictures', 'sections', 'questions', 'perKg', 'festival', 'stories', 'daysOff', 'openDates', 'cakePrices', 'cakesOff'];
+const allSettings = [...openSettings, 'upi', 'payee', 'advance', 'replies', 'coupons'];
 
 async function settings(db: Database): Promise<Row> {
   const { results } = await db.prepare('SELECT key, value FROM settings').all();
@@ -83,16 +85,16 @@ async function site(db: Database) {
   const [all, items, reviews] = await Promise.all([settings(db),
     db.prepare('SELECT id, kind, category, name, name_hi, about, about_hi, price, unit, photo, home, hidden FROM items ORDER BY created DESC').all(),
     db.prepare('SELECT name, stars, text, substr(created, 1, 7) AS month FROM reviews WHERE shown = 1 ORDER BY id DESC LIMIT 12').all()]);
-  return reply({ ...Object.fromEntries(openSettings.filter((k) => k in all).map((k) => [k, all[k]])), items: items.results.map((i) => (i.hidden ? { id: i.id, kind: i.kind, hidden: 1 } : i)), reviews: reviews.results }, 200, { 'Cache-Control': 'public, max-age=30, stale-while-revalidate=600' });
+  return reply({ ...Object.fromEntries(openSettings.filter((k) => k in all).map((k) => [k, all[k]])), coupons: ((all.coupons ?? []) as Coupon[]).some((c) => isLive(c, today())), items: items.results.map((i) => (i.hidden ? { id: i.id, kind: i.kind, hidden: 1 } : i)), reviews: reviews.results }, 200, { 'Cache-Control': 'public, max-age=30, stale-while-revalidate=600' });
 }
 
 const detailKeys = ['occasion', 'shape', 'tiers', 'colour', 'flavour', 'name', 'size', 'idea', 'photo', 'handover', 'what', 'time'];
 function readDetails(v: unknown): string {
   const from = (v && typeof v === 'object' ? v : {}) as Body, out: Record<string, string> = {};
-  for (const key of detailKeys) { const t = text(from[key], key === 'idea' || key === 'what' ? 500 : 80); if (t) out[key] = t; }
+  for (const key of detailKeys) { const t = text(from[key], key === 'what' ? 2000 : key === 'idea' ? 500 : 80); if (t) out[key] = t; }
   return JSON.stringify(out);
 }
-async function addOrder(db: Database, body: Body, source: string, extra: { price?: number | null; advance?: number; note?: string } = {}) {
+async function addOrder(db: Database, body: Body, source: string, extra: { price?: number | null; advance?: number; note?: string; cart?: Record<string, string> } = {}) {
   const hi = body.lang === 'hi', name = text(body.customer, 60), phone = cleanPhone(text(body.phone, 30)), due = text(body.due, 10);
   if (!name) throw new Problem(400, hi ? 'अपना नाम लिखें।' : 'Write your name.');
   if (!phone) throw new Problem(400, hi ? '10 अंकों का मोबाइल नंबर लिखें।' : 'Write a 10-digit mobile number.');
@@ -102,7 +104,7 @@ async function addOrder(db: Database, body: Body, source: string, extra: { price
   const customer = await db.prepare('INSERT INTO customers (phone, name, created) VALUES (?, ?, ?) ON CONFLICT(phone) DO UPDATE SET phone = excluded.phone RETURNING id').bind(phone, name, now).first();
   const price = extra.price ?? null;
   const order = await db.prepare('INSERT INTO orders (token, customer, name, source, status, due, details, lang, price, advance, private_note, remind, created, updated) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id')
-    .bind(token, customer!.id, name, source, price ? 'quoted' : 'new', due, readDetails(body.details), hi ? 'hi' : 'en', price, extra.advance ?? 0, extra.note ?? '', flag(body.remind), now, now).first();
+    .bind(token, customer!.id, name, source, price ? 'quoted' : 'new', due, JSON.stringify({ ...JSON.parse(readDetails(body.details)), ...extra.cart }), hi ? 'hi' : 'en', price, extra.advance ?? 0, extra.note ?? '', flag(body.remind), now, now).first();
   await log(db, order!.id, 'new').run();
   return { id: order!.id as number, no: orderNo(order!.id), token };
 }
@@ -114,13 +116,41 @@ async function checkDay(db: Database, due: string, hi: boolean) {
   if (isDayOff(due, all)) throw new Problem(400, hi ? 'उस दिन हम बंद रहते हैं। दूसरी तारीख़ चुनें।' : 'We are closed that day. Choose another date.');
   if (all.fullDates?.includes(due)) throw new Problem(400, hi ? 'उस दिन की सारी बुकिंग हो चुकी है। दूसरी तारीख़ चुनें।' : 'We are fully booked that day. Choose another date.');
 }
+/** A code that works for this cart today. Without a phone number, whether this customer has used it before is checked later, with the order. */
+async function findCoupon(all: Row, db: Database, raw: unknown, sum: number, hi: boolean, phone = ''): Promise<Coupon | null> {
+  const code = cleanCode(text(raw, 30));
+  if (!code) return null;
+  const c = ((all.coupons ?? []) as Coupon[]).find((x) => x.code === code);
+  if (!c || !isLive(c, today())) throw new Problem(409, hi ? 'यह कूपन कोड नहीं चल रहा। कोड जाँचें या हटा दें।' : 'This coupon code does not work. Check it, or remove it.');
+  if (sum < c.min) throw new Problem(409, hi ? `यह कूपन ${rupees(c.min)} या उससे बड़े ऑर्डर पर चलता है।` : `This coupon works on orders of ${rupees(c.min)} or more.`);
+  if (c.once && phone && await db.prepare("SELECT 1 AS n FROM orders o JOIN customers c ON c.id = o.customer WHERE c.phone = ? AND o.status != 'cancelled' AND json_extract(o.details, '$.coupon') = ? LIMIT 1").bind(phone, code).first()) throw new Problem(409, hi ? 'आप यह कूपन पहले इस्तेमाल कर चुके हैं। इसे हटाकर ऑर्डर करें।' : 'You have already used this coupon. Remove it to place the order.');
+  return c;
+}
+async function tryCoupon(db: Database, request: Request) {
+  const body = await readBody(request), hi = body.lang === 'hi', all = await settings(db), cart = cartOrder(text(body.what, 2000), priced(all.cakePrices));
+  await limit(db, request, 'coupon', 20, 60);
+  const c = cart && await findCoupon(all, db, body.code, cart.total, hi);
+  if (!c) throw new Problem(400, hi ? 'कूपन कोड लिखें।' : 'Write the coupon code.');
+  return reply({ code: c.code, kind: c.kind, value: c.value, min: c.min });
+}
+/** Adds up a cart at today's prices. The total is kept with the order, so a later price change never alters what the customer agreed to. */
+async function checkCart(db: Database, body: Body, hi: boolean): Promise<Record<string, string>> {
+  const details = (body.details ?? {}) as Body, all = await settings(db), cart = cartOrder(text(details.what, 2000), priced(all.cakePrices));
+  if (!cart) return {};
+  const off = cart.items.find((x) => all.cakesOff?.includes(x.flavour)), name = off && flavourOf(off.flavour)!;
+  if (name) throw new Problem(409, hi ? `${name.nameHi} अभी उपलब्ध नहीं है। उसे कार्ट से हटाकर दूसरा फ़्लेवर चुनें।` : `${name.name} is not available right now. Remove it from your cart and choose another flavour.`);
+  if (!cart.same) throw new Problem(409, hi ? 'हमारी क़ीमतें अभी बदली हैं। कार्ट में नई क़ीमत देखकर फिर ऑर्डर करें।' : 'Our prices have just changed. Check the new total in your cart, then order again.');
+  const c = await findCoupon(all, db, details.coupon, cart.total, hi, cleanPhone(text(body.phone, 30))), less = c ? couponOff(c, cart.total) : 0;
+  return { total: String(cart.total - less), ...(c && { coupon: c.code, off: String(less) }) };
+}
 async function placeOrder(db: Database, request: Request, tell: Tell) {
   const body = await readBody(request);
   if (text(body.website, 50)) return reply({ no: 'DD-1000', token: random() }); // Only robots fill this hidden box.
   const due = text(body.due, 10);
   if (due) await checkDay(db, due, body.lang === 'hi');
+  const bill = await checkCart(db, body, body.lang === 'hi');
   await limit(db, request, 'order', 6, 60);
-  const { no, token } = await addOrder(db, body, 'website');
+  const { no, token } = await addOrder(db, body, 'website', { cart: bill });
   const name = text(body.customer, 60), day = `${due.slice(8)}/${due.slice(5, 7)}`;
   const rush = due === today();
   tell(`${rush ? 'NEEDED TODAY: order' : 'New order'} ${no}: ${name}, for ${rush ? 'today. Can you make it?' : day}`, rush ? `आज ही चाहिए: ऑर्डर ${no}: ${name}। बन पाएगा?` : `नया ऑर्डर ${no}: ${name}, ${day} के लिए`);
@@ -371,6 +401,9 @@ async function saveSettings(db: Database, body: Body) {
     if (key === 'festival' && !(value === 'auto' || value === 'off' || (value && typeof value === 'object' && /^[a-z]{2,20}$/.test(String((value as Body).id)) && isDate(String((value as Body).until))))) throw new Problem(400, 'Choose a festival and a last day.');
     if (key === 'stories' && !(Array.isArray(value) && value.length <= 6 && value.every((x) => x && [x.before, x.after].every((id) => /^[0-9a-f]{32}$/.test(String(id))) && text(x.title, 80)))) throw new Problem(400, 'Add both photos and a name.');
     if (key === 'daysOff' && !(Array.isArray(value) && value.length <= 6 && value.every((d) => Number.isInteger(d) && d >= 0 && d <= 6))) throw new Problem(400, 'Keep at least one day open.');
+    if (key === 'cakePrices' && !(value && typeof value === 'object' && !Array.isArray(value) && Object.entries(value).every(([name, p]) => cakeCatalogue.some((c) => c.name === name) && Array.isArray(p) && p.length === 3 && p.every((n) => Number.isInteger(n) && n >= 50 && n <= 50_000)))) throw new Problem(400, 'Write all three prices, from ₹50 to ₹50,000.');
+    if (key === 'cakesOff' && !(Array.isArray(value) && value.every((name) => cakeCatalogue.some((c) => c.name === name)))) throw new Problem(400, 'Choose a flavour from the list.');
+    if (key === 'coupons' && !(Array.isArray(value) && value.length <= 50 && value.every(isCoupon) && new Set(value.map((c) => c.code)).size === value.length)) throw new Problem(400, 'Check the coupon: the code needs 3 to 16 letters or numbers and must be new, and the discount must be a whole number, at most 90% or ₹10,000.');
     if (key === 'replies' && !(value === null || (Array.isArray(value) && value.length <= 20 && value.every((x) => x && text(x.name, 60) && (text(x.en, 800) || text(x.hi, 800)))))) throw new Problem(400, 'Every reply needs a name and a message.');
     if ((key === 'fullDates' || key === 'openDates') && !(Array.isArray(value) && value.every((d) => typeof d === 'string' && isDate(d)))) throw new Problem(400, 'Choose dates from the calendar.');
   }
@@ -463,6 +496,7 @@ export default {
       if (path.startsWith('/api/owner/')) return await owner(env, request, path.slice(11));
       if (!post && path === '/api/site') return await site(env.DB);
       if (!post && path === '/api/product-reviews') return await publicProductReviews(env.DB, request);
+      if (post && path === '/api/coupon') return await tryCoupon(env.DB, request);
       if (post && path === '/api/product-reviews') return await submitProductReview(env.DB, request, tell);
       if (post && path === '/api/product-review/photo') return await productReviewPhoto(env.DB, request);
       if (post && path === '/api/orders') return await placeOrder(env.DB, request, tell);

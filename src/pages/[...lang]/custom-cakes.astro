@@ -97,6 +97,7 @@ const cakeFlavours = flavours.cakes ?? [], help = t('Help me choose', 'चुन
 <script>
   import { colourWords, designFromHash, designToHash, hindi } from '../../lib/cake.ts';
   import { site } from '../../lib/live.ts';
+  import { keepOrder, me } from '../../lib/cart.ts';
   import { cleanPhone, closedOn, isDayOff, type Days } from '../../lib/shop.ts';
   import { shrink } from '../../lib/shrink.ts';
   import { toLang } from '../../lib/i18n.ts';
@@ -213,6 +214,7 @@ const cakeFlavours = flavours.cakes ?? [], help = t('Help me choose', 'चुन
     lastBox.hidden = false; const names = [before.occasion, before.shape, before.flavour].filter((x): x is string => Boolean(x)).map((x) => (lang === 'hi' ? hindi[x] ?? x : x));
     $('last-what').textContent = [...names, before.size].filter(Boolean).join(', ');
   }
+  $<HTMLInputElement>('c-who').value ||= me.get().who ?? ''; $<HTMLInputElement>('c-phone').value ||= me.get().phone ?? '';
   const sameAgain = () => {
     if (!before) return;
     for (const key of ['occasion', 'shape', 'tiers', 'flavour', 'handover']) check(key, before[key] ?? null);
@@ -222,7 +224,7 @@ const cakeFlavours = flavours.cakes ?? [], help = t('Help me choose', 'चुन
     lastBox.hidden = true; draw(); openDetails();
   };
   $('last-use').addEventListener('click', sameAgain);
-  $('last-forget').addEventListener('click', () => { localStorage.removeItem('dd-last'); lastBox.hidden = true; $('c-name').focus(); });
+  $('last-forget').addEventListener('click', () => { localStorage.removeItem('dd-last'); me.forget(); $<HTMLInputElement>('c-who').value = $<HTMLInputElement>('c-phone').value = ''; lastBox.hidden = true; $('c-name').focus(); });
   // Keeps the cake in the address, so a reload or the back button brings it back.
   form.addEventListener('change', () => history.replaceState(null, '', designToHash(design())));
   const rush = () => isRush(date.value, isoDate(new Date()), 'custom');
@@ -287,7 +289,7 @@ const cakeFlavours = flavours.cakes ?? [], help = t('Help me choose', 'चुन
         const r = await fetch('/api/orders', { method: 'POST', signal: AbortSignal.timeout(7000), headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ lang, due: date.value, details, customer: $<HTMLInputElement>('c-who').value, phone: $<HTMLInputElement>('c-phone').value, remind: $<HTMLInputElement>('c-remind').checked, website: $<HTMLInputElement>('c-website').value }) });
         const got = await r.json();
         if (r.status === 400) { $('send-error').textContent = got.error; return; }
-        if (r.ok) { placed = got; try { localStorage.setItem('dd-last', JSON.stringify({ occasion: value('occasion'), shape: value('shape'), tiers: value('tiers'), colour: value('colour').trim(), flavour: value('flavour'), size: value('size'), idea: value('idea'), handover: value('handover'), who: $<HTMLInputElement>('c-who').value, phone: $<HTMLInputElement>('c-phone').value })); } catch { /* Not needed for the order. */ } localStorage.setItem('dd-orders', JSON.stringify([got, ...JSON.parse(localStorage.getItem('dd-orders') ?? '[]')].slice(0, 10))); }
+        if (r.ok) { placed = got; try { localStorage.setItem('dd-last', JSON.stringify({ occasion: value('occasion'), shape: value('shape'), tiers: value('tiers'), colour: value('colour').trim(), flavour: value('flavour'), size: value('size'), idea: value('idea'), handover: value('handover'), who: $<HTMLInputElement>('c-who').value, phone: $<HTMLInputElement>('c-phone').value })); } catch { /* Not needed for the order. */ } keepOrder(got); me.keep($<HTMLInputElement>('c-who').value.trim(), $<HTMLInputElement>('c-phone').value.trim()); }
       } catch { /* WhatsApp still carries the whole order. */ } finally { send.ariaBusy = null; send.textContent = words; }
     }
     if (placed && pics.length) {

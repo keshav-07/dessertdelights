@@ -19,6 +19,8 @@ export const business = {
   directions: 'https://www.google.com/maps/dir/?api=1&destination=Dessert+Delights+Naugachhia&destination_place_id=ChIJW5_O3iA78DkRHh8gqQXPhnE',
   writeReview: 'https://search.google.com/local/writereview?placeid=ChIJW5_O3iA78DkRHh8gqQXPhnE',
   geo: [25.3853847, 87.0998771],
+  /** Hour the shop opens, 0 to 23. */
+  opensAt: 10,
   /** Hour the shop closes, 0 to 23. After it, today can no longer be picked. */
   closesAt: 21,
   /** Usual days between ordering and the celebration. Anything sooner, today included, is a rush order the owner has to accept. */

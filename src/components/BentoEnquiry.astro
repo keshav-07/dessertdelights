@@ -19,11 +19,23 @@ const initialPrice = bentoPrice(first.prices[0].rupees);
   <p class="added" aria-live="polite" hidden><span data-bento-note></span> <a href={to('/#cart')} data-bento-cart>{t('Go to cart', 'कार्ट पर जाएँ')}</a></p>
 </div>
 <script>
+  import { bentoPrice, priced } from '../data/cake-catalogue.ts';
+  import { site } from '../lib/live.ts';
+  import { showPrices } from '../lib/cart.ts';
   for (const root of document.querySelectorAll<HTMLElement>('[data-bento-enquiry]')) {
     const select = root.querySelector('select')!, price = root.querySelector<HTMLElement>('.bento-price')!, hi = root.dataset.lang === 'hi', key = 'dd-shopping-cart-v1';
     const added = root.querySelector<HTMLElement>('.added')!, note = root.querySelector<HTMLElement>('[data-bento-note]')!;
     const amount = () => Number(select.selectedOptions[0]!.dataset.price);
-    select.addEventListener('change', () => { price.textContent = (hi ? 'बेंटो केक की क़ीमत: ₹' : 'Bento cake price: ₹') + amount().toLocaleString('en-IN'); added.hidden = true; });
+    const showPrice = () => { price.textContent = (hi ? 'बेंटो केक की क़ीमत: ₹' : 'Bento cake price: ₹') + amount().toLocaleString('en-IN'); };
+    select.addEventListener('change', () => { showPrice(); added.hidden = true; });
+    void site.then((s) => {
+      if (!s) return;
+      const list = priced(s.cakePrices); showPrices(list);
+      for (const o of select.options) { o.dataset.price = String(bentoPrice(list.find((c) => c.name === o.value)!.prices[0]!.rupees)); if (s.cakesOff?.includes(o.value)) { o.disabled = true; o.textContent += hi ? ' (अभी उपलब्ध नहीं)' : ' (not available now)'; } }
+      if (select.selectedOptions[0]?.disabled) select.value = [...select.options].find((o) => !o.disabled)?.value ?? '';
+      if (select.value) showPrice(); else root.querySelector<HTMLButtonElement>('[data-bento-add]')!.disabled = true;
+      for (const li of document.querySelectorAll<HTMLElement>('[data-bento-flavour]')) if (s.cakesOff?.includes(li.dataset.bentoFlavour!)) { li.style.opacity = '.75'; li.querySelector('p')!.textContent = hi ? 'अभी उपलब्ध नहीं' : 'Not available now'; }
+    });
     root.querySelector('[data-bento-add]')!.addEventListener('click', () => {
       const option = select.selectedOptions[0]!, name = hi ? `बेंटो ${option.dataset.nameHi}` : `Bento ${option.value}`, size = hi ? '½ पाउंड' : '½ Pound', id = `${name}|${size}`;
       let items: { key: string; name: string; size: string; price: number; quantity: number }[] = [];

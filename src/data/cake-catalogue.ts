@@ -26,15 +26,26 @@ export const bentoPrice = (onePoundRupees: number) => Math.round(onePoundRupees 
 /** Hindi names without the dot below a letter, so orders saved with an older spelling still match. */
 export const plain = (s: string) => s.normalize('NFD').replace(/\u093c/g, '');
 
-/** The cakes in a cart order, read from its saved lines, with our own prices. Null when a line is not one of ours, so a wrong total is never suggested. */
-export function cartOrder(lines: string | undefined): { cakes: string; total: number; items: CartCake[] } | null {
+/** The price list with the owner's own prices in place of the ones above. */
+export const priced = (own: Record<string, number[]> | undefined): CakeProduct[] => cakeCatalogue.map((c) => ({ ...c, prices: c.prices.map((p, i) => ({ ...p, rupees: own?.[c.name]?.[i] ?? p.rupees })) }));
+/** The flavour behind a name in a cart, in either language, Bento or not. */
+export const flavourOf = (name: string, list = cakeCatalogue) => { const own = plain(name.replace(/^(?:Bento|बेंटो) /, '')); return list.find((c) => [c.name, c.nameHi].some((n) => plain(n) === own)); };
+/** What one cake in a cart costs. Undefined when it is not one of ours. */
+export function unitPrice(name: string, size: string, list = cakeCatalogue): number | undefined {
+  const cake = flavourOf(name, list);
+  if (/^(?:Bento|बेंटो) /.test(name)) return cake && /^½ (?:Pound|पाउंड)$/.test(size) ? bentoPrice(cake.prices[0]!.rupees) : undefined;
+  return cake?.prices.find((p) => p.size === size || p.sizeHi === size)?.rupees;
+}
+
+/** The cakes in a cart order, read from its saved lines, with our own prices. Null when a line is not one of ours, so a wrong total is never suggested. `same` says whether the customer saw these prices. */
+export function cartOrder(lines: string | undefined, list = cakeCatalogue): { cakes: string; total: number; items: CartCake[]; same: boolean } | null {
   if (!lines?.startsWith('• ')) return null;
-  const cakes: string[] = [], items: CartCake[] = []; let total = 0;
+  const cakes: string[] = [], items: CartCake[] = []; let total = 0, same = true;
   for (const line of lines.split('\n')) {
-    const [, name, size, count] = line.match(/^• (.+) — (.+) × (\d+) = /) ?? [], bento = /^(?:Bento|बेंटो) (.+)$/.exec(name ?? '')?.[1], cake = cakeCatalogue.find((c) => [c.name, c.nameHi].some((n) => plain(n) === plain(bento ?? name ?? '')));
-    const rupees = bento ? cake && /^½ (?:Pound|पाउंड)$/.test(size ?? '') && bentoPrice(cake.prices[0]!.rupees) : cake?.prices.find((p) => p.size === size || p.sizeHi === size)?.rupees;
+    const [, name = '', size = '', count, seen = ''] = line.match(/^• (.+) — (.+) × (\d+) = ₹([\d,]+)$/) ?? [], rupees = unitPrice(name, size, list);
     if (!rupees) return null;
-    total += rupees * Number(count); items.push({ flavour: cake!.name, pounds: bento ? 0.5 : parseInt(size!, 10), count: Number(count) }); cakes.push(`${name}, ${size}${Number(count) > 1 ? ` × ${count}` : ''}`);
+    const sum = rupees * Number(count); total += sum; same &&= sum === Number(seen.replaceAll(',', ''));
+    items.push({ flavour: flavourOf(name, list)!.name, pounds: size.startsWith('½') ? 0.5 : parseInt(size, 10), count: Number(count) }); cakes.push(`${name}, ${size}${Number(count) > 1 ? ` × ${count}` : ''}`);
   }
-  return { cakes: cakes.join(' + '), total, items };
+  return { cakes: cakes.join(' + '), total, items, same };
 }

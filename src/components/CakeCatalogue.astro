@@ -3,6 +3,7 @@ import { cakeCatalogue } from '../data/cake-catalogue.ts';
 import { business as b } from '../config/business.ts';
 import { translator, type Lang } from '../lib/i18n.ts';
 import { linker } from '../lib/i18n.ts';
+import Chips from './Chips.astro';
 import CategoryPicture from './CategoryPicture.astro';
 import { bentoPrice } from '../data/cake-catalogue.ts';
 interface Props { lang: Lang }
@@ -16,7 +17,7 @@ const t = translator(lang), to = linker(lang);
   </div>
   <div class="catalogue-grid">
     {cakeCatalogue.map((cake) => (
-      <article class="cake-card" data-cake-name={t(cake.name, cake.nameHi)}>
+      <article class="cake-card" data-cake-name={t(cake.name, cake.nameHi)} data-flavour={cake.name}>
         <a class="cake-photo product-link" href={to(`/cake/${cake.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}/`)} aria-label={t(`View ${cake.name} details`, `${cake.nameHi} की जानकारी देखें`)}>
           <img src={`/${cake.image}`} alt={t(`Round ${cake.name} cake`, `गोल ${cake.nameHi} केक`)} width="720" height="720" loading="lazy" decoding="async" />
         </a>
@@ -27,6 +28,7 @@ const t = translator(lang), to = linker(lang);
             <div class="weights">{cake.prices.map((price, i) => <label><input type="radio" name={`weight-${cake.image}`} value={i} checked={i === 0} data-price={price.rupees} data-size={t(price.size, price.sizeHi)} aria-label={t(price.size, price.sizeHi)} /><span aria-hidden="true"><b>{parseInt(price.size)}</b>{t('pound', 'पाउंड')}</span></label>)}</div>
           </fieldset>
           <button class="btn wide add-cart" type="button" data-add>{t('Add to cart', 'कार्ट में जोड़ें')}</button>
+          <p class="off" data-off hidden>{t('Not available now', 'अभी उपलब्ध नहीं')}</p>
         </div>
       </article>
     ))}
@@ -37,7 +39,7 @@ const t = translator(lang), to = linker(lang);
       <article class="offer" id="bento-cakes">
         <a href={to('/bento-cakes/')} tabindex="-1" aria-hidden="true"><img src="/bento.webp" alt="" width="900" height="600" loading="lazy" decoding="async" /></a>
         <div><h3>{t('Bento cakes', 'बेंटो केक')}</h3><p>{t('A half-pound cake in a gift box. Choose from 13 flavours.', 'गिफ़्ट बॉक्स में आधे पाउंड का केक। 13 फ़्लेवर में से चुनें।')}</p>
-        <p class="from">{t(`From ₹${Math.min(...cakeCatalogue.map((c) => bentoPrice(c.prices[0].rupees)))}`, `₹${Math.min(...cakeCatalogue.map((c) => bentoPrice(c.prices[0].rupees)))} से शुरू`)}</p><a class="btn wide" href={to('/bento-cakes/')}>{t('Choose a Bento cake', 'बेंटो केक चुनें')}</a></div>
+        <p class="from" data-bento-from>{t(`From ₹${Math.min(...cakeCatalogue.map((c) => bentoPrice(c.prices[0].rupees)))}`, `₹${Math.min(...cakeCatalogue.map((c) => bentoPrice(c.prices[0].rupees)))} से शुरू`)}</p><a class="btn wide" href={to('/bento-cakes/')}>{t('Choose a Bento cake', 'बेंटो केक चुनें')}</a></div>
       </article>
       <article class="offer">
         <a class="made" href={to('/custom-cakes/')} tabindex="-1" aria-hidden="true"><CategoryPicture id="custom-cakes" sizes="(min-width: 700px) 260px, 60vw" /></a>
@@ -48,17 +50,34 @@ const t = translator(lang), to = linker(lang);
   </div>
   <section class="cart-panel" id="cart" data-cart-panel hidden aria-label={t('Your shopping cart', 'आपका शॉपिंग कार्ट')}>
     <div class="cart-heading"><h3>{t('Your cart', 'आपका कार्ट')}</h3><button type="button" class="close-cart" data-cart-close aria-label={t('Close cart', 'कार्ट बंद करें')}>×</button></div>
+    <div class="placed" data-placed tabindex="-1" hidden>
+      <span class="tick" aria-hidden="true">✓</span>
+      <h4>{t('Order placed', 'ऑर्डर हो गया')}</h4>
+      <p>{t('Your order number is', 'आपका ऑर्डर नंबर:')} <b data-placed-no></b></p>
+      <p>{t('Press send in WhatsApp if you have not yet. We will reply there to confirm.', 'WhatsApp में भेजें न दबाया हो तो दबा दें। हम वहीं जवाब देकर पक्का करेंगे।')}</p>
+      <a class="btn wide" data-placed-track href="#">{t('Track your order', 'ऑर्डर की स्थिति देखें')}</a>
+      <a class="btn second wide" data-placed-chat href="#">{t('Open WhatsApp again', 'WhatsApp फिर खोलें')}</a>
+    </div>
     <p class="empty-cart" data-cart-empty>{t('Your cart is empty. Add a cake to get started.', 'आपका कार्ट ख़ाली है। शुरू करने के लिए केक जोड़ें।')}</p>
     <ul class="cart-items" data-cart-items></ul>
     <div class="cart-footer" data-cart-footer hidden>
+      <form class="coupon" data-coupon hidden novalidate><label for="coupon-code">{t('Coupon code', 'कूपन कोड')}</label><div><input id="coupon-code" maxlength="30" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-describedby="coupon-note" /><button class="btn second">{t('Apply', 'लगाएँ')}</button></div><p id="coupon-note" role="status"></p></form>
+      <p class="cart-off" data-cart-off hidden><span></span><b></b><button type="button">{t('Remove', 'हटाएँ')}</button></p>
       <p class="cart-sum"><span>{t('Total', 'कुल')}</span><strong data-cart-subtotal>₹0</strong></p>
       <p class="cart-note">{t('Add your details so we can save the order and send it to the bakery on WhatsApp.', 'ऑर्डर सेव करके बेकरी को WhatsApp पर भेजने के लिए अपनी जानकारी भरें।')}</p>
       <div class="checkout-fields">
+        <label>{t('Name or message on the cake (optional)', 'केक पर नाम या संदेश (ज़रूरी नहीं)')}<input data-cake-words maxlength="80" autocomplete="off" /><small data-many-cakes hidden>{t('More than one cake? Write what goes on which.', 'एक से ज़्यादा केक हैं? लिखें किस पर क्या लिखना है।')}</small></label>
+        <label>{t('Date you need the cake', 'केक किस तारीख़ को चाहिए')}<input data-order-date type="date" required /></label>
+        <div class="days" data-days role="group" aria-label={t('Quick dates', 'झटपट तारीख़ें')} data-today={t('Today', 'आज')} data-tomorrow={t('Tomorrow', 'कल')}></div>
+        <p class="rush" data-rush role="status"></p>
+        <Chips legend={t('Pickup or delivery', 'पिकअप या डिलीवरी')} name="cart-handover" options={['Pickup', 'Delivery']} labels={t(['Pickup', 'Delivery'], ['पिकअप', 'डिलीवरी'])} />
+        <p class="where" data-pickup>{t(`Collect from ${b.street}, ${b.landmark}.`, 'गजाधर भगत रोड, वोडाफ़ोन टावर के पास से ले जाएँ।')} <a href={b.directions} target="_blank" rel="noopener">{t('Open location', 'लोकेशन खोलें')}</a></p>
+        <p class="where" data-delivery hidden>{t('Send us your address on WhatsApp. We will tell you if we can deliver there, and the charge.', 'अपना पता WhatsApp पर भेज दें। हम बताएँगे कि वहाँ डिलीवरी हो सकती है या नहीं, और कितना लगेगा।')}</p>
+        <label>{t('What time?', 'कितने बजे?')}<select data-order-time><option value="">{t('Any time', 'कभी भी')}</option>{Array.from({ length: b.closesAt - b.opensAt + 1 }, (_, i) => b.opensAt + i).map((h) => <option value={`${h}:00`}>{new Date(2026, 0, 1, h).toLocaleTimeString(t('en-IN', 'hi-IN'), { hour: 'numeric', hour12: true })}</option>)}</select></label>
         <label>{t('Your name', 'आपका नाम')}<input data-customer-name autocomplete="name" maxlength="60" required /></label>
         <label>{t('WhatsApp number', 'WhatsApp नंबर')}<input data-customer-phone type="tel" inputmode="tel" autocomplete="tel" maxlength="20" required /></label>
-        <label>{t('Date you need the cake', 'केक किस तारीख़ को चाहिए')}<input data-order-date type="date" required /></label>
+        <p class="where" data-known hidden>{t('Filled in from your last order on this phone.', 'इस फ़ोन पर आपके पिछले ऑर्डर से भरा गया।')} <button type="button" data-forget>{t('Clear', 'हटाएँ')}</button></p>
       </div>
-      <p class="rush" data-rush role="status">{t('Need it today? You can pick today, and we will confirm.', 'आज ही चाहिए? आज की तारीख़ चुन सकते हैं, हम बताकर पक्का करेंगे।')}</p>
       <p class="checkout-error" data-checkout-error role="alert"></p>
       <button class="btn wide" type="button" data-checkout>{t('Place order & continue to WhatsApp', 'ऑर्डर करें और WhatsApp पर जाएँ')}</button>
     </div>
@@ -69,9 +88,12 @@ const t = translator(lang), to = linker(lang);
   </div>
 </div>
 <script>
-  import { isDayOff } from '../lib/shop.ts';
+  import { couponOff, type Coupon } from '../lib/coupon.ts';
+  import { cleanPhone, clock, isDayOff } from '../lib/shop.ts';
+  import { site, type Site } from '../lib/live.ts';
+  import { freshSite, keepOrder, me } from '../lib/cart.ts';
   import { addDays, dateProblem, firstDay, isoDate, isRush, rushNote, whatsappLink } from '../lib/order.ts';
-  import { plain } from '../data/cake-catalogue.ts';
+  import { bentoPrice, flavourOf, plain, priced, unitPrice } from '../data/cake-catalogue.ts';
   type CartItem = { key: string; name: string; size: string; price: number; quantity: number };
   const money = (n: number) => '₹' + n.toLocaleString('en-IN');
   for (const root of document.querySelectorAll<HTMLElement>('[data-cake-catalogue]')) {
@@ -86,14 +108,24 @@ const t = translator(lang), to = linker(lang);
     const dock = root.querySelector<HTMLElement>('[data-cart-dock]')!;
     const dockSummary = root.querySelector<HTMLElement>('[data-dock-summary]')!;
     const key = 'dd-shopping-cart-v1';
+    const done = root.querySelector<HTMLElement>('[data-placed]')!, many = root.querySelector<HTMLElement>('[data-many-cakes]')!;
+    const forgetPlaced = () => { try { sessionStorage.removeItem('dd-placed'); } catch { /* It was never kept. */ } };
+    done.querySelector('[data-placed-track]')!.addEventListener('click', forgetPlaced);
     let items: CartItem[] = [];
     try { const saved = JSON.parse(localStorage.getItem(key) || '[]'); if (Array.isArray(saved)) items = saved.filter((x) => x && typeof x.name === 'string' && Number.isFinite(x.price) && Number.isInteger(x.quantity) && x.quantity > 0); } catch { /* Start with an empty cart. */ }
     // A cart saved before a Hindi spelling changed takes the new name.
     const names = [...root.querySelectorAll<HTMLElement>('.cake-card')].flatMap((c) => [c.dataset.cakeName!, `बेंटो ${c.dataset.cakeName}`]);
     for (const x of items) { const now = names.find((n) => plain(n) === plain(x.name)); if (now && now !== x.name) { x.key = x.key.replace(x.name, now); x.name = now; } }
+    const couponBox = root.querySelector<HTMLFormElement>('[data-coupon]')!, couponCode = couponBox.querySelector('input')!, couponNote = couponBox.querySelector('p')!, offLine = root.querySelector<HTMLElement>('[data-cart-off]')!;
+    let coupon: Pick<Coupon, 'code' | 'kind' | 'value' | 'min'> | null = null, couponsOn = false;
+    const full = () => items.reduce((n, x) => n + x.price * x.quantity, 0), less = () => (coupon ? couponOff(coupon, full()) : 0);
+    const lines = () => items.map((x) => `• ${x.name} — ${x.size} × ${x.quantity} = ${money(x.price * x.quantity)}`);
+    let off: string[] = [];
+    const gone = (x: { name: string }) => off.includes(flavourOf(x.name)?.name ?? '');
     const save = () => { try { localStorage.setItem(key, JSON.stringify(items)); } catch { /* Cart still works for this visit. */ } };
     const chosen = (card: HTMLElement) => card.querySelector<HTMLInputElement>('.weights input:checked')!;
     const changeCardQuantity = (card: HTMLElement, delta: number) => {
+      if (!done.hidden) { done.hidden = panel.hidden = true; forgetPlaced(); }
       const option = chosen(card);
       const size = option.dataset.size!, name = card.dataset.cakeName || '', itemKey = name + '|' + size;
       const found = items.find((x) => x.key === itemKey);
@@ -108,7 +140,9 @@ const t = translator(lang), to = linker(lang);
         const item = items.find((x) => x.key === itemKey);
         const add = card.querySelector<HTMLButtonElement>('[data-add]');
         let stepper = card.querySelector<HTMLElement>('[data-card-stepper]');
-        if (item) {
+        const closed = off.includes(card.dataset.flavour!);
+        card.classList.toggle('closed', closed); card.querySelector<HTMLElement>('[data-off]')!.hidden = !closed;
+        if (item && !closed) {
           if (!stepper) {
             stepper = document.createElement('div'); stepper.className = 'card-stepper'; stepper.dataset.cardStepper = '';
             const minus = document.createElement('button'), qty = document.createElement('strong'), plus = document.createElement('button');
@@ -119,20 +153,24 @@ const t = translator(lang), to = linker(lang);
             stepper.append(minus, box, plus); add?.after(stepper);
           }
           stepper.hidden = false; stepper.querySelector('[data-card-qty]')!.textContent = String(item.quantity); if (add) add.hidden = true;
-        } else { if (stepper) stepper.hidden = true; if (add) add.hidden = false; }
+        } else { if (stepper) stepper.hidden = true; if (add) add.hidden = closed; }
       }
-      const quantity = items.reduce((n, x) => n + x.quantity, 0), sum = items.reduce((n, x) => n + x.price * x.quantity, 0);
+      const quantity = items.reduce((n, x) => n + x.quantity, 0), sum = full() - less();
+      couponBox.hidden = !couponsOn || Boolean(coupon); offLine.hidden = !coupon;
+      if (coupon) { offLine.querySelector('span')!.textContent = less() ? `${hi ? 'कूपन' : 'Coupon'} ${coupon.code}` : hi ? `${coupon.code}: ${money(coupon.min - full())} का और जोड़ें` : `${coupon.code}: add ${money(coupon.min - full())} more to use it`; offLine.querySelector('b')!.textContent = less() ? `−${money(less())}` : ''; }
       count.textContent = String(quantity); total.textContent = money(sum); subtotal.textContent = money(sum);
       dock.hidden = quantity === 0 || !panel.hidden; root.querySelector<HTMLElement>('[data-cart-strip]')!.hidden = quantity === 0;
       dockSummary.textContent = hi ? `${quantity} आइटम · ${money(sum)}` : `${quantity} ${quantity === 1 ? 'item' : 'items'} · ${money(sum)}`;
-      empty.hidden = items.length > 0; footer.hidden = items.length === 0;
+      if (items.length) done.hidden = true;
+      many.hidden = quantity < 2;
+      empty.hidden = items.length > 0 || !done.hidden; footer.hidden = items.length === 0;
       const button = (words: string, label: string, look: string, run: () => void) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = words; b.className = look; b.setAttribute('aria-label', label); b.addEventListener('click', () => { run(); items = items.filter((x) => x.quantity > 0); save(); render(); }); return b; };
       itemsBox.replaceChildren(...items.map((item) => {
         const make = (tag: string, look: string, words = '') => { const el = document.createElement(tag); el.className = look; el.textContent = words; return el; };
         const li = make('li', 'cart-line'), pic = document.createElement('img'), steps = make('div', 'cart-steps');
         pic.src = [...root.querySelectorAll<HTMLElement>('.cake-card')].find((c) => c.dataset.cakeName === item.name)?.querySelector('img')?.src ?? '/bento.webp'; pic.alt = ''; pic.width = pic.height = 72;
         steps.append(button('−', hi ? `${item.name}: एक कम करें` : `${item.name}: one less`, '', () => { item.quantity--; }), make('b', '', String(item.quantity)), button('+', hi ? `${item.name}: एक और` : `${item.name}: one more`, '', () => { item.quantity++; }));
-        const info = make('div', 'cart-info'); info.append(make('strong', '', item.name), make('span', '', item.size));
+        const info = make('div', 'cart-info'); info.append(make('strong', '', item.name), make('span', gone(item) ? 'cart-gone' : '', gone(item) ? (hi ? 'अभी उपलब्ध नहीं' : 'Not available now') : item.size));
         li.append(pic, info, make('b', 'cart-price', money(item.price * item.quantity)), steps, button(hi ? 'हटाएँ' : 'Remove', hi ? `${item.name} हटाएँ` : `Remove ${item.name}`, 'cart-remove', () => { item.quantity = 0; })); return li;
       }));
 
@@ -146,45 +184,86 @@ const t = translator(lang), to = linker(lang);
       });
     }
     const dateInput = root.querySelector<HTMLInputElement>('[data-order-date]')!;
-    const rushBox = root.querySelector<HTMLElement>('[data-rush]')!, askToday = rushBox.textContent!, lang = hi ? 'hi' : 'en';
+    const rushBox = root.querySelector<HTMLElement>('[data-rush]')!, lang = hi ? 'hi' : 'en', days = root.querySelector<HTMLElement>('[data-days]')!, time = root.querySelector<HTMLSelectElement>('[data-order-time]')!;
     const rush = () => dateInput.value >= isoDate(new Date()) && isRush(dateInput.value, isoDate(new Date()), 'cake');
     dateInput.min = firstDay(new Date());
-    const showRush = () => { const now = rush(); rushBox.classList.toggle('on', now); rushBox.textContent = now ? rushNote(dateInput.value, isoDate(new Date()), lang) : askToday; rushBox.hidden = !now && (picked || dateInput.min !== isoDate(new Date())); };
     // Tomorrow, or the next day we are open, until the customer picks a date.
     let picked = false, free = (_day: string) => true;
-    const usualDay = () => { let day = addDays(isoDate(new Date()), 1); for (let i = 0; i < 90 && !free(day); i++) day = addDays(day, 1); if (!picked) dateInput.value = day; showRush(); };
-    dateInput.addEventListener('change', () => { picked = true; showRush(); }); usualDay();
-    fetch('/api/site').then((r) => (r.ok ? r.json() : null)).then((site) => { if (site) { free = (day) => !site.fullDates?.includes(day) && !isDayOff(day, site); usualDay(); } }).catch(() => { /* The service checks the day again when the order is sent. */ });
+    const short = new Intl.DateTimeFormat(hi ? 'hi-IN' : 'en-IN', { weekday: 'short', day: 'numeric', month: hi ? 'long' : 'short' });
+    const showDay = () => {
+      const now = isoDate(new Date()), next = addDays(now, 1);
+      rushBox.textContent = rush() ? rushNote(dateInput.value, now, lang) : '';
+      // Today if the shop is still open, tomorrow, and the coming weekend.
+      const offer = [now, ...Array.from({ length: 7 }, (_, i) => addDays(next, i)).filter((d, i) => i === 0 || [0, 6].includes(new Date(`${d}T00:00`).getDay()))].filter((d) => d >= dateInput.min && free(d));
+      days.replaceChildren(...offer.map((d) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = d === now ? days.dataset.today! : d === next ? days.dataset.tomorrow! : short.format(new Date(`${d}T00:00`)); b.dataset.day = d; b.setAttribute('aria-pressed', String(d === dateInput.value)); b.addEventListener('click', () => { picked = true; dateInput.value = d; showDay(); days.querySelector<HTMLElement>(`[data-day="${d}"]`)?.focus(); }); return b; }));
+      // Hours that are already over cannot be chosen for today.
+      for (const o of time.options) o.disabled = o.hidden = Boolean(o.value) && dateInput.value === now && parseInt(o.value, 10) <= new Date().getHours();
+      if (time.selectedOptions[0]?.disabled) time.value = '';
+    };
+    const usualDay = () => { let day = addDays(isoDate(new Date()), 1); for (let i = 0; i < 90 && !free(day); i++) day = addDays(day, 1); if (!picked) dateInput.value = day; showDay(); };
+    dateInput.addEventListener('change', () => { picked = true; showDay(); }); usualDay();
+    // The owner's own prices, flavours that are off and closed days.
+    const useSite = (now: Site | null) => {
+      if (!now) return;
+      const list = priced(now.cakePrices);
+      off = now.cakesOff ?? []; couponsOn = Boolean(now.coupons); free = (day) => !now.fullDates?.includes(day) && !isDayOff(day, now);
+      for (const card of root.querySelectorAll<HTMLElement>('.cake-card')) { const cake = list.find((c) => c.name === card.dataset.flavour)!; card.querySelectorAll<HTMLInputElement>('.weights input').forEach((x, i) => { x.dataset.price = String(cake.prices[i]!.rupees); }); card.querySelector('.price')!.textContent = money(Number(chosen(card).dataset.price)); }
+      const from = money(Math.min(...list.map((c) => bentoPrice(c.prices[0]!.rupees)))); root.querySelector('[data-bento-from]')!.textContent = hi ? `${from} से शुरू` : `From ${from}`;
+      for (const x of items) x.price = unitPrice(x.name, x.size, list) ?? x.price;
+      save(); usualDay(); render();
+    };
+    void site.then(useSite);
+    const askCoupon = async (code: string) => {
+      const r = await fetch('/api/coupon', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code, what: lines().join('\n'), lang }) }), got = await r.json();
+      if (!r.ok) throw new Error(got.error); coupon = got;
+    };
+    couponBox.addEventListener('submit', async (e) => {
+      e.preventDefault(); couponNote.textContent = '';
+      try { await askCoupon(couponCode.value); couponCode.value = ''; render(); offLine.querySelector('button')!.focus(); } catch (x) { couponNote.textContent = x instanceof TypeError ? (hi ? 'इंटरनेट देखकर फिर कोशिश करें।' : 'Check your internet and try again.') : (x as Error).message; }
+    });
+    offLine.querySelector('button')!.addEventListener('click', () => { coupon = null; render(); couponCode.focus(); });
+    const handover = () => root.querySelector<HTMLInputElement>('input[name="cart-handover"]:checked')!.value;
+    for (const x of root.querySelectorAll('input[name="cart-handover"]')) x.addEventListener('change', () => { const pickup = handover() === 'Pickup'; root.querySelector<HTMLElement>('[data-pickup]')!.hidden = !pickup; root.querySelector<HTMLElement>('[data-delivery]')!.hidden = pickup; });
+    const who = root.querySelector<HTMLInputElement>('[data-customer-name]')!, number = root.querySelector<HTMLInputElement>('[data-customer-phone]')!, knownBox = root.querySelector<HTMLElement>('[data-known]')!, words = root.querySelector<HTMLInputElement>('[data-cake-words]')!;
+    const fillMe = () => { const mine = me.get(); if (!mine.who) return; who.value ||= mine.who; number.value ||= mine.phone ?? ''; knownBox.hidden = false; };
+    fillMe();
+    root.querySelector('[data-forget]')!.addEventListener('click', () => { me.forget(); who.value = number.value = ''; knownBox.hidden = true; who.focus(); });
+    // After the order, the cart says so. It is kept for this visit, because phones often reload the page on the way back from WhatsApp.
+    const showPlaced = (x: { no: string; track: string; chat: string }) => { done.querySelector('[data-placed-no]')!.textContent = x.no; done.querySelector<HTMLAnchorElement>('[data-placed-track]')!.href = x.track; done.querySelector<HTMLAnchorElement>('[data-placed-chat]')!.href = x.chat; done.hidden = false; panel.hidden = false; render(); };
     root.querySelector<HTMLButtonElement>('[data-checkout]')?.addEventListener('click', async () => {
       const button = root.querySelector<HTMLButtonElement>('[data-checkout]')!;
       const error = root.querySelector<HTMLElement>('[data-checkout-error]')!;
-      const customer = root.querySelector<HTMLInputElement>('[data-customer-name]')!.value.trim();
-      const phoneRaw = root.querySelector<HTMLInputElement>('[data-customer-phone]')!.value.trim();
-      const phone = phoneRaw.replace(/\D/g, '').replace(/^91(?=\d{10}$)/, '');
-      const due = dateInput.value, hurry = rush();
+      const customer = who.value.trim(), phone = cleanPhone(number.value).slice(2);
+      const due = dateInput.value, hurry = rush(), pickup = handover() === 'Pickup', at = clock(time.value, lang), onCake = words.value.trim();
       if (!items.length) { error.textContent = hi ? 'पहले कार्ट में केक जोड़ें।' : 'Add a cake to your cart first.'; return; }
-      if (!customer) { error.textContent = hi ? 'अपना नाम लिखें।' : 'Enter your name.'; return; }
-      if (!/^\d{10}$/.test(phone)) { error.textContent = hi ? '10 अंकों का मोबाइल नंबर लिखें।' : 'Enter a valid 10-digit mobile number.'; return; }
+      const none = items.find(gone);
+      if (none) { error.textContent = hi ? `${none.name} अभी उपलब्ध नहीं है। उसे कार्ट से हटाएँ।` : `${none.name} is not available now. Remove it from your cart.`; return; }
+      if (!customer) { error.textContent = hi ? 'अपना नाम लिखें।' : 'Enter your name.'; who.focus(); return; }
+      if (!/^\d{10}$/.test(phone)) { error.textContent = hi ? '10 अंकों का मोबाइल नंबर लिखें।' : 'Enter a valid 10-digit mobile number.'; number.focus(); return; }
       const wrongDay = dateProblem(due, isoDate(new Date()), [], lang, false, firstDay(new Date()));
       if (wrongDay) { error.textContent = wrongDay; return; }
       error.textContent = '';
-      const sum = items.reduce((n, x) => n + x.price * x.quantity, 0);
-      const orderLines = items.map((x) => `• ${x.name} — ${x.size} × ${x.quantity} = ${money(x.price * x.quantity)}`);
+      const cut = less(), used = cut ? coupon!.code : '', sum = full() - cut, orderLines = lines();
       button.disabled = true; button.textContent = hi ? 'ऑर्डर सेव हो रहा है…' : 'Saving your order…';
       try {
         const response = await fetch('/api/orders', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({
           lang: hi ? 'hi' : 'en', due, customer, phone, remind: false, website: '',
-          details: { what: orderLines.join('\n'), idea: `Cart subtotal: ${money(sum)}`, handover: hi ? 'पिकअप या डिलीवरी की पुष्टि करें' : 'Please confirm pickup or delivery' }
+          details: { what: orderLines.join('\n'), name: onCake, handover: handover(), time: time.value, coupon: used }
         }) });
         const result = await response.json();
+        if (response.status === 409) { useSite(await freshSite()); if (coupon && items.length) await askCoupon(coupon.code).catch(() => { coupon = null; render(); }); }
         if (!response.ok) throw new Error(result.error || (hi ? 'ऑर्डर सेव नहीं हुआ।' : 'Could not save the order.'));
         const track = `${location.origin}${hi ? '/hi' : ''}/order/#${result.token}`;
-        const message = hi
-          ? [`नमस्ते Dessert Delights, मुझे ऑर्डर करना है।`, `ऑर्डर नंबर: ${result.no}`, `नाम: ${customer}`, `मोबाइल: ${phone}`, `तारीख़: ${new Date(`${due}T00:00:00`).toLocaleDateString('hi-IN')}`, '', 'ऑर्डर:', ...orderLines, '', `कुल: ${money(sum)}`, `ऑर्डर ट्रैक करें: ${track}`, hurry ? 'मुझे केक जल्दी चाहिए। कृपया बताएँ कि बन पाएगा या नहीं, और पिकअप/डिलीवरी भी।' : 'कृपया उपलब्धता और पिकअप/डिलीवरी की पुष्टि करें।'].join('\n')
-          : ['Hello Dessert Delights, I would like to place an order.', `Order number: ${result.no}`, `Customer: ${customer}`, `WhatsApp: ${phone}`, `Required date: ${new Date(`${due}T00:00:00`).toLocaleDateString('en-IN')}`, '', 'Order items:', ...orderLines, '', `Subtotal: ${money(sum)}`, `Track order: ${track}`, hurry ? 'I need it at short notice. Please tell me if you can make it, and confirm pickup/delivery.' : 'Please confirm availability and pickup/delivery.'].join('\n');
+        const day = new Date(`${due}T00:00:00`).toLocaleDateString(hi ? 'hi-IN' : 'en-IN', { weekday: 'long', day: 'numeric', month: 'long' });
+        const facts: [string, string, string][] = [['Order number', 'ऑर्डर नंबर', result.no], ['Name', 'नाम', customer], ['Mobile', 'मोबाइल', number.value.trim()], ['Date', 'तारीख़', [day, at].filter(Boolean).join(', ')], ['Pickup or delivery', 'पिकअप या डिलीवरी', pickup ? (hi ? 'पिकअप' : 'Pickup') : hi ? 'डिलीवरी' : 'Delivery'], ['Write on the cake', 'केक पर लिखना है', onCake]];
+        const message = [hi ? 'नमस्ते Dessert Delights, मुझे ऑर्डर करना है।' : 'Hello Dessert Delights, I would like to place an order.', '', ...facts.filter(([, , v]) => v).map(([en, inHindi, v]) => `${hi ? inHindi : en}: ${v}`), '', ...orderLines, ...(cut ? [`${hi ? 'कूपन' : 'Coupon'} ${used}: −${money(cut)}`] : []), `${hi ? 'कुल' : 'Total'}: ${money(sum)}`, '',
+          ...(pickup ? [] : [hi ? 'मैं अपना पता यहीं भेज रहा/रही हूँ। कृपया डिलीवरी का चार्ज बताएँ।' : 'I will send my address here. Please tell me the delivery charge.']), hurry ? (hi ? 'मुझे केक जल्दी चाहिए। कृपया बताएँ कि बन पाएगा या नहीं।' : 'I need it at short notice. Please tell me if you can make it.') : hi ? 'कृपया ऑर्डर पक्का करें।' : 'Please confirm my order.', '', track].join('\n');
+        const placed = { no: result.no, track, chat: whatsappLink(root.dataset.phone || '', message) };
+        keepOrder(result); me.keep(customer, number.value.trim()); try { sessionStorage.setItem('dd-placed', JSON.stringify(placed)); } catch { /* The panel is already on screen. */ }
         try { localStorage.removeItem(key); } catch { /* Order is already saved. */ }
-        items = []; save(); render();
-        window.location.href = whatsappLink(root.dataset.phone || '', message);
+        items = []; coupon = null; words.value = ''; time.value = ''; save(); showPlaced(placed); fillMe();
+        done.focus({ preventScroll: true }); panel.scrollIntoView({ block: 'start' });
+        window.location.href = placed.chat;
       } catch (e) {
         error.textContent = e instanceof Error ? e.message : (hi ? 'कुछ गड़बड़ हुई। दोबारा कोशिश करें।' : 'Something went wrong. Please try again.');
       } finally {
@@ -194,14 +273,21 @@ const t = translator(lang), to = linker(lang);
     const openCart = () => { panel.hidden = false; render(); requestAnimationFrame(() => panel.scrollIntoView({ behavior: 'smooth', block: 'start' })); };
     root.querySelector('[data-cart-view]')?.addEventListener('click', openCart);
     root.querySelector('[data-dock-continue]')?.addEventListener('click', openCart);
-    root.querySelector('[data-cart-close]')?.addEventListener('click', () => { panel.hidden = true; render(); });
+    root.querySelector('[data-cart-close]')?.addEventListener('click', () => { panel.hidden = true; done.hidden = true; forgetPlaced(); render(); });
     render();
+    if (!items.length) try { const last = JSON.parse(sessionStorage.getItem('dd-placed') ?? 'null'); if (last?.no) { showPlaced(last); panel.scrollIntoView({ block: 'start' }); } } catch { /* Nothing to show. */ }
     // “Go to cart” and “Buy now” on other pages arrive here.
-    if (location.hash === '#cart') { if (items.length) openCart(); else root.scrollIntoView(); }
+    if (location.hash === '#cart') { if (items.length) openCart(); else if (done.hidden) root.scrollIntoView(); }
   }
 </script>
 <style>
-  .rush { margin:0; font-size:15px; } .rush.on { padding:12px 16px; border-radius:16px; background:linear-gradient(100deg,#ffe2a8,#ffd0c2); color:#3d2400; font-weight:600; }
+  .rush { margin:0; padding:12px 16px; border-radius:16px; background:linear-gradient(100deg,#ffe2a8,#ffd0c2); color:#3d2400; font-size:15px; font-weight:600; } .rush:empty { display:none; }
+  .off { margin:0; padding:14px 8px; border-radius:999px; background:#f3e3df; color:var(--ink-muted); font-size:15px; font-weight:700; } .off[hidden] { display:none; } .cake-card.closed .cake-photo img { filter:grayscale(.85); opacity:.6; }
+  .placed { display:grid; justify-items:center; gap:10px; padding:8px 0 4px; text-align:center; outline:none; grid-column:1 / -1; } .placed[hidden] { display:none; } .placed .tick { display:grid; place-items:center; width:64px; height:64px; border-radius:50%; background:linear-gradient(145deg,#d8f0da,#a9dcae); color:#174f2a; font-size:32px; font-weight:800; } .placed h4 { margin:0; color:var(--maroon); font:400 28px/1.2 var(--display); } .placed p { margin:0; max-width:36ch; } .placed .btn { max-width:420px; font-size:16px; }
+  .days { display:flex; flex-wrap:wrap; gap:8px; margin-top:-4px; } .days :global(button) { min-height:46px; padding:0 16px; border:2px solid var(--control); border-radius:999px; background:#fff; color:var(--maroon); font:700 15px/1.2 var(--text); cursor:pointer; } .days :global([aria-pressed='true']) { background:var(--btn) border-box; border-color:transparent; color:var(--cream); }
+  .coupon { display:grid; gap:6px; margin-bottom:14px; } .coupon[hidden], .cart-off[hidden] { display:none; } .coupon label { font-size:15px; font-weight:700; } .coupon > div { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px; } .coupon input { min-width:0; min-height:50px; padding:10px 14px; border:2px dashed var(--control); border-radius:14px; background:#fff; color:var(--ink); font:700 17px/1.4 var(--text); text-transform:uppercase; } .coupon .btn { padding-inline:22px; } .coupon p { margin:0; color:var(--cherry); font-size:15px; font-weight:700; } .coupon p:empty { display:none; }
+  .cart-off { display:flex; align-items:center; gap:10px; margin:0 0 12px; padding:6px 14px; border-radius:14px; background:#e1f3e2; color:#174f2a; font-weight:700; } .cart-off span { flex:1; } .cart-off button { min-height:44px; padding:0 4px; border:0; background:none; color:inherit; font:700 15px/1 var(--text); text-decoration:underline; text-underline-offset:3px; cursor:pointer; }
+  .where { margin:-4px 0 0; color:var(--ink-muted); font-size:15px; line-height:1.5; } .where[hidden] { display:none; } .where a, .where button { padding:10px 2px; border:0; background:none; color:var(--cherry); font:700 15px/1.2 var(--text); text-decoration:underline; text-underline-offset:3px; cursor:pointer; } .checkout-fields :global(fieldset) { margin:0; } .checkout-fields small { color:var(--ink-muted); font-size:14px; font-weight:400; } .checkout-fields small[hidden] { display:none; } .cart-items :global(.cart-gone) { color:var(--cherry); font-weight:700; }
   .catalogue-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
   .cake-card { display:flex; flex-direction:column; overflow:hidden; border-radius:var(--card-r); background:linear-gradient(170deg,#fff 55%,#ffece6); box-shadow:var(--shadow-sm); transition:transform .25s,box-shadow .25s; }
   .cake-card:has(:global(.card-stepper:not([hidden]))) { box-shadow:0 0 0 2px var(--cherry),var(--shadow-sm); }
@@ -235,7 +321,7 @@ const t = translator(lang), to = linker(lang);
   .cake-card :global(.card-stepper) { border:0; background:linear-gradient(120deg,var(--cherry),var(--maroon)); color:#fff; } .cake-card :global(.card-stepper span) { display:grid; line-height:1.1; } .cake-card :global(.card-stepper strong) { font-size:18px; } .cake-card :global(.card-stepper small) { font-size:13px; } .cake-card :global(.card-stepper button) { width:40px; height:40px; margin-inline:3px; background:#fff; color:var(--maroon); } .cake-card :global(.card-stepper button:hover) { background:#ffe3dc; }
   .cart-items :global(.cart-remove) { min-height:44px; padding:0 4px; border:0; background:none; color:var(--cherry); font:700 15px/1 var(--text); text-align:right; text-decoration:underline; text-underline-offset:3px; cursor:pointer; }
   .cart-footer { margin-top:18px; } .cart-sum { display:flex; justify-content:space-between; align-items:baseline; margin:0 0 12px; padding-bottom:12px; border-bottom:1px solid #f0c3c6; color:var(--maroon); font-size:19px; font-weight:700; } .cart-sum strong { font-size:25px; } .cart-note { margin:0; color:var(--ink-muted); font-size:15px; line-height:1.5; }
-  .checkout-fields { display:grid; gap:14px; margin:16px 0; } .checkout-fields label { gap:6px; color:var(--ink); font-size:15px; font-weight:700; } .checkout-fields input { width:100%; min-height:52px; padding:10px 14px; border:2px solid var(--control); border-radius:14px; background:#fff; color:var(--ink); font:400 17px/1.4 var(--text); } .checkout-error { margin:0 0 12px; color:var(--cherry); font-size:15px; font-weight:700; } .checkout-error:empty { display:none; } .cart-footer .btn { min-height:54px; font-size:16px; }
+  .checkout-fields { display:grid; gap:14px; margin:16px 0; } .checkout-fields label { gap:6px; color:var(--ink); font-size:15px; font-weight:700; } .checkout-fields label > input, .checkout-fields select { width:100%; min-height:52px; padding:10px 14px; border:2px solid var(--control); border-radius:14px; background:#fff; color:var(--ink); font:400 17px/1.4 var(--text); } .checkout-error { margin:0 0 12px; color:var(--cherry); font-size:15px; font-weight:700; } .checkout-error:empty { display:none; } .cart-footer .btn { min-height:54px; font-size:16px; }
   @media(max-width:380px) { .weights span { font-size:12px; } } @media(max-width:350px) { .catalogue-grid { grid-template-columns:1fr; } .cake-card { display:grid; grid-template-columns:1fr 1fr; } .cake-photo { height:100%; aspect-ratio:auto; } .cake-photo img { object-fit:contain; } .weights { gap:3px; } .weights span { font-size:11px; } .cake-card :global(.card-stepper small) { font-size:11px; } .cake-card :global(.card-stepper) { grid-template-columns:42px 1fr 42px; } .cake-card :global(.card-stepper button) { width:38px; margin-inline:2px; } }
   @media(min-width:700px) { .special-two { grid-template-columns:1fr 1fr; gap:20px; } }
   @media(min-width:900px) { .cart-panel { display:grid; grid-template-columns:minmax(0,1.15fr) minmax(0,1fr); gap:0 36px; } .cart-heading, .empty-cart { grid-column:1 / -1; } .cart-footer { margin-top:0; } }

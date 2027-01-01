@@ -17,7 +17,7 @@ const steps = [
   { pic: three, title: 'Confirm the order', text: 'Look in your UPI app first. When you can see the money, tap the button with the amount on it. The customer is told that the order is confirmed.' },
   { pic: four, title: 'Bake', text: '“Baking list” shows the work for today. Tap “Started” when you begin and “It is ready” when the cake is done. When you give the cake, tap “received, cake given”.' },
   { pic: five, title: 'Close a day', text: 'Open “More”, then “Calendar”. Tap a date and then “No more orders on this day”. Choose your weekly day off lower on the same page.' },
-  { pic: six, title: 'Show a new cake', text: 'Tap “Cakes”, then “+ Add a new cake”. Choose the photo and the right category, then save. The photo is made lighter for you.' },
+  { pic: six, title: 'Prices and cakes', text: 'Tap “Cakes”. Tap a cake to change its price, or use the switch when you cannot make it. To show a new cake, tap “Photos”, then “+ Add a new cake”.' },
   { pic: seven, title: 'See what you earned', text: 'Open “Money”. Order payments are already there. Add your shopping with “Add spending” and counter sales with “Add a sale”. Choose “By day” or “By month”.' },
   { pic: eight, title: 'Watch your stock', text: 'Open “Stock” and add what you buy often. Tap it when you buy more and the price goes into Money too. What is running low comes first.' },
 ];
@@ -33,6 +33,7 @@ const steps = [
     <main>
       <ol>{steps.map((s, i) => <li><Image src={s.pic} alt="" width={480} loading={i < 2 ? 'eager' : 'lazy'} /><div><h2><b>{i + 1}</b> {s.title}</h2><p>{s.text}</p></div></li>)}</ol>
       <section><h2>Good to know</h2><ul>
+        <li><b>Discounts:</b> tap “More”, then “Coupons”. Customers type the code in the cart.</li>
         <li>Returned money? In “Money”, tap that payment, then “Give money back”. Rent and other monthly costs are written once in “Monthly costs”.</li>
         <li>In “Stock”, write what one cake needs, and your coming orders tell you what to buy.</li>
         <li>Never share the password, not even on WhatsApp.</li>

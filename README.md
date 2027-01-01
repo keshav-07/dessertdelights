@@ -18,6 +18,7 @@ This is the owner-input and longer-term checklist. For the authoritative current
 - [ ] Full photos of the black forest and red velvet cakes (the files we got were cut in half, so one half is mirrored)
 - [ ] Photos in daylight: rasmalai cake, pastries, a cut slice, Shruti's hands decorating
 - [ ] Photos of muffins, glass cakes, dora cakes, cookies, cheesecakes, jars and hampers (drawings for now)
+- [ ] First discount code: how much, until when (More, Coupons)
 - [ ] Delivery area and charges, and how early to order items other than cakes
 - [ ] Should the house number be shown?
 - [ ] FSSAI number, if registered
@@ -39,6 +40,10 @@ This is the owner-input and longer-term checklist. For the authoritative current
 - [ ] By December 2027: 2028 dates for the festivals that move (Holi, Eid, Rakhi, Janmashtami, Ganesh Chaturthi, Durga Puja, Diwali, Chhath) in `src/lib/festival.ts`
 
 ### Done
+- [x] Coupon codes: made in the owner's app (More, Coupons) in percent or rupees, with a smallest order, last day and once per customer. The coupon box shows in the cart only while a code is working. No code has been made yet
+- [x] Cart: "Order placed" message with the order number, tracking for cart orders, name on the cake, pickup or delivery, time, one-tap dates, and name and number remembered on the customer's phone
+- [x] Owner's app: change cake prices, switch a flavour off and on, search orders
+- [x] Flavour pages on phones: price and "Add to cart" are on the first screen
 - [x] Same-day orders: the cart starts on tomorrow, the custom form 2 days ahead, and customers can pick today (until 9 PM); the owner gets a "Needed today" order to accept or decline
 - [x] Owner app home page: greeting card with today's figures, four quick buttons, and Open and Finished as tabs
 - [x] Owner app: full-size logo icon for the phone, logo in the header, its own alert symbol
@@ -99,6 +104,8 @@ Needs Node 22.18 or newer.
 | Phone alerts (free web push; the signing key makes itself) | `worker/alerts.ts`, `public/admin/sw.js` |
 | Order steps and WhatsApp wording | `src/lib/shop.ts` |
 | Putting the owner's changes on the pages | `src/lib/live.ts` |
+| Coupon sums and rules | `src/lib/coupon.ts` |
+| Live prices, the remembered name and order links | `src/lib/cart.ts` |
 | Festival dates and decorations | `src/lib/festival.ts` |
 | Photo background clean-up (runs on her phone; U-2-Net small, Apache 2.0) | `src/admin/cutout.ts`, `public/admin/cake-cutter.onnx` |
 | Database tables | `migrations/` (add a new file, never edit an old one) |
@@ -118,7 +125,8 @@ To try it locally: put `ADMIN_KEY=some-long-password` in `.dev.vars`, then `npm 
 | --- | --- |
 | Phone, WhatsApp, hours, address, order notice, fully booked dates | `src/config/business.ts` |
 | Cake photos and captions | `src/data/portfolio.ts`, photos in `src/assets/cakes/`, untouched originals in `originals/` (not published on the website) |
-| Price list | `src/data/products.ts` |
+| Cake prices | In the owner's app: Cakes, Cake prices. The starting prices are in `src/data/cake-catalogue.ts` |
+| Price list of other items | `src/data/products.ts` |
 | Menu categories | `src/data/categories.ts` |
 | Cake colours, shapes and occasions | `src/lib/cake.ts` |
 | WhatsApp message wording | `src/lib/order.ts` |

@@ -355,3 +355,40 @@ test('refunds and deleted payments keep the order and the money book in step', a
   assert.equal((await post('refund', { sale: sale.id, amount: 201, day: now })).status, 400); all = (await post('refund', { sale: sale.id, amount: 50, day: now })).data; assert.equal(totals(all.money).came, 650);
   assert.equal((await call('/api/owner/refund', { order: 2, amount: 1, day: now })).status, 401);
 });
+
+test('the owner sets cake prices and switches a flavour off, and a cart is checked against both', async () => {
+  const { call, signIn } = shop(), me = await signIn(), set = (body: object) => call('/api/owner/settings', body, me);
+  const cart = (what: string, lang = 'en') => call('/api/orders', { ...order, lang, details: { what, name: 'Aarav', handover: 'Pickup', time: '17:00', total: '1' } });
+  const mango = '• Mango — 2 Pounds × 1 = ₹900';
+  assert.equal((await cart(mango)).status, 201);
+  assert.equal((await set({ cakePrices: { Mango: [500, 1000] } })).status, 400); assert.equal((await set({ cakePrices: { Stone: [500, 1000, 1500] } })).status, 400); assert.equal((await set({ cakesOff: ['Stone'] })).status, 400);
+  assert.equal((await set({ cakePrices: { Mango: [500, 1000, 1400] } })).status, 200);
+  assert.deepEqual((await call('/api/site')).data.cakePrices, { Mango: [500, 1000, 1400] });
+  const old = await cart(mango); assert.equal(old.status, 409); assert.match(old.data.error, /prices have just changed/);
+  assert.equal((await cart('• Mango — 2 Pounds × 1 = ₹1,000\n• Bento Mango — ½ Pound × 1 = ₹300')).status, 201);
+  const { orders } = (await call('/api/owner/all', undefined, me)).data;
+  assert.deepEqual(orders.map((o: { details: { total: string } }) => o.details.total), ['900', '1300'], 'each order keeps the total it was placed at');
+  await set({ cakesOff: ['Mango'] });
+  assert.match((await cart('• Bento Mango — ½ Pound × 1 = ₹300')).data.error, /Mango is not available/); assert.match((await cart('• बेंटो मैंगो — ½ पाउंड × 1 = ₹300', 'hi')).data.error, /मैंगो अभी उपलब्ध नहीं/);
+  assert.equal((await cart('• Vanilla — 1 Pound × 1 = ₹400')).status, 201);
+});
+
+test('a coupon takes money off only when it should, and the service does the sums', async () => {
+  const { call, signIn } = shop(), me = await signIn(), base = { code: 'SWEET10', kind: 'percent', value: 10, min: 500, until: '', once: true, on: true };
+  const set = (c: object) => call('/api/owner/settings', { coupons: [c] }, me), what = '• Mango — 2 Pounds × 1 = ₹900', buy = (coupon: string, phone = order.phone, lines = what) => call('/api/orders', { ...order, phone, details: { what: lines, coupon, off: '800', total: '1' } });
+  assert.equal((await call('/api/site')).data.coupons, false);
+  for (const bad of [{ value: 91 }, { value: 0 }, { code: 'a b' }, { code: 'AB' }, { until: 'soon' }, { min: -1 }]) assert.equal((await set({ ...base, ...bad })).status, 400, JSON.stringify(bad));
+  assert.equal((await call('/api/owner/settings', { coupons: [base, base] }, me)).status, 400);
+  assert.equal((await set(base)).status, 200);
+  const site = await call('/api/site'); assert.equal(site.data.coupons, true); assert.ok(!site.raw.includes('SWEET10'), 'codes are never handed out');
+  assert.deepEqual((await call('/api/coupon', { code: 'sweet 10', what })).data, { code: 'SWEET10', kind: 'percent', value: 10, min: 500 });
+  assert.equal((await call('/api/coupon', { code: 'NOPE', what })).status, 409);
+  assert.match((await buy('SWEET10', order.phone, '• Mango — 1 Pound × 1 = ₹450')).data.error, /₹500 or more/);
+  assert.equal((await buy('SWEET10')).status, 201);
+  const [o] = (await call('/api/owner/all', undefined, me)).data.orders;
+  assert.equal(o.details.total, '810'); assert.equal(o.details.off, '90'); assert.equal(o.details.coupon, 'SWEET10');
+  assert.match((await buy('SWEET10')).data.error, /already used/); assert.equal((await buy('SWEET10', '98765 43211')).status, 201);
+  await set({ ...base, until: '2020-01-01' }); assert.equal((await buy('SWEET10', '98765 43212')).status, 409); assert.equal((await call('/api/site')).data.coupons, false);
+  await set({ ...base, kind: 'rupees', value: 5000, min: 0, once: false }); assert.equal((await buy('SWEET10')).status, 201);
+  assert.equal((await call('/api/owner/all', undefined, me)).data.orders.find((x: { details: { off: string } }) => x.details.off === '810').details.total, '90', 'never more than 90% off');
+});

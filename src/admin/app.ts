@@ -2,7 +2,8 @@
 import { h, type Child } from '../lib/dom.ts';
 import { isRush, niceDate, whatsappLink } from '../lib/order.ts';
 import { hindi, occasions } from '../lib/cake.ts';
-import { cakeFlavours, cartOrder } from '../data/cake-catalogue.ts';
+import { cleanCode, isLive, type Coupon } from '../lib/coupon.ts';
+import { bentoPrice, cakeCatalogue, cakeFlavours, cartOrder, priced } from '../data/cake-catalogue.ts';
 import { advanceDue, canMove, clock, cleanPhone, closedOn, dayName, dueNow, isDayOff, offerMessage, orderNo, rupees, similar, stepMessage, stepNames, steps, weekday, wishMessage, type Offer, type Status, type Wish } from '../lib/shop.ts';
 import { shrink } from '../lib/shrink.ts';
 import { byDay, isLow, spendKinds, spentOn, tidy, totals, units, type Entry as MoneyEntry, type MonthSum } from '../lib/money.ts';
@@ -16,7 +17,7 @@ interface Customer { id: number; name: string; phone: string; orders: number; sp
 interface Review { id: number; order_id: number; name: string; stars: number; text: string; shown: number }
 interface Reply { name: string; en: string; hi: string }
 interface Words { en: string; hi: string }
-interface Settings { texts?: Record<string, Words>; pictures?: Record<string, string>; fullDates?: string[]; daysOff?: number[]; openDates?: string[]; replies?: Reply[] | null; flavours?: Words[]; news?: string; newsHi?: string; upi?: string; payee?: string; advance?: number; sections?: Sections; questions?: Question[] | null; perKg?: number; festival?: Choice; stories?: Story[] }
+interface Settings { texts?: Record<string, Words>; pictures?: Record<string, string>; fullDates?: string[]; daysOff?: number[]; openDates?: string[]; replies?: Reply[] | null; flavours?: Words[]; news?: string; newsHi?: string; upi?: string; payee?: string; advance?: number; sections?: Sections; questions?: Question[] | null; perKg?: number; festival?: Choice; stories?: Story[]; cakePrices?: Record<string, number[]>; cakesOff?: string[]; coupons?: Coupon[] }
 interface All { today: string; orders: Order[]; customers: Customer[]; items: Item[]; reviews: Review[]; productReviews: (Omit<Review, 'order_id'> & { product: string; photos: string[] })[]; settings: Settings; money: MoneyEntry[]; months: MonthSum[]; stock: Recipe[]; repeats: Repeat[] }
 interface Repeat { id: number; name: string; about: string; amount: number; day: number }
 type Start = { cakes: (Pick<Item, 'id' | 'name' | 'name_hi' | 'category' | 'home'> & { src: string })[]; texts: Record<string, Words & { where: string }>; categories: { id: string; name: string; hi: string }[]; flavours: Words[] };
@@ -64,7 +65,7 @@ const daysTo = (iso: string) => Math.round((Date.parse(iso) - Date.parse(all.tod
 const near = (iso: string) => { const n = daysTo(iso); return n === 0 ? T('Today', 'आज') : n === 1 ? T('Tomorrow', 'कल') : n === -1 ? T('Yesterday', 'बीता कल') : new Date(`${iso}T00:00`).toLocaleDateString(hi ? 'hi-IN' : 'en-IN', { weekday: 'short', day: 'numeric', month: 'short' }); };
 const stepName = (s: Status) => stepNames[s][hi ? 1 : 0];
 /** A cart order already carries our own published prices, so the total is known. */
-const cart = (o: Order) => cartOrder(o.details.what);
+const cart = (o: Order) => { const c = cartOrder(o.details.what); return c && { ...c, total: Number(o.details.total) || c.total }; };
 const what = (o: Order) => cart(o)?.cakes || [o.details.what, word(o.details.occasion ?? ''), o.details.flavour, o.details.size].filter(Boolean).join(', ') || T('Cake', 'केक');
 const trackLink = (o: Order) => `${location.origin}${o.lang === 'hi' ? '/hi' : ''}/order/#${o.token}`;
 const tell = (o: Order, fresh = '') => { location.href = whatsappLink(o.phone, stepMessage(o, trackLink(o), o.lang, niceDate(o.due, o.lang), fresh)); };
@@ -109,7 +110,7 @@ function frame(title: string, goBack: (() => void) | null, ...inside: Child[]) {
   scrollTo(0, 0);
 }
 const home = () => ({ orders, money: moneyPage, stock: stockPage, cakes, more: morePage })[tab]!();
-function openTab(id: string) { tab = id; book = ''; trail.length = 0; history.replaceState({ depth: 0 }, ''); home(); }
+function openTab(id: string) { tab = id; seek = ''; book = ''; trail.length = 0; history.replaceState({ depth: 0 }, ''); home(); }
 /** The screens opened on top of the tab, and how far down the screen below was. Back always returns to the one she came from. */
 const trail: { open: () => void; at: number }[] = [];
 function go(open: () => void) { trail.push({ open, at: scrollY }); history.pushState({ depth: trail.length }, ''); open(); }
@@ -145,7 +146,7 @@ function baking() {
   const list = inside.filter((o) => ['confirmed', 'baking', 'ready'].includes(o.status)).sort((a, b) => at(a).localeCompare(at(b))), waiting = inside.length - list.length, left = list.filter((o) => o.status !== 'ready'), flavours = new Map<string, number>();
   for (const o of left) if (o.details.flavour) flavours.set(o.details.flavour, (flavours.get(o.details.flavour) ?? 0) + 1);
   const names = [T('Today', 'आज'), T('Tomorrow', 'कल'), T('Next 7 days', 'अगले 7 दिन')], total = [...flavours].map(([f, n]) => `${f} × ${n}`).join(', ');
-  const lines = (o: Order) => { const d = o.details; return [d.what, d.idea].concat([[d.size, d.flavour, word(d.shape ?? ''), word(d.tiers ?? ''), d.colour].filter(Boolean).join(', '), d.name && `${T('Name on cake', 'केक पर नाम')}: ${d.name}`, o.private_note && `${T('My note', 'मेरा नोट')}: ${o.private_note}`, noteOf(o) && `${T('About them', 'ग्राहक के बारे में')}: ${noteOf(o)}`]).filter((x): x is string => Boolean(x)); };
+  const lines = (o: Order) => { const d = o.details; return [d.what, cart(o) ? '' : d.idea].concat([[d.size, d.flavour, word(d.shape ?? ''), word(d.tiers ?? ''), d.colour].filter(Boolean).join(', '), d.name && `${T('Name on cake', 'केक पर नाम')}: ${d.name}`, d.handover === 'Delivery' ? T('🚗 Delivery', '🚗 डिलीवरी') : '', o.private_note && `${T('My note', 'मेरा नोट')}: ${o.private_note}`, noteOf(o) && `${T('About them', 'ग्राहक के बारे में')}: ${noteOf(o)}`]).filter((x): x is string => Boolean(x)); };
   const plain = [`${T('Baking list', 'बेकिंग लिस्ट')}: ${names[span]}`, total, ...list.map((o) => `${o.status === 'ready' ? '✅' : '▫️'} ${orderNo(o.id)} ${o.name}, ${near(o.due)} ${clock(o.details.time, hi ? 'hi' : 'en')}\n${lines(o).join('\n')}`)].filter(Boolean).join('\n\n');
   frame(T('Baking list', 'बेकिंग लिस्ट'), home, h('div', { className: 'pills' }, ...names.map((name, i) => { const b = h('button', { type: 'button', textContent: name, onclick: () => { span = i; baking(); } }); b.setAttribute('aria-pressed', String(i === span)); return b; })),
     h('section', { className: 'card' }, h('div', { className: 'row' }, h('h2', { textContent: names[span] }), h('b', { textContent: T(`${left.length} to make`, `${left.length} बनाने हैं`) })), total && h('p', { textContent: total })),
@@ -256,6 +257,7 @@ function nextTap(o: Order): HTMLElement | null {
   if (o.status === 'ready') return rest ? step(T(`${rupees(rest)} received, cake given`, `${rupees(rest)} मिले, केक दे दिया`), 'done', true, { received: rest }, T(`Did ${o.name} pay ${rupees(rest)} and take the cake?`, `क्या ${o.name} ने ${rupees(rest)} देकर केक ले लिया?`)) : step(T('Cake given', 'केक दे दिया'), 'done', true);
   return null;
 }
+let seek = '';
 function orders() {
   const list = all.orders, open = list.filter(openOrder), past = list.filter((o) => !openOrder(o)).reverse();
   const on = (o: Order) => daysTo(o.due), calm = open.filter((o) => !needsHer(o));
@@ -265,16 +267,20 @@ function orders() {
     h('span', { textContent: [near(o.due), clock(o.details.time, hi ? 'hi' : 'en'), what(o)].filter(Boolean).join(' · ') }),
     o.price !== null && h('span', { className: 'soft', textContent: o.paid >= o.price ? T(`${rupees(o.price)}, paid in full`, `${rupees(o.price)}, पूरा मिल गया`) : T(`${rupees(o.price)}, ${rupees(o.price - o.paid)} left`, `${rupees(o.price)}, ${rupees(o.price - o.paid)} बाक़ी`) }),
     o.offer?.liked && canMove(o.status) && h('span', { className: 'soft', textContent: T('❤️ Likes your picture', '❤️ आपकी फ़ोटो पसंद आई') })), tap); };
+  const board = h('div', { className: 'page', style: 'padding:0' }), find = input(seek, { type: 'search', placeholder: T('Name, phone or order number', 'नाम, फ़ोन या ऑर्डर नंबर') }); find.setAttribute('aria-label', T('Find an order', 'ऑर्डर खोजें'));
   const hour = new Date().getHours(), greet = hour < 12 ? ['Good morning', 'सुप्रभात'] : hour < 17 ? ['Good afternoon', 'नमस्ते'] : ['Good evening', 'शुभ संध्या'];
   const bake = open.filter((o) => ['confirmed', 'baking'].includes(o.status) && on(o) <= 0).length, fact = (n: string, name: string, tap: () => void) => h('button', { type: 'button', onclick: tap }, h('b', { textContent: n }), h('span', { textContent: name }));
   frame(T('My bakery', 'मेरी बेकरी'), null,
     h('section', { className: 'card purse hello' }, h('div', {}, h('h2', { textContent: T(`${greet[0]}, Shruti`, `${greet[1]}, श्रुति`) }), h('span', { textContent: new Date(`${all.today}T00:00`).toLocaleDateString(hi ? 'hi-IN' : 'en-IN', { weekday: 'long', day: 'numeric', month: 'long' }) })),
-      h('div', { className: 'three' }, fact(String(badge()), T('Need you', 'देखने हैं'), () => { if (show !== 'open') { show = 'open'; orders(); } document.querySelector('.when')?.scrollIntoView({ behavior: 'smooth' }); }), fact(String(bake), T('To bake today', 'आज बनाने हैं'), () => { span = 0; go(baking); }), fact(signed(totals(all.money.filter((e) => e.day === all.today)).came), T('Came in today', 'आज आया'), () => openTab('money')))),
+      h('div', { className: 'three' }, fact(String(badge()), T('Need you', 'देखने हैं'), () => { if (show !== 'open' || seek) { show = 'open'; seek = ''; orders(); } document.querySelector('.when')?.scrollIntoView({ behavior: 'smooth' }); }), fact(String(bake), T('To bake today', 'आज बनाने हैं'), () => { span = 0; go(baking); }), fact(signed(totals(all.money.filter((e) => e.day === all.today)).came), T('Came in today', 'आज आया'), () => openTab('money')))),
     h('nav', { className: 'quick-four', ariaLabel: T('Quick buttons', 'ज़रूरी बटन') }, ...([['M12 5v14M5 12h14', T('Add order', 'ऑर्डर जोड़ें'), newOrder], ['M9 4h6v3H9zM9 5.5H7a2 2 0 0 0-2 2V19a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7.5a2 2 0 0 0-2-2h-2M8.5 12l1.2 1.2 2-2.2M8.5 17l1.2 1.2 2-2.2M14 12.5h2M14 17.5h2', T('Baking list', 'बेकिंग लिस्ट'), baking], ['M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM4 10h16M8 3v4M16 3v4M9 15l2 2 4-4', T('Calendar', 'कैलेंडर'), calendar], ['M6 3h12v18l-3-2-3 2-3-2-3 2zM9.500 7.500h5M9.500 10.500h5M9.500 7.500c4.500 0 4.500 5.500 0 5.500l3.500 3', T('Add spending', 'ख़र्च लिखें'), spending]] as [string, string, () => void][]).map(([icon, name, open]) => h('button', { type: 'button', onclick: () => go(open) }, h('i', { ariaHidden: 'true', innerHTML: drawn(icon) }), h('span', { textContent: name })))),
     canAlert && !alertsOn && h('button', { type: 'button', className: 'card nudge', onclick: () => go(alerts) }, h('span', { textContent: '🔔', ariaHidden: 'true' }), h('b', { className: 'grow', textContent: T('Turn on alerts for new orders', 'नए ऑर्डर की सूचना चालू करें') }), h('span', { textContent: '›', ariaHidden: 'true' })),
-    h('div', { className: 'halves', role: 'group', ariaLabel: T('Orders', 'ऑर्डर') }, ...([['open', T('Open orders', 'चल रहे ऑर्डर'), open.length], ['past', T('Finished', 'पूरे हुए'), past.length]] as [string, string, number][]).map(([k, name, n]) => { const b = h('button', { type: 'button', onclick: () => { show = k; const at = scrollY; orders(); scrollTo(0, at); } }, name, ' ', h('b', { textContent: String(n) })); b.setAttribute('aria-pressed', String(k === show)); return b; })),
-    ...groups.flatMap(([name, some]) => (some.length ? [name ? h('h2', { className: 'when', textContent: `${name} (${some.length})` }) : null, ...some.map(card)] : [])),
-    !groups.some(([, some]) => some.length) && h('p', { className: 'card soft', textContent: T('Nothing here right now. New orders appear by themselves.', 'अभी यहाँ कुछ नहीं है। नए ऑर्डर अपने आप दिखेंगे।') }));
+    h('div', { className: 'halves', role: 'group', ariaLabel: T('Orders', 'ऑर्डर') }, ...([['open', T('Open orders', 'चल रहे ऑर्डर'), open.length], ['past', T('Finished', 'पूरे हुए'), past.length]] as [string, string, number][]).map(([k, name, n]) => { const b = h('button', { type: 'button', onclick: () => { show = k; seek = ''; const at = scrollY; orders(); scrollTo(0, at); } }, name, ' ', h('b', { textContent: String(n) })); b.setAttribute('aria-pressed', String(k === show)); return b; })),
+    list.length > 0 && find, board);
+  const paint = () => { const q = seek.trim().toLowerCase(), digits = q.replace(/\D/g, ''), hits = q ? list.filter((o) => o.name.toLowerCase().includes(q) || orderNo(o.id).toLowerCase().includes(q) || (digits.length > 2 && (o.phone.includes(digits) || String(1000 + o.id) === digits))).reverse().slice(0, 50) : []; board.replaceChildren(...(q ? [hits.length ? h('h2', { className: 'when', textContent: T(`Found ${hits.length}`, `${hits.length} मिले`) }) : h('p', { className: 'card soft', textContent: T('No order found. Try a name, phone number or order number.', 'कोई ऑर्डर नहीं मिला। नाम, फ़ोन या ऑर्डर नंबर से खोजें।') }), ...hits.map(card)] : usual())); };
+  const usual = () => [...groups.flatMap(([name, some]) => (some.length ? [name ? h('h2', { className: 'when', textContent: `${name} (${some.length})` }) : null, ...some.map(card)] : [])),
+    !groups.some(([, some]) => some.length) && h('p', { className: 'card soft', textContent: T('Nothing here right now. New orders appear by themselves.', 'अभी यहाँ कुछ नहीं है। नए ऑर्डर अपने आप दिखेंगे।') })].filter((x): x is HTMLElement => Boolean(x));
+  find.addEventListener('input', () => { seek = find.value; paint(); }); paint();
 }
 /** The advance as buttons: none, half or all of it, or her own amount. Nothing to work out. */
 function advancePick(price: HTMLInputElement, saved: number | null) {
@@ -305,7 +311,7 @@ function order(id: number) {
     const body = () => { const p = amount(price); if (!p) throw new Error(T('Write the price first.', 'पहले क़ीमत लिखें।')); const ahead = advance.get(); if (!ahead && /advance|एडवांस|अडवांस/i.test(note.value) && !sure(T('You chose no advance, but your message talks about one. Send it anyway?', 'आपने एडवांस नहीं चुना, पर आपके संदेश में एडवांस लिखा है। फिर भी भेजें?'))) throw new Error(T('Change the message or the advance first.', 'पहले संदेश या एडवांस बदलें।')); return { price: p, advance: ahead, note: note.value, status: 'quoted' }; };
     const newNote = () => (note.value.trim() === o.note ? '' : note.value.trim());
     const past = similar(o, all.orders, all.settings.perKg), helper = past.length > 0 && h('div', { className: 'helper' }, h('b', { textContent: T('Cakes like this one before', 'पहले बने ऐसे केक') }), ...past.map((x) => h('div', { className: 'row' }, h('span', { className: 'soft', textContent: `${what(x)} · ${near(x.due)}` }), button(rupees(x.price!), () => { price.value = String(x.price); price.dispatchEvent(new Event('input')); }, 'mini'))), h('span', { className: 'small', textContent: T('Tap an amount to use it, then change it if you like.', 'रक़म दबाने पर वह लिख जाएगी, फिर चाहें तो बदलें।') }));
-    const money = [!known && helper, field(T('Price (₹)', 'क़ीमत (₹)'), price, known ? T('Added up from the cart at your website prices.', 'वेबसाइट की क़ीमत से कार्ट का जोड़।') : ''), advance.row, h('details', { open: Boolean(o.note) }, h('summary', { textContent: T('Add a message', 'संदेश जोड़ें') }), field(T('Message to the customer', 'ग्राहक के लिए संदेश'), note, T('Sent once, with the price.', 'क़ीमत के साथ एक ही बार जाता है।')))];
+    const money = [!known && helper, field(T('Price (₹)', 'क़ीमत (₹)'), price, known ? d.coupon ? T(`Cart total after coupon ${d.coupon} (−${rupees(Number(d.off))}).`, `कूपन ${d.coupon} (−${rupees(Number(d.off))}) के बाद कार्ट का जोड़।`) : T('Added up from the cart at your website prices.', 'वेबसाइट की क़ीमत से कार्ट का जोड़।') : ''), advance.row, h('details', { open: Boolean(o.note) }, h('summary', { textContent: T('Add a message', 'संदेश जोड़ें') }), field(T('Message to the customer', 'ग्राहक के लिए संदेश'), note, T('Sent once, with the price.', 'क़ीमत के साथ एक ही बार जाता है।')))];
     if (o.status === 'new') next = h('section', { className: 'card' }, title(1, known ? T('Accept this order', 'यह ऑर्डर लें') : T('Set the price', 'क़ीमत बताएँ')),
       rush(o) && h('div', { className: 'hurry' }, h('b', { textContent: T(`Needed ${o.due === all.today ? 'today' : near(o.due) === 'Tomorrow' ? 'tomorrow' : `on ${near(o.due)}`}. Can you make it?`, `${near(o.due)} ही चाहिए। बन पाएगा?`) }), h('span', { textContent: T('If yes, send the price below. If not, tell the customer now.', 'हाँ, तो नीचे से क़ीमत भेजें। नहीं, तो ग्राहक को अभी बता दें।') }), button(T('Sorry, cannot make it', 'माफ़ करें, नहीं बन पाएगा'), async () => { if (sure(T('Say no to this order and tell the customer on WhatsApp?', 'इस ऑर्डर को मना करके ग्राहक को WhatsApp पर बताएँ?'))) await change({ status: 'cancelled' }, true, o.lang === 'hi' ? 'माफ़ कीजिए, इतने कम समय में हम यह केक नहीं बना पाएँगे। क्या कोई और दिन चलेगा?' : 'Sorry, we cannot make this cake in such a short time. Would another day work for you?'); }, 'btn second wide')),
       ...money, button(T('Send price on WhatsApp', 'WhatsApp पर क़ीमत भेजें'), () => change(body(), true)), button(T('Already agreed: confirm now', 'बात हो गई: अभी पक्का करें'), () => change({ ...body(), status: 'confirmed' }, true, newNote()), 'btn second wide'));
@@ -337,7 +343,7 @@ function order(id: number) {
   const asking = o.status === 'new' || advanceDue(o) > 0 || (['ready', 'done'].includes(o.status) && rest > 0);
   const quick = h('div', { className: 'pills wrap' }, ...replyList().filter((x) => asking || !/\{upi\}|advance|एडवांस/i.test(`${x.en}${x.hi}`)).map((x) => h('a', { className: 'pill', href: whatsappLink(o.phone, fill(x, o.lang, o.name)), textContent: x.name })));
   const spent = cash(o.cost), cakePic = photoPicker(o.cake ? `/photo/${o.cake}` : '');
-  const rows: [string, string][] = [[T('Date', 'तारीख़'), niceDate(o.due, hi ? 'hi' : 'en')], [T('Time', 'समय'), clock(d.time, hi ? 'hi' : 'en')], [T('Order', 'ऑर्डर'), cart(o)?.cakes ?? d.what ?? ''], [T('Occasion', 'मौक़ा'), word(d.occasion ?? '')], [T('Shape', 'आकार'), [d.shape, d.tiers].filter((x): x is string => Boolean(x)).map(word).join(', ')], [T('Colour', 'रंग'), d.colour ?? ''], [T('Flavour', 'फ़्लेवर'), d.flavour ?? ''], [T('Name on cake', 'केक पर नाम'), d.name ?? ''], [T('Size', 'साइज़'), d.size ?? ''], [T('Idea', 'आइडिया'), cart(o) ? '' : d.idea ?? ''], [T('Photo', 'फ़ोटो'), d.photo && !o.pics.length ? T('Look in the chat', 'चैट में देखें') : ''], [T('Collect or deliver', 'पिकअप या डिलीवरी'), d.handover ?? ''], [T('Came from', 'कहाँ से'), o.source]];
+  const rows: [string, string][] = [[T('Date', 'तारीख़'), niceDate(o.due, hi ? 'hi' : 'en')], [T('Time', 'समय'), clock(d.time, hi ? 'hi' : 'en')], [T('Order', 'ऑर्डर'), cart(o)?.cakes ?? d.what ?? ''], [T('Occasion', 'मौक़ा'), word(d.occasion ?? '')], [T('Shape', 'आकार'), [d.shape, d.tiers].filter((x): x is string => Boolean(x)).map(word).join(', ')], [T('Colour', 'रंग'), d.colour ?? ''], [T('Flavour', 'फ़्लेवर'), d.flavour ?? ''], [T('Name on cake', 'केक पर नाम'), d.name ?? ''], [T('Size', 'साइज़'), d.size ?? ''], [T('Idea', 'आइडिया'), cart(o) ? '' : d.idea ?? ''], [T('Photo', 'फ़ोटो'), d.photo && !o.pics.length ? T('Look in the chat', 'चैट में देखें') : ''], [T('Coupon', 'कूपन'), d.coupon ? `${d.coupon}, −${rupees(Number(d.off))}` : ''], [T('Collect or deliver', 'पिकअप या डिलीवरी'), d.handover ?? ''], [T('Came from', 'कहाँ से'), o.source]];
   const pay = cash(rest), due = input(o.due, { type: 'date' }), time = input(d.time, { type: 'time' }), mine = h('textarea', { rows: 2, maxLength: 400, value: o.private_note }), price2 = cash(o.price), paid2 = cash(o.paid);
   /* How many dots are finished, and which one is happening now. */
   const spot = ({ new: [0, 0], quoted: [1, 1], confirmed: [2, -1], baking: [2, 2], ready: [3, 3], done: [5, -1] } as Partial<Record<Status, [number, number]>>)[o.status], path = spot && h('ol', { className: 'path', ariaLabel: T('Progress', 'कहाँ तक पहुँचा') }, ...[T('Price', 'क़ीमत'), T('Confirmed', 'पक्का'), T('Baking', 'बन रहा'), T('Ready', 'तैयार'), T('Given', 'दे दिया')].map((name, i) => h('li', { className: i < spot[0] ? 'did' : i === spot[1] ? 'now' : '', textContent: name })));
@@ -521,11 +527,34 @@ function sectionList(): Section[] {
 const occasionList = (): [string, string][] => [...occasions.filter((o) => o !== 'Other').map((o): [string, string] => [o, word(o)]), ['', T('Everyday treat', 'रोज़ की मिठास')]];
 const sectionChoices = () => sectionList().filter((c) => !c.hidden).map((c): [string, string] => [c.id, T(c.name, c.hi || c.name)]);
 const blank = (): Entry => ({ id: '', kind, category: '', name: '', name_hi: '', about: '', about_hi: '', price: null, unit: '', photo: '', home: 1, hidden: 0, src: '', builtIn: false });
+/** Cake prices first: that is what changes most. */
+let pricesOpen = true;
+const cakeTabs = (now: string) => h('div', { className: 'pills wrap' }, ...([['price', T('Cake prices', 'केक की क़ीमत')], ['cake', T('Photos', 'फ़ोटो')], ['menu', T('Other items', 'बाक़ी चीज़ें')]] as const).map(([k, name]) => { const b = h('button', { type: 'button', textContent: name, onclick: () => { pricesOpen = k === 'price'; if (k !== 'price') kind = k; cakes(); } }); b.setAttribute('aria-pressed', String(k === now)); return b; }));
+function cakePrices() {
+  const off = all.settings.cakesOff ?? [];
+  frame(T('Cakes & menu', 'केक और मेन्यू'), null, cakeTabs('price'), h('p', { className: 'soft', textContent: T('Tap a cake to change its price. Use the switch when you cannot make a flavour; customers cannot order it until you switch it on again.', 'क़ीमत बदलने के लिए केक दबाएँ। कोई फ़्लेवर न बना सकें तो स्विच बंद करें; चालू करने तक ग्राहक उसे नहीं मँगा सकेंगे।') }),
+    off.length > 0 && h('p', { className: 'tag new', textContent: T(`${off.length} switched off now`, `${off.length} अभी बंद`) }),
+    h('section', { className: 'card lines' }, ...priced(all.settings.cakePrices).map((c) => {
+      const on = !off.includes(c.name), name = T(c.name, c.nameHi), flip = h('button', { type: 'button', className: 'flip', role: 'switch', ariaLabel: T(`${name}: available`, `${name}: उपलब्ध`), onclick: async () => { const at = scrollY; try { await save('settings', { cakesOff: on ? [...off, c.name] : off.filter((x) => x !== c.name) }, on ? T(`${name} is off on the website`, `${name} वेबसाइट पर बंद है`) : T(`${name} is back on the website`, `${name} वेबसाइट पर वापस है`)); cakePrices(); scrollTo(0, at); } catch (e) { toast((e as Error).message, true); } } });
+      flip.setAttribute('aria-checked', String(on));
+      return h('div', { className: `price-row${on ? '' : ' off'}` }, h('button', { type: 'button', onclick: () => go(() => cakePrice(c.name)) }, h('b', { textContent: name }), h('span', { className: 'soft', textContent: on ? c.prices.map((p) => rupees(p.rupees)).join(' · ') : T('Not available now', 'अभी उपलब्ध नहीं') })), flip);
+    })));
+}
+function cakePrice(name: string) {
+  const c = priced(all.settings.cakePrices).find((x) => x.name === name)!, first = cakeCatalogue.find((x) => x.name === name)!, boxes = c.prices.map((p) => cash(p.rupees));
+  const bento = h('p', { className: 'soft' }), show = () => { const n = Number(boxes[0]!.value.replace(/[₹,\s]/g, '')); bento.textContent = n ? T(`Bento ${c.name} will be ${rupees(bentoPrice(n))} (half the 1-pound price plus ₹50).`, `बेंटो ${c.nameHi} ${rupees(bentoPrice(n))} का होगा (1 पाउंड की आधी क़ीमत और ₹50)।`) : ''; };
+  boxes[0]!.addEventListener('input', show); show();
+  const keep = async (prices: number[]) => { await save('settings', { cakePrices: { ...all.settings.cakePrices, [name]: prices } }, T('New price is on the website', 'नई क़ीमत वेबसाइट पर है')); close(); };
+  frame(T(c.name, c.nameHi), home, h('section', { className: 'card' }, ...boxes.map((box, i) => field(T(`${i + 1} pound (₹)`, `${i + 1} पाउंड (₹)`), box)), bento,
+    button(T('Save price', 'क़ीमत सेव करें'), () => { const p = boxes.map((x) => amount(x) ?? 0); if (p.some((n) => !n)) throw new Error(T('Write all three prices.', 'तीनों क़ीमतें लिखें।')); if ((p[1]! <= p[0]! || p[2]! <= p[1]!) && !sure(T('A bigger cake costs the same or less than a smaller one. Save it anyway?', 'बड़े केक की क़ीमत छोटे के बराबर या कम है। फिर भी सेव करें?'))) return; return keep(p); })),
+    h('p', { className: 'soft', textContent: T('Orders already placed keep their old price.', 'पहले आ चुके ऑर्डर की क़ीमत नहीं बदलेगी।') }),
+    c.prices.some((p, i) => p.rupees !== first.prices[i]!.rupees) && button(T(`Go back to ${first.prices.map((p) => rupees(p.rupees)).join(', ')}`, `वापस ${first.prices.map((p) => rupees(p.rupees)).join(', ')} करें`), () => keep(first.prices.map((p) => p.rupees)), 'quiet'));
+}
 function cakes() {
+  if (pricesOpen) return cakePrices();
   const every: Entry[] = kind === 'cake' ? cakeList() : all.items.filter((i) => i.kind === 'menu').map((i) => ({ ...i, src: i.photo ? `/photo/${i.photo}` : '', builtIn: false })), list = every.filter((i) => i.hidden !== 2), gone = every.length - list.length;
   const under = (i: Entry) => (kind === 'cake' ? word(i.category) || T('Everyday treat', 'रोज़ की मिठास') : (() => { const c = sectionList().find((x) => x.id === i.category); return c ? T(c.name, c.hi || c.name) : ''; })());
-  frame(T('Cakes & menu', 'केक और मेन्यू'), null,
-    h('div', { className: 'pills' }, ...([['cake', T('Cake photos', 'केक की फ़ोटो')], ['menu', T('Menu and prices', 'मेन्यू और क़ीमत')]] as const).map(([k, name]) => { const b = h('button', { type: 'button', textContent: name, onclick: () => { kind = k; cakes(); } }); b.setAttribute('aria-pressed', String(k === kind)); return b; })),
+  frame(T('Cakes & menu', 'केक और मेन्यू'), null, cakeTabs(kind),
     h('p', { className: 'soft', textContent: kind === 'cake' ? T('These are the photos on “Our cakes” and the homepage. Tap one to change it.', 'ये फ़ोटो “हमारे केक” और होमपेज पर दिखती हैं। बदलने के लिए दबाएँ।') : T('Add things people can order, with a price if you like. They appear on the Menu page.', 'जो लोग मँगा सकते हैं वह जोड़ें, चाहें तो क़ीमत भी। ये मेन्यू पेज पर दिखेंगे।') }),
     button(kind === 'cake' ? T('+ Add a new cake', '+ नया केक जोड़ें') : T('+ Add to the menu', '+ मेन्यू में जोड़ें'), () => go(() => edit(blank()))),
     kind === 'menu' && button(T('Menu sections (Cakes, Brownies…)', 'मेन्यू के हिस्से (केक, ब्राउनी…)'), () => go(sectionsPage), 'btn second wide'),
@@ -617,6 +646,28 @@ function stories() {
       button(T('Add to the website', 'वेबसाइट पर जोड़ें'), async () => { if (!title.value.trim()) throw new Error(T('Write a name.', 'नाम लिखें।')); if (!idea.has() || !cake.has()) throw new Error(T('Add both photos.', 'दोनों फ़ोटो जोड़ें।')); await save('settings', { stories: [{ before: await idea.upload(''), after: await cake.upload(''), title: title.value.trim(), hi: hin.value.trim() }, ...now] }); stories(); })) : h('p', { className: 'tag new', textContent: T('Six is the most. Remove one to add another.', 'ज़्यादा से ज़्यादा छह। नया जोड़ने के लिए एक हटाएँ।') }));
 }
 /** Everything that is not needed every hour, in three short lists. */
+const couponWords = (c: Coupon, en = !hi) => { const less = c.kind === 'percent' ? `${c.value}%` : rupees(c.value); return en ? `${less} off${c.min ? ` on orders of ${rupees(c.min)} or more` : ''}` : `${c.min ? `${rupees(c.min)} या उससे बड़े ऑर्डर पर ` : ''}${less} की छूट`; };
+const couponsNow = () => { const n = (all.settings.coupons ?? []).filter((c) => isLive(c, all.today)).length; return n ? T(`${n} working now`, `${n} चालू`) : T('Give discounts with a code', 'कोड से छूट दें'); };
+function coupons() {
+  const list = all.settings.coupons ?? [], uses = (c: Coupon) => all.orders.filter((o) => o.details.coupon === c.code && o.status !== 'cancelled').length;
+  frame(T('Coupons', 'कूपन'), home, h('p', { className: 'soft', textContent: T('Customers type the code in the cart. The coupon box shows on the website only while a coupon is working.', 'ग्राहक कार्ट में कोड लिखते हैं। कूपन का खाना वेबसाइट पर तभी दिखता है जब कोई कूपन चालू हो।') }),
+    button(T('+ New coupon', '+ नया कूपन'), () => go(() => couponEdit())),
+    list.length > 0 && h('section', { className: 'card lines' }, ...list.map((c) => h('button', { type: 'button', onclick: () => go(() => couponEdit(c)) }, h('span', { className: 'row' }, h('b', { textContent: c.code }), h('span', { className: `tag ${isLive(c, all.today) ? 'ready' : 'done'}`, textContent: isLive(c, all.today) ? T('Working', 'चालू') : c.on ? T('Ended', 'ख़त्म') : T('Off', 'बंद') })), h('span', { className: 'soft', textContent: [couponWords(c), c.until && T(`until ${near(c.until)}`, `${near(c.until)} तक`), T(`used ${uses(c)} times`, `${uses(c)} बार इस्तेमाल`)].filter(Boolean).join(' · ') })))));
+}
+function couponEdit(c?: Coupon) {
+  const code = input(c?.code, { maxLength: 16, autocapitalize: 'characters', autocomplete: 'off' }), kind = pickOne(T('What kind?', 'कैसी छूट?'), c?.kind ?? 'percent', [['percent', T('Percent (%)', 'प्रतिशत (%)')], ['rupees', T('Rupees (₹)', 'रुपये (₹)')]]), value = cash(c?.value), min = cash(c?.min || null), until = input(c?.until, { type: 'date', min: all.today }), once = tick(T('Each customer can use it only once', 'हर ग्राहक एक ही बार इस्तेमाल कर सके'), c?.once ?? true), on = tick(T('Working now', 'अभी चालू'), c?.on ?? true);
+  const others = (all.settings.coupons ?? []).filter((x) => x.code !== c?.code), now = c && isLive(c, all.today);
+  frame(c ? c.code : T('New coupon', 'नया कूपन'), home, h('section', { className: 'card' }, field(T('Code', 'कोड'), code, T('Letters and numbers, like SWEET10', 'अंग्रेज़ी अक्षर और अंक, जैसे SWEET10')), kind.row, field(T('How much off?', 'कितनी छूट?'), value), field(T('Smallest order (₹, optional)', 'कम से कम कितने का ऑर्डर (₹, ज़रूरी नहीं)'), min), field(T('Last day (optional)', 'आख़िरी दिन (ज़रूरी नहीं)'), until), once.row, on.row,
+    button(T('Save coupon', 'कूपन सेव करें'), async () => {
+      const made: Coupon = { code: cleanCode(code.value), kind: kind.get() as Coupon['kind'], value: amount(value) ?? 0, min: amount(min) ?? 0, until: until.value, once: once.box.checked, on: on.box.checked };
+      if (made.code.length < 3) throw new Error(T('Write a code of at least 3 letters or numbers.', 'कम से कम 3 अक्षर या अंक का कोड लिखें।'));
+      if (others.some((x) => x.code === made.code)) throw new Error(T('You already have this code. Choose another.', 'यह कोड पहले से है। दूसरा चुनें।'));
+      if (!made.value || (made.kind === 'percent' && made.value > 90)) throw new Error(T('Write how much off. Percent can be 1 to 90.', 'कितनी छूट है, लिखें। प्रतिशत 1 से 90 तक हो सकता है।'));
+      await save('settings', { coupons: [made, ...others] }, T('Coupon saved', 'कूपन सेव हो गया')); close();
+    })),
+    now && h('a', { className: 'btn second wide', href: `https://wa.me/?text=${encodeURIComponent(`Use code ${c.code} for ${couponWords(c, true)} at Dessert Delights.${c.until ? ` Valid until ${niceDate(c.until)}.` : ''}\n${location.origin}`)}`, textContent: T('Share on WhatsApp', 'WhatsApp पर भेजें') }),
+    c && button(T('Delete this coupon', 'यह कूपन मिटाएँ'), async () => { if (!sure(T('Delete this coupon? Orders that used it keep their discount.', 'यह कूपन मिटाएँ? जिन ऑर्डर में लगा है उनकी छूट बनी रहेगी।'))) return; await save('settings', { coupons: others }, T('Deleted', 'मिटा दिया')); close(); }, 'quiet'));
+}
 function morePage() {
   const waiting = [...all.reviews, ...all.productReviews].filter((r) => !r.shown).length;
   type Line = [string, string, () => void];
@@ -624,7 +675,7 @@ function morePage() {
   const language = h('button', { type: 'button', onclick: () => { hi = !hi; localStorage.setItem('dd-admin-hi', hi ? '1' : '0'); document.documentElement.lang = hi ? 'hi' : 'en-IN'; void rememberLang(); home(); } }, h('b', { textContent: T('🌐 हिन्दी में देखें', '🌐 See in English') }), h('span', { className: 'soft', textContent: T('Change this app to Hindi', 'ऐप को अंग्रेज़ी में बदलें') }));
   frame(T('More', 'और'), null,
     ...list(T('Running the bakery', 'बेकरी चलाना'), [[T('📅 Calendar', '📅 कैलेंडर'), T('Close a full day, set your day off', 'भरा हुआ दिन बंद करें, छुट्टी चुनें'), calendar], [T('👥 Customers', '👥 ग्राहक'), T('Numbers, past orders, celebrations coming up', 'नंबर, पुराने ऑर्डर, आने वाले ख़ास दिन'), people], [T('💬 Ready replies', '💬 तैयार जवाब'), T('Location, timing and payment messages', 'पता, समय और भुगतान के मैसेज'), replies],
-    [T('⭐ Reviews', '⭐ रिव्यू'), waiting ? T(`${waiting} waiting for you`, `${waiting} आपके इंतज़ार में`) : T('Choose which ones to show', 'चुनें कौन-से दिखाने हैं'), reviews], [T('📊 What sells', '📊 क्या बिकता है'), T('Favourite flavours and occasions', 'पसंदीदा फ़्लेवर और मौक़े'), numbers]]),
+    [T('🎟️ Coupons', '🎟️ कूपन'), couponsNow(), coupons], [T('⭐ Reviews', '⭐ रिव्यू'), waiting ? T(`${waiting} waiting for you`, `${waiting} आपके इंतज़ार में`) : T('Choose which ones to show', 'चुनें कौन-से दिखाने हैं'), reviews], [T('📊 What sells', '📊 क्या बिकता है'), T('Favourite flavours and occasions', 'पसंदीदा फ़्लेवर और मौक़े'), numbers]]),
     ...list(T('My website', 'मेरी वेबसाइट'), [[T('📢 Announcement', '📢 सूचना'), T('A line across the top, like “Closed on Monday”', 'सबसे ऊपर एक लाइन, जैसे “सोमवार को बंद”'), news],
     [T('🎉 Festival look', '🎉 त्योहार की सजावट'), festivalNow(), festive],
     [T('🖼️ Pictures', '🖼️ तस्वीरें'), T('Homepage, Shruti and menu pictures', 'होमपेज, श्रुति और मेन्यू की तस्वीरें'), pictures],

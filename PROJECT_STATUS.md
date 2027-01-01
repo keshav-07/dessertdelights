@@ -94,6 +94,12 @@ This file is the current handoff for AI coding agents and contributors. Read it 
 
 - [x] Cake and Bento pages have their own sharing pictures in `public/share/`, made by `scripts/share-cards.mjs` (no prices on them, so they cannot go out of date).
 
+### Smoother ordering and coupons, 1 January 2027
+- [x] Settings `cakePrices`, `cakesOff` and `coupons`. `/api/site` sends the first two, but for coupons only whether one is working: codes are never sent out.
+- [x] `checkCart` in `worker/index.ts` adds up every cart order itself. It refuses flavours that are off, old prices and coupons that do not apply, and stores `details.total`, `details.coupon` and `details.off`. Later price changes never alter a placed order.
+- [x] Coupon maximum is 90% of the order. Once-per-customer goes by phone number; cancelled orders do not count.
+- [x] The cart keeps `dd-me`, `dd-orders` and (this visit only) `dd-placed` in the browser.
+
 ### P0 and P1: finished on 1 January 2027
 - [x] Menu pictures, Bento links in both languages, all 13 Bento prices, cart, custom cake order (photo, saved order, order page, WhatsApp text) and owner screens checked on a local copy at phone size; all pages checked for broken links, overflow and accessibility.
 - [x] Homepage cleanup confirmed: the old lead and the "Everything we make" section are gone. Texts no longer say that cake prices are unpublished.
@@ -115,7 +121,7 @@ This file is the current handoff for AI coding agents and contributors. Read it 
 
 ## Important pricing and product facts
 
-- Regular cake prices are maintained in `src/data/cake-catalogue.ts` and the menu product data. Confirm exact source before changing.
+- The owner can change cake prices in the app (setting `cakePrices`); use `priced()` for live prices. Starting prices are in `src/data/cake-catalogue.ts` and the menu product data. Confirm exact source before changing.
 - Bento flavours are derived from the regular cake catalogue. Bento price helper is `bentoPrice(onePoundRupees)`.
 - Bento enquiry component: `src/components/BentoEnquiry.astro`.
 - Bento page: `src/pages/[...lang]/bento-cakes.astro`.
