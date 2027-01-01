@@ -3,14 +3,12 @@ import Base from '../../layouts/Base.astro';
 import { festivals, festivalDates } from '../../lib/festival.ts';
 import { texts } from '../../data/texts.ts';
 import HeroCake from '../../components/HeroCake.astro';
-import Gallery from '../../components/Gallery.astro';
 import InstagramLink from '../../components/InstagramLink.astro';
 import Reviews from '../../components/Reviews.astro';
 import Shruti from '../../components/Shruti.astro';
 import Visit from '../../components/Visit.astro';
 import CakeCatalogue from '../../components/CakeCatalogue.astro';
 import { reviews } from '../../data/reviews.ts';
-import { homePicks } from '../../data/portfolio.ts';
 import Steps from '../../components/Steps.astro';
 import { langPaths, linker, toLang, translator } from '../../lib/i18n.ts';
 export const getStaticPaths = () => langPaths;
@@ -23,8 +21,10 @@ const thisYear = new Date().getFullYear(), looks = festivals.map((f) => ({ id: f
     <div class="wrap">
       <HeroCake alt={t('Drawing of a three tier pink cake with strawberries, roses, macarons and a heart on top', 'स्ट्रॉबेरी, गुलाब, मैकरॉन और ऊपर दिल से सजे तीन मंज़िला गुलाबी केक का चित्र')} />
       <div class="say"><p class="wish" hidden><b></b> <span></span></p>
-        <h1 data-text="home.title">{t<string>(texts['home.title'].en, texts['home.title'].hi)}</h1>
+        <div class="framed"><svg viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><path d="M50 6 14 40M50 6l36 34" /></svg><div class="frame">
+          <h1 data-text="home.title">{t<string>(texts['home.title'].en, texts['home.title'].hi)}</h1>
         <p class="lead" data-text="home.lead">{t<string>(texts['home.lead'].en, texts['home.lead'].hi)}</p>
+        </div></div>
         <div class="go"><a class="btn wide" href={to('/#cake-menu')}>{t('Explore our cakes', 'हमारे केक देखें')}</a>
         <a class="btn second wide design" href={to('/custom-cakes/')}>{t('Design your cake', 'अपना केक डिज़ाइन करें')}</a>
         <InstagramLink lang={lang} class="wide" label={t('Instagram', 'इंस्टाग्राम')} /></div>
@@ -34,7 +34,7 @@ const thisYear = new Date().getFullYear(), looks = festivals.map((f) => ({ id: f
 
   <section class="band cream" id="cake-menu">
     <div class="wrap">
-      <h2>{t('Our cakes and prices', 'हमारे केक और उनकी क़ीमत')}</h2>
+      <h2>{t('Menu', 'मेन्यू')}</h2>
       <p class="lead">{t('Choose a flavour and weight, add it to your cart and order.', 'फ़्लेवर और वज़न चुनें, कार्ट में जोड़ें और ऑर्डर करें।')}</p>
       <CakeCatalogue lang={lang} />
     </div>
@@ -45,11 +45,8 @@ const thisYear = new Date().getFullYear(), looks = festivals.map((f) => ({ id: f
   </section>
 
   <section class="band cream">
-    <div class="wrap">
-      <h2>{t('Recently delivered', 'हाल ही में डिलीवर हुए ऑर्डर')}</h2>
-      <Gallery lang={lang} id="cakes" top={homePicks} skip={['castle', 'twotheme', 'initials', 'lovebox', 'petals', 'rosebox', 'goldrose', 'petalpaint']} />
-      <p class="more btns"><InstagramLink lang={lang} label={t('More cakes on Instagram', 'इंस्टाग्राम पर और केक')} /><a class="btn second" href={to('/cakes/')}>{t('See all our cakes', 'सारे केक देखें')}</a></p>
-    </div>
+    <div class="wrap"><div class="recent"><h2>{t('Just out of our kitchen', 'हमारी रसोई से अभी-अभी')}</h2><p>{t('We share the cakes we deliver on Instagram.', 'जो केक हम डिलीवर करते हैं, उन्हें इंस्टाग्राम पर दिखाते हैं।')}</p>
+      <InstagramLink lang={lang} label={t('See recently delivered cakes', 'हाल ही में डिलीवर हुए केक देखें')} /></div></div>
   </section>
 
   <section class="band">
@@ -117,8 +114,18 @@ const thisYear = new Date().getFullYear(), looks = festivals.map((f) => ({ id: f
   .hero .wrap { display: grid; gap: 14px; padding-block: 18px 36px; }
   .hero :global(.art) { width: min(80vw, 340px); margin-inline: auto; }
   .hero .lead { margin-block: 14px 24px; } .go { display: grid; gap: 12px; max-width: 440px; } #cake-menu .lead { margin-bottom: 18px; } @media (max-width: 699px) { #cake-menu { padding-top: 26px; } #cake-menu h2 { margin-bottom: 8px; } }
+  /* The words hang on the wall: a nail, a cord, a gold frame with a cream mount. */
+  .framed { position: relative; max-width: 440px; margin-bottom: 30px; padding-top: 42px; transform-origin: 50% 7px; animation: swing 4.5s .3s ease-in-out; }
+  .framed svg { position: absolute; top: 0; left: 0; width: 100%; height: 44px; fill: none; stroke: #8d5a2b; stroke-width: 2; } .framed svg path { vector-effect: non-scaling-stroke; }
+  .framed::before { content: ''; position: absolute; z-index: 1; top: 0; left: calc(50% - 7px); width: 14px; height: 14px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff3cf, #c98f35 55%, #6d4413); box-shadow: 2px 4px 5px #5a1f2459; }
+  .frame { position: relative; padding: clamp(24px, 3.4vw, 38px) clamp(22px, 3vw, 34px); border: 11px solid; border-color: #e9c069 #c18a34 #a87124 #dcae55; border-radius: 5px; background: radial-gradient(circle at 30% 20%, #fffdf8, #fff3e6); box-shadow: 0 0 0 1px #8a5a1c, inset 0 0 0 1px #8a5a1c, inset 4px 5px 10px #6b2a2a40, 10px 20px 26px -8px #6b1a2a66; text-align: center; }
+  .frame::after { content: ''; position: absolute; inset: 8px; border: 1px solid #d3a14d; border-radius: 2px; pointer-events: none; }
+  .hero .frame .lead { margin-block: 12px 0; margin-inline: auto; }
+  @media (min-width: 1040px) { .framed { max-width: 480px; } .go { max-width: 480px; } .hero .frame h1 { font-size: 50px; } }
+  /* One slow swing from the nail as the page opens, then still. Only the transform moves, so nothing is laid out again. */
+  @keyframes swing { 14% { transform: rotate(3.2deg); } 34% { transform: rotate(-2.6deg); } 54% { transform: rotate(1.7deg); } 72% { transform: rotate(-.9deg); } 87% { transform: rotate(.4deg); } } @media (prefers-reduced-motion: reduce) { .framed { animation: none; } }
+  .recent { display: grid; justify-items: center; gap: 10px; padding: clamp(28px, 4vw, 44px) 20px; border-radius: var(--card-r); background: linear-gradient(135deg, #fff, #ffe4dc); box-shadow: var(--shadow-sm); text-align: center; } .recent h2 { margin: 0; } .recent p { margin: 0 0 8px; }
   h2 { margin-bottom: 22px; }
-  .more { margin-top: 32px; }
   /* A two-row shelf to swipe on phones, a plain grid above that. */
   .tiles { display: grid; grid-auto-flow: column; grid-template-rows: repeat(2, auto); grid-auto-columns: min(38vw, 190px); gap: 12px; margin-inline: calc(var(--edge) * -1); padding: 4px var(--edge) 20px; overflow-x: auto; scroll-snap-type: x proximity; scroll-padding-inline: var(--edge); } .tiles li { scroll-snap-align: start; }
   .ideas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 28px; grid-column: 1 / -1; } .ideas a { display: block; height: 100%; padding: 14px 10px 16px; border-radius: 50% 50% 22px 22px / 45% 45% 22px 22px; background: linear-gradient(170deg, #fff, #ffe3dc); color: var(--maroon) !important; font-weight: 700; text-align: center; text-decoration: none; } .ideas svg { width: 82%; margin: 8% auto 8px; } .ideas a:hover span { text-decoration: underline; }
@@ -131,13 +138,13 @@ const thisYear = new Date().getFullYear(), looks = festivals.map((f) => ({ id: f
   }
   /* Phones: a short hero, words beside the cake, so the cakes for sale show on the first screen. Wider screens: words beside the cake. */
   @media (max-width: 699px) {
-    .hero .wrap { grid-template-columns: minmax(0, 1fr) min(42vw, 210px); gap: 0 10px; align-items: center; padding-block: 16px 22px; } .hero.festive .wrap { padding-top: 46px; }
+    .hero .wrap { grid-template-columns: minmax(0, 1fr) min(38vw, 210px); gap: 0 12px; align-items: center; padding-block: 16px 22px; } .hero.festive .wrap { padding-top: 46px; }
     .say { display: contents; } .wish, .go { grid-column: 1 / -1; } .wish { justify-self: start; margin: 0 0 12px; padding: 6px 16px; font-size: 14px; } .wish b { display: inline; } .wish span { display: none; }
-    .hero h1 { align-self: end; font-size: clamp(28px, 9vw, 42px); } .hero .lead { align-self: start; margin-block: 10px 0; font-size: 16px; line-height: 1.5; } .hero :global(.art) { grid-area: 2 / 2 / span 2; width: auto; margin-inline: -8px -14px; }
+    .framed { margin-bottom: 0; } .frame { padding: 18px 10px; border-width: 8px; } .frame::after { inset: 5px; } .hero h1 { font-size: clamp(25px, 7.9vw, 40px); } .hero .frame .lead { margin-top: 8px; font-size: 15px; line-height: 1.4; } .hero :global(.art) { grid-area: 2 / 2; align-self: end; width: auto; margin-inline: -6px -12px; }
     .go { grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; max-width: none; margin-top: 18px; } .go .btn { padding-inline: 8px; } /* The bottom bar already has Design on phones. */ .go .design { display: none; }
   }
   @media (min-width: 700px) { .hero :global(.art) { max-width: 500px; margin-inline: auto; } .hero .wrap { padding-block: 32px 44px; } }
-  /* A maroon panel, so the cakes you can order and the cakes already delivered do not run together. */
+  /* A maroon panel, so the steps stand apart from the cakes. */
   .band.how { padding-block: 0; background: linear-gradient(rgb(255, 250, 240), rgb(253, 236, 235)); } .panel { padding: clamp(26px, 4vw, 48px); border-radius: clamp(24px, 3vw, 36px); background: radial-gradient(circle at 12% 0, #a51f42, transparent 55%), linear-gradient(135deg, var(--cherry), var(--maroon) 60%, var(--maroon-deep)); box-shadow: var(--shadow); color: #fff4ec; }
   .panel h2, .panel :global(h3) { color: #fff; } .panel :global(ol i) { background: linear-gradient(160deg, #fff, #ffd5d0); color: var(--maroon); }
 </style>

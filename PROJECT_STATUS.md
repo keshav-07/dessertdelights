@@ -31,12 +31,12 @@ This file is the current handoff for AI coding agents and contributors. Read it 
 - [x] Menu page at `/[...lang]/menu/` with category cards and filters.
 - [x] Bento Cakes category and a dedicated page at `/[...lang]/bento-cakes/`.
 - [x] Dedicated Bento page shows all 13 flavours, flavour-specific photos and prices, a flavour selector and an Add to cart button.
-- [x] Bento price helper exists in `src/data/cake-catalogue.ts`: half of the 1-pound cake price plus ₹50. Do not show the internal calculation explanation to customers. The internal note was removed from the Bento enquiry UI.
+- [x] Bento prices are in `src/data/cake-catalogue.ts` (`bento`), from the owner's own list; the fourth number in `cakePrices` replaces them. Do not show the internal calculation explanation to customers. The internal note was removed from the Bento enquiry UI.
 - [x] Bento menu card uses `public/bento.webp`.
 - [x] Bento menu CTA links to the dedicated Bento page (not a missing in-page anchor).
 - [x] Cakes category photo selection changed from `fruit` to `fruitbox` in `src/data/categories.ts`.
 - [x] Bento category illustration entry added to `src/lib/art.ts` so the category map satisfies TypeScript.
-- [x] Recently Delivered Orders heading is present in the homepage source.
+- [x] The homepage has no photo gallery; a button sends people to Instagram for recent deliveries. `/cakes/` keeps the full gallery, which "Make one like this" needs.
 - [x] Reviews, ordering steps, Shruti profile and visit/contact sections are present on the homepage.
 - [x] Gallery, menu and catalogue assets exist in the repository.
 

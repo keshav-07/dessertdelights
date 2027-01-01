@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { cakeCatalogue, cakeFlavours, bentoPrice, cartOrder } from '../src/data/cake-catalogue.ts';
+import { cakeCatalogue, cakeFlavours, cartOrder } from '../src/data/cake-catalogue.ts';
 import { products } from '../src/data/products.ts';
 
 test('confirmed cake catalogue has all 13 flavours and exact supplied prices', () => {
@@ -21,9 +21,9 @@ test('confirmed cake catalogue has all 13 flavours and exact supplied prices', (
   }
 });
 
-test('Bento enquiries reuse flavour names without introducing unconfirmed prices', () => {
+test('every flavour has the Bento price on the owner list', () => {
   assert.equal(cakeFlavours.length, 13);
-  assert.deepEqual([400, 450, 550, 650, 700, 800].map(bentoPrice), [250, 275, 325, 375, 400, 450]);
+  assert.deepEqual(cakeCatalogue.map((cake) => cake.bento), [300, 300, 300, 320, 300, 350, 350, 380, 380, 400, 350, 350, 400]);
   assert.deepEqual(cakeFlavours.map((flavour) => flavour.name), cakeCatalogue.map((cake) => cake.name));
   assert.equal(products.length, 0, 'existing category product model remains unchanged');
 });
@@ -31,12 +31,12 @@ test('Bento enquiries reuse flavour names without introducing unconfirmed prices
 test('a cart order is added up from our own prices, never from the amounts sent with it', () => {
   const bill = (lines: string) => { const { cakes, total } = cartOrder(lines)!; return { cakes, total }; };
   assert.deepEqual(bill('• Rasmalai — 2 Pounds × 2 = ₹1\n• वनीला — 1 पाउंड × 1 = ₹400'), { cakes: 'Rasmalai, 2 Pounds × 2 + वनीला, 1 पाउंड', total: 3000 });
-  assert.deepEqual(bill('• Bento Rasmalai — ½ Pound × 2 = ₹1\n• बेंटो वनीला — ½ पाउंड × 1 = ₹1'), { cakes: 'Bento Rasmalai, ½ Pound × 2 + बेंटो वनीला, ½ पाउंड', total: 1000 });
+  assert.deepEqual(bill('• Bento Rasmalai — 250-300 g × 2 = ₹1\n• बेंटो वनीला — ½ पाउंड × 1 = ₹1'), { cakes: 'Bento Rasmalai, 250-300 g × 2 + बेंटो वनीला, ½ पाउंड', total: 1100 });
   assert.equal(cartOrder('• Bento Rasmalai — 2 Pounds × 1 = ₹5'), null);
   assert.equal(cartOrder('• Unknown — 2 Pounds × 1 = ₹5'), null); assert.equal(cartOrder('Two boxes of cookies'), null); assert.equal(cartOrder(undefined), null);
 });
 
 test('Hindi orders saved with the older spelling still match', () => {
   for (const name of ['ब्लैक फॉरेस्ट', 'ब्लैक फ़ॉरेस्ट']) assert.equal(cartOrder(`• ${name} — 1 पाउंड × 2 = ₹1,100`)?.total, 1100);
-  assert.ok(cartOrder('• बेंटो चॉकलेट ट्रफल — ½ पाउंड × 1 = ₹450'));
+  assert.ok(cartOrder('• बेंटो चॉकलेट ट्रफल — ½ पाउंड × 1 = ₹380'));
 });

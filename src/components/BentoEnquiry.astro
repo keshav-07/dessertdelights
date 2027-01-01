@@ -1,25 +1,25 @@
 ---
-import { cakeCatalogue, bentoPrice } from '../data/cake-catalogue.ts';
+import { cakeCatalogue } from '../data/cake-catalogue.ts';
 import { linker, translator, type Lang } from '../lib/i18n.ts';
 interface Props { lang: Lang }
 const { lang } = Astro.props;
 const t = translator(lang), to = linker(lang);
 const first = cakeCatalogue[0];
-const initialPrice = bentoPrice(first.prices[0].rupees);
+const initialPrice = first.bento;
 ---
 <div class="bento-enquiry" data-bento-enquiry data-lang={lang}>
   <label>{t('Choose a flavour', 'फ़्लेवर चुनें')}
     <select>
-      {cakeCatalogue.map((flavour) => <option value={flavour.name} data-name-hi={flavour.nameHi} data-price={bentoPrice(flavour.prices[0].rupees)}>{t(flavour.name, flavour.nameHi)}</option>)}
+      {cakeCatalogue.map((flavour) => <option value={flavour.name} data-name-hi={flavour.nameHi} data-price={flavour.bento}>{t(flavour.name, flavour.nameHi)}</option>)}
     </select>
   </label>
-  <p>{t('Fixed size: ½ Pound', 'एक ही साइज़: ½ पाउंड')}</p>
+  <p>{t('Mostly 250-300 g', 'ज़्यादातर 250-300 ग्राम')}</p>
   <p class="bento-price" aria-live="polite">{t('Bento cake price', 'बेंटो केक की क़ीमत')}: ₹{initialPrice.toLocaleString('en-IN')}</p>
   <button class="btn" type="button" data-bento-add>{t('Add to cart', 'कार्ट में जोड़ें')}</button>
   <p class="added" aria-live="polite" hidden><span data-bento-note></span> <a href={to('/#cart')} data-bento-cart>{t('Go to cart', 'कार्ट पर जाएँ')}</a></p>
 </div>
 <script>
-  import { bentoPrice, priced } from '../data/cake-catalogue.ts';
+  import { bentoSize, bentoSizeHi, priced } from '../data/cake-catalogue.ts';
   import { site } from '../lib/live.ts';
   import { showPrices } from '../lib/cart.ts';
   for (const root of document.querySelectorAll<HTMLElement>('[data-bento-enquiry]')) {
@@ -34,13 +34,13 @@ const initialPrice = bentoPrice(first.prices[0].rupees);
     void site.then((s) => {
       if (!s) return;
       const list = priced(s.cakePrices); showPrices(list);
-      for (const o of select.options) { o.dataset.price = String(bentoPrice(list.find((c) => c.name === o.value)!.prices[0]!.rupees)); if (s.cakesOff?.includes(o.value)) { o.disabled = true; o.textContent += hi ? ' (अभी उपलब्ध नहीं)' : ' (not available now)'; } }
+      for (const o of select.options) { o.dataset.price = String(list.find((c) => c.name === o.value)!.bento); if (s.cakesOff?.includes(o.value)) { o.disabled = true; o.textContent += hi ? ' (अभी उपलब्ध नहीं)' : ' (not available now)'; } }
       if (select.selectedOptions[0]?.disabled) select.value = [...select.options].find((o) => !o.disabled)?.value ?? '';
       mark(); if (select.value) showPrice(); else root.querySelector<HTMLButtonElement>('[data-bento-add]')!.disabled = true;
       for (const li of document.querySelectorAll<HTMLElement>('[data-bento-flavour]')) if (s.cakesOff?.includes(li.dataset.bentoFlavour!)) { li.querySelector('button')!.disabled = true; li.style.opacity = '.75'; li.querySelector('[data-price-of]')!.textContent = hi ? 'अभी उपलब्ध नहीं' : 'Not available now'; }
     });
     root.querySelector('[data-bento-add]')!.addEventListener('click', () => {
-      const option = select.selectedOptions[0]!, name = hi ? `बेंटो ${option.dataset.nameHi}` : `Bento ${option.value}`, size = hi ? '½ पाउंड' : '½ Pound', id = `${name}|${size}`;
+      const option = select.selectedOptions[0]!, name = hi ? `बेंटो ${option.dataset.nameHi}` : `Bento ${option.value}`, size = hi ? bentoSizeHi : bentoSize, id = `${name}|${size}`;
       let items: { key: string; name: string; size: string; price: number; quantity: number }[] = [];
       try { const saved = JSON.parse(localStorage.getItem(key) || '[]'); if (Array.isArray(saved)) items = saved; } catch { /* Start with an empty cart. */ }
       const found = items.find((x) => x?.key === id);

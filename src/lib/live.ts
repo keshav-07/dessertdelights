@@ -20,7 +20,7 @@ const cost = (i: Item) => (i.price ? `₹${i.price.toLocaleString('en-IN')}${i.u
 export const groupOf = (occasion: string) => ({ Birthday: 'birthday', Anniversary: 'anniversary', Wedding: 'anniversary', 'Baby shower': 'baby', Annaprashan: 'baby' })[occasion] ?? 'treats';
 
 function gallery(list: HTMLElement, items: Item[]) {
-  const home = list.dataset.gallery === 'home', model = list.querySelector<HTMLElement>('li[data-id]')!.cloneNode(true) as HTMLElement;
+  const model = list.querySelector<HTMLElement>('li[data-id]')!.cloneNode(true) as HTMLElement;
   for (const i of items) {
     if (list.dataset.only && !i.hidden && groupOf(i.category) !== list.dataset.only) { list.querySelector(`li[data-id="${CSS.escape(i.id)}"]`)?.remove(); continue; }
     let li = list.querySelector<HTMLElement>(`li[data-id="${CSS.escape(i.id)}"]`);
@@ -32,7 +32,7 @@ function gallery(list: HTMLElement, items: Item[]) {
       list.prepend(li);
     }
     const name = pick(i.name, i.name_hi), link = li.querySelector('a')!, view = li.querySelector<HTMLElement>('.view')!;
-    li.dataset.groups = `${!home || i.home ? 'all ' : ''}${groupOf(i.category)}`;
+    li.dataset.groups = `all ${groupOf(i.category)}`;
     li.querySelector('b')!.textContent = name;
     view.setAttribute('aria-label', hi ? `बड़ा देखें: ${name}` : `See larger: ${name}`);
     if (i.photo) {

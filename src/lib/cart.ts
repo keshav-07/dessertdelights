@@ -1,5 +1,5 @@
 /** Shared by the cart and the pages that fill it. */
-import { bentoPrice, type CakeProduct } from '../data/cake-catalogue.ts';
+import type { CakeProduct } from '../data/cake-catalogue.ts';
 import type { Site } from './live.ts';
 
 /** Asks again for the owner's prices, past the browser's own copy. */
@@ -8,7 +8,7 @@ export const freshSite = (): Promise<Site | null> => fetch('/api/site', { cache:
 export function showPrices(list: CakeProduct[], within: ParentNode = document) {
   for (const el of within.querySelectorAll<HTMLElement>('[data-price-of]')) {
     const cake = list.find((c) => c.name === el.dataset.priceOf), at = el.dataset.at!;
-    if (cake) el.textContent = `₹${(at === 'bento' ? bentoPrice(cake.prices[0]!.rupees) : cake.prices[Number(at)]!.rupees).toLocaleString('en-IN')}`;
+    if (cake) el.textContent = `₹${(at === 'bento' ? cake.bento : cake.prices[Number(at)]!.rupees).toLocaleString('en-IN')}`;
   }
 }
 /** The name and number used for the last order, kept on this phone only. */

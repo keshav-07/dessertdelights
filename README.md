@@ -11,7 +11,7 @@ This is the owner-input and longer-term checklist. For the authoritative current
 
 ### Now: needs the bakery
 - [ ] Alerts: turn them on with Shruti's phone and send a test alert (the button on the Orders page)
-- [ ] Confirm the 13 cake prices and the Bento prices (half the 1-pound price plus ₹50: ₹250 to ₹450)
+- [ ] Confirm the 13 cake prices (change any of them in the app under Cakes, Prices)
 - [ ] Choose weekly days off (Orders, Calendar)
 - [ ] How many people 1 kg really serves (Website, Cake size guide; 10 for now)
 - [ ] Allergens for each flavour
@@ -40,6 +40,8 @@ This is the owner-input and longer-term checklist. For the authoritative current
 - [ ] By December 2027: 2028 dates for the festivals that move (Holi, Eid, Rakhi, Janmashtami, Ganesh Chaturthi, Durga Puja, Diwali, Chhath) in `src/lib/festival.ts`
 
 ### Done
+- [x] Bento cakes: the owner's own prices (₹300 to ₹400), shown as mostly 250-300 g, and changeable in the app beside the 1, 2 and 3 pound prices
+- [x] Homepage: the title hangs in a gold frame that swings once as the page opens, the cake list is called "Menu", and an Instagram button replaces the "Recently delivered" photos
 - [x] Full walk through every page and the owner's app (1 January 2027): review photos of any size are made light before sending, the custom cake form offers all 13 flavours, the baking list total counts cart cakes, switched-off flavours leave the custom form too, a cart bar on every page, weight buttons with prices on flavour pages, tap a flavour on the Bento page, and out-of-date wording corrected
 - [x] Coupon codes: made in the owner's app (More, Coupons) in percent or rupees, with a smallest order, last day and once per customer. The coupon box shows in the cart only while a code is working. No code has been made yet
 - [x] Cart: "Order placed" message with the order number, tracking for cart orders, name on the cake, pickup or delivery, time, one-tap dates, and name and number remembered on the customer's phone

@@ -5,7 +5,6 @@ import { translator, type Lang } from '../lib/i18n.ts';
 import { linker } from '../lib/i18n.ts';
 import Chips from './Chips.astro';
 import CategoryPicture from './CategoryPicture.astro';
-import { bentoPrice } from '../data/cake-catalogue.ts';
 interface Props { lang: Lang; special?: boolean }
 const { lang, special = true } = Astro.props;
 const t = translator(lang), to = linker(lang);
@@ -38,8 +37,8 @@ const t = translator(lang), to = linker(lang);
     <div class="special-two">
       <article class="offer" id="bento-cakes">
         <a href={to('/bento-cakes/')} tabindex="-1" aria-hidden="true"><img src="/bento.webp" alt="" width="900" height="600" loading="lazy" decoding="async" /></a>
-        <div><h3>{t('Bento cakes', 'बेंटो केक')}</h3><p>{t('A half-pound cake in a gift box. Choose from 13 flavours.', 'गिफ़्ट बॉक्स में आधे पाउंड का केक। 13 फ़्लेवर में से चुनें।')}</p>
-        <p class="from" data-bento-from>{t(`From ₹${Math.min(...cakeCatalogue.map((c) => bentoPrice(c.prices[0].rupees)))}`, `₹${Math.min(...cakeCatalogue.map((c) => bentoPrice(c.prices[0].rupees)))} से शुरू`)}</p><a class="btn wide" href={to('/bento-cakes/')}>{t('Choose a Bento cake', 'बेंटो केक चुनें')}</a></div>
+        <div><h3>{t('Bento cakes', 'बेंटो केक')}</h3><p>{t('A small cake in a gift box, mostly 250-300 g. Choose from 13 flavours.', 'गिफ़्ट बॉक्स में छोटा सा केक, ज़्यादातर 250-300 ग्राम। 13 फ़्लेवर में से चुनें।')}</p>
+        <p class="from" data-bento-from>{t(`From ₹${Math.min(...cakeCatalogue.map((c) => c.bento))}`, `₹${Math.min(...cakeCatalogue.map((c) => c.bento))} से शुरू`)}</p><a class="btn wide" href={to('/bento-cakes/')}>{t('Choose a Bento cake', 'बेंटो केक चुनें')}</a></div>
       </article>
       <article class="offer">
         <a class="made" href={to('/custom-cakes/')} tabindex="-1" aria-hidden="true"><CategoryPicture id="custom-cakes" sizes="(min-width: 700px) 260px, 60vw" /></a>
@@ -93,7 +92,7 @@ const t = translator(lang), to = linker(lang);
   import { site, type Site } from '../lib/live.ts';
   import { freshSite, keepOrder, me } from '../lib/cart.ts';
   import { addDays, dateProblem, firstDay, isoDate, isRush, rushNote, whatsappLink } from '../lib/order.ts';
-  import { bentoPrice, flavourOf, plain, priced, unitPrice } from '../data/cake-catalogue.ts';
+  import { flavourOf, plain, priced, unitPrice } from '../data/cake-catalogue.ts';
   type CartItem = { key: string; name: string; size: string; price: number; quantity: number };
   const money = (n: number) => '₹' + n.toLocaleString('en-IN');
   for (const root of document.querySelectorAll<HTMLElement>('[data-cake-catalogue]')) {
@@ -208,7 +207,7 @@ const t = translator(lang), to = linker(lang);
       const list = priced(now.cakePrices);
       off = now.cakesOff ?? []; couponsOn = Boolean(now.coupons); free = (day) => !now.fullDates?.includes(day) && !isDayOff(day, now);
       for (const card of root.querySelectorAll<HTMLElement>('.cake-card')) { const cake = list.find((c) => c.name === card.dataset.flavour)!; card.querySelectorAll<HTMLInputElement>('.weights input').forEach((x, i) => { x.dataset.price = String(cake.prices[i]!.rupees); }); card.querySelector('.price')!.textContent = money(Number(chosen(card).dataset.price)); }
-      const from = money(Math.min(...list.map((c) => bentoPrice(c.prices[0]!.rupees)))); const fromLine = root.querySelector('[data-bento-from]'); if (fromLine) fromLine.textContent = hi ? `${from} से शुरू` : `From ${from}`;
+      const from = money(Math.min(...list.map((c) => c.bento))); const fromLine = root.querySelector('[data-bento-from]'); if (fromLine) fromLine.textContent = hi ? `${from} से शुरू` : `From ${from}`;
       for (const x of items) x.price = unitPrice(x.name, x.size, list) ?? x.price;
       save(); usualDay(); render();
     };

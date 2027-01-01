@@ -325,11 +325,11 @@ test('a monthly cost is written once a month, on its day, even after missed morn
 
 test('the shopping list adds up what the coming cakes need', async () => {
   const cart = { details: { what: '• Rasmalai — 2 Pounds × 2 = ₹2,600\n• Bento चॉकलेट ट्रफ़ल — ½ Pound × 1 = ₹450' } }, custom = { details: { flavour: 'Chocolate truffle', size: '1 kg' } }, phone = { details: { what: 'mango cake 3 pound' } }, vague = { details: { what: 'a nice cake' } };
-  assert.deepEqual(cakesIn(cart), [{ flavour: 'Rasmalai', pounds: 2, count: 2 }, { flavour: 'Chocolate truffle', pounds: 0.5, count: 1 }]);
+  assert.deepEqual(cakesIn(cart), [{ flavour: 'Rasmalai', pounds: 2, count: 2 }, { flavour: 'Chocolate truffle', pounds: 0.6, count: 1 }]);
   assert.deepEqual(cakesIn(custom), [{ flavour: 'Chocolate truffle', pounds: 2.2, count: 1 }]); assert.deepEqual(cakesIn(phone), [{ flavour: 'Mango', pounds: 3, count: 1 }]); assert.equal(cakesIn(vague), null);
   const thing = (name: string, unit: string, qty: number, uses: number, flavours: string[] = [], low = 0) => ({ id: 1, name, unit, qty, low, uses, flavours });
   const list = toBuy([thing('Maida', 'kg', 1, 0.2), thing('Chocolate', 'kg', 0.1, 0.15, ['Chocolate truffle']), thing('Boxes', 'pieces', 2, 1), thing('Sugar', 'kg', 9, 0.1), thing('Candles', 'packets', 1, 0, [], 2)], [cart, custom, phone, vague]);
-  assert.deepEqual(list.map((x) => [x.s.name, x.need, x.short]), [['Maida', 1.94, 0.94], ['Chocolate', 0.405, 0.31], ['Boxes', 5, 3], ['Candles', 0, 0]]);
+  assert.deepEqual(list.map((x) => [x.s.name, x.need, x.short]), [['Maida', 1.96, 0.96], ['Chocolate', 0.42, 0.32], ['Boxes', 5, 3], ['Candles', 0, 0]]);
   const { call, signIn } = shop(), me = await signIn(), saved = (await call('/api/owner/stock', { name: 'Maida', unit: 'kg', qty: 1, low: 0, uses: 0.2, flavours: ['Mango'] }, me)).data.stock[0];
   assert.equal(saved.uses, 0.2); assert.deepEqual(saved.flavours, ['Mango']);
 });
@@ -364,12 +364,15 @@ test('the owner sets cake prices and switches a flavour off, and a cart is check
   assert.equal((await set({ cakePrices: { Mango: [500, 1000] } })).status, 400); assert.equal((await set({ cakePrices: { Stone: [500, 1000, 1500] } })).status, 400); assert.equal((await set({ cakesOff: ['Stone'] })).status, 400);
   assert.equal((await set({ cakePrices: { Mango: [500, 1000, 1400] } })).status, 200);
   assert.deepEqual((await call('/api/site')).data.cakePrices, { Mango: [500, 1000, 1400] });
+  assert.equal((await set({ cakePrices: { Mango: [500, 1000, 1400, 20] } })).status, 400); assert.equal((await set({ cakePrices: { Mango: [500, 1000, 1400, 280] } })).status, 200);
+  assert.equal((await cart('• Bento Mango — 250-300 g × 1 = ₹300')).status, 409); assert.equal((await cart('• Bento Mango — 250-300 g × 1 = ₹280')).status, 201);
+  await set({ cakePrices: { Mango: [500, 1000, 1400] } });
   const old = await cart(mango); assert.equal(old.status, 409); assert.match(old.data.error, /prices have just changed/);
-  assert.equal((await cart('• Mango — 2 Pounds × 1 = ₹1,000\n• Bento Mango — ½ Pound × 1 = ₹300')).status, 201);
+  assert.equal((await cart('• Mango — 2 Pounds × 1 = ₹1,000\n• Bento Mango — 250-300 g × 1 = ₹300')).status, 201);
   const { orders } = (await call('/api/owner/all', undefined, me)).data;
-  assert.deepEqual(orders.map((o: { details: { total: string } }) => o.details.total), ['900', '1300'], 'each order keeps the total it was placed at');
+  assert.deepEqual(orders.map((o: { details: { total: string } }) => o.details.total), ['900', '280', '1300'], 'each order keeps the total it was placed at');
   await set({ cakesOff: ['Mango'] });
-  assert.match((await cart('• Bento Mango — ½ Pound × 1 = ₹300')).data.error, /Mango is not available/); assert.match((await cart('• बेंटो मैंगो — ½ पाउंड × 1 = ₹300', 'hi')).data.error, /मैंगो अभी उपलब्ध नहीं/);
+  assert.match((await cart('• Bento Mango — 250-300 g × 1 = ₹300')).data.error, /Mango is not available/); assert.match((await cart('• बेंटो मैंगो — ½ पाउंड × 1 = ₹300', 'hi')).data.error, /मैंगो अभी उपलब्ध नहीं/);
   assert.equal((await cart('• Vanilla — 1 Pound × 1 = ₹400')).status, 201);
 });
 

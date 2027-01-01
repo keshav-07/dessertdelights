@@ -1,39 +1,41 @@
 export interface CakePrice { size: string; sizeHi: string; rupees: number }
 /** One line of an order: which flavour, how many pounds each, how many cakes. */
 export interface CartCake { flavour: string; pounds: number; count: number }
-export interface CakeProduct { name: string; nameHi: string; image: string; prices: CakePrice[] }
+export interface CakeProduct { name: string; nameHi: string; image: string; prices: CakePrice[]; /** One Bento cake, 250 to 300 grams. */ bento: number }
 
 export const cakeCatalogue: CakeProduct[] = [
-  { name: 'Vanilla', image: 'vanilla.webp', nameHi: 'वनीला', prices: [{ size: '1 Pound', sizeHi: '1 पाउंड', rupees: 400 }, { size: '2 Pounds', sizeHi: '2 पाउंड', rupees: 800 }, { size: '3 Pounds', sizeHi: '3 पाउंड', rupees: 1150 }] },
-  { name: 'Pineapple', image: 'pineapple.webp', nameHi: 'पाइनएप्पल', prices: [{ size: '1 Pound', sizeHi: '1 पाउंड', rupees: 450 }, { size: '2 Pounds', sizeHi: '2 पाउंड', rupees: 900 }, { size: '3 Pounds', sizeHi: '3 पाउंड', rupees: 1300 }] },
-  { name: 'Butterscotch', image: 'butterscotch.webp', nameHi: 'बटरस्कॉच', prices: [{ size: '1 Pound', sizeHi: '1 पाउंड', rupees: 450 }, { size: '2 Pounds', sizeHi: '2 पाउंड', rupees: 900 }, { size: '3 Pounds', sizeHi: '3 पाउंड', rupees: 1300 }] },
-  { name: 'Blueberry', image: 'blueberry.webp', nameHi: 'ब्लूबेरी', prices: [{ size: '1 Pound', sizeHi: '1 पाउंड', rupees: 500 }, { size: '2 Pounds', sizeHi: '2 पाउंड', rupees: 1000 }, { size: '3 Pounds', sizeHi: '3 पाउंड', rupees: 1450 }] },
-  { name: 'Mango', image: 'mango.webp', nameHi: 'मैंगो', prices: [{ size: '1 Pound', sizeHi: '1 पाउंड', rupees: 450 }, { size: '2 Pounds', sizeHi: '2 पाउंड', rupees: 900 }, { size: '3 Pounds', sizeHi: '3 पाउंड', rupees: 1300 }] },
-  { name: 'Chocolate mousse', image: 'chocolate-mousse.webp', nameHi: 'चॉकलेट मूस', prices: [{ size: '1 Pound', sizeHi: '1 पाउंड', rupees: 550 }, { size: '2 Pounds', sizeHi: '2 पाउंड', rupees: 1100 }, { size: '3 Pounds', sizeHi: '3 पाउंड', rupees: 1600 }] },
-  { name: 'Mocha coffee', image: 'mocha-coffee.webp', nameHi: 'मोका कॉफ़ी', prices: [{ size: '1 Pound', sizeHi: '1 पाउंड', rupees: 550 }, { size: '2 Pounds', sizeHi: '2 पाउंड', rupees: 1100 }, { size: '3 Pounds', sizeHi: '3 पाउंड', rupees: 1600 }] },
-  { name: 'Whipped ganache', image: 'whipped-ganache.webp', nameHi: 'व्हिप्ड गनाश', prices: [{ size: '1 Pound', sizeHi: '1 पाउंड', rupees: 650 }, { size: '2 Pounds', sizeHi: '2 पाउंड', rupees: 1300 }, { size: '3 Pounds', sizeHi: '3 पाउंड', rupees: 1900 }] },
-  { name: 'Chocolate truffle', image: 'chocolate-truffle.webp', nameHi: 'चॉकलेट ट्रफ़ल', prices: [{ size: '1 Pound', sizeHi: '1 पाउंड', rupees: 800 }, { size: '2 Pounds', sizeHi: '2 पाउंड', rupees: 1600 }, { size: '3 Pounds', sizeHi: '3 पाउंड', rupees: 2350 }] },
-  { name: 'Rasmalai', image: 'rasmalai.webp', nameHi: 'रसमलाई', prices: [{ size: '1 Pound', sizeHi: '1 पाउंड', rupees: 650 }, { size: '2 Pounds', sizeHi: '2 पाउंड', rupees: 1300 }, { size: '3 Pounds', sizeHi: '3 पाउंड', rupees: 1900 }] },
-  { name: 'Black forest', image: 'black-forest.webp', nameHi: 'ब्लैक फ़ॉरेस्ट', prices: [{ size: '1 Pound', sizeHi: '1 पाउंड', rupees: 550 }, { size: '2 Pounds', sizeHi: '2 पाउंड', rupees: 1100 }, { size: '3 Pounds', sizeHi: '3 पाउंड', rupees: 1600 }] },
-  { name: 'White forest', image: 'white-forest.webp', nameHi: 'व्हाइट फ़ॉरेस्ट', prices: [{ size: '1 Pound', sizeHi: '1 पाउंड', rupees: 600 }, { size: '2 Pounds', sizeHi: '2 पाउंड', rupees: 1200 }, { size: '3 Pounds', sizeHi: '3 पाउंड', rupees: 1750 }] },
-  { name: 'Red velvet', image: 'red-velvet.webp', nameHi: 'रेड वेलवेट', prices: [{ size: '1 Pound', sizeHi: '1 पाउंड', rupees: 700 }, { size: '2 Pounds', sizeHi: '2 पाउंड', rupees: 1400 }, { size: '3 Pounds', sizeHi: '3 पाउंड', rupees: 2050 }] },
+  { name: 'Vanilla', image: 'vanilla.webp', nameHi: 'वनीला', prices: [{ size: '1 Pound', sizeHi: '1 पाउंड', rupees: 400 }, { size: '2 Pounds', sizeHi: '2 पाउंड', rupees: 800 }, { size: '3 Pounds', sizeHi: '3 पाउंड', rupees: 1150 }], bento: 300 },
+  { name: 'Pineapple', image: 'pineapple.webp', nameHi: 'पाइनएप्पल', prices: [{ size: '1 Pound', sizeHi: '1 पाउंड', rupees: 450 }, { size: '2 Pounds', sizeHi: '2 पाउंड', rupees: 900 }, { size: '3 Pounds', sizeHi: '3 पाउंड', rupees: 1300 }], bento: 300 },
+  { name: 'Butterscotch', image: 'butterscotch.webp', nameHi: 'बटरस्कॉच', prices: [{ size: '1 Pound', sizeHi: '1 पाउंड', rupees: 450 }, { size: '2 Pounds', sizeHi: '2 पाउंड', rupees: 900 }, { size: '3 Pounds', sizeHi: '3 पाउंड', rupees: 1300 }], bento: 300 },
+  { name: 'Blueberry', image: 'blueberry.webp', nameHi: 'ब्लूबेरी', prices: [{ size: '1 Pound', sizeHi: '1 पाउंड', rupees: 500 }, { size: '2 Pounds', sizeHi: '2 पाउंड', rupees: 1000 }, { size: '3 Pounds', sizeHi: '3 पाउंड', rupees: 1450 }], bento: 320 },
+  { name: 'Mango', image: 'mango.webp', nameHi: 'मैंगो', prices: [{ size: '1 Pound', sizeHi: '1 पाउंड', rupees: 450 }, { size: '2 Pounds', sizeHi: '2 पाउंड', rupees: 900 }, { size: '3 Pounds', sizeHi: '3 पाउंड', rupees: 1300 }], bento: 300 },
+  { name: 'Chocolate mousse', image: 'chocolate-mousse.webp', nameHi: 'चॉकलेट मूस', prices: [{ size: '1 Pound', sizeHi: '1 पाउंड', rupees: 550 }, { size: '2 Pounds', sizeHi: '2 पाउंड', rupees: 1100 }, { size: '3 Pounds', sizeHi: '3 पाउंड', rupees: 1600 }], bento: 350 },
+  { name: 'Mocha coffee', image: 'mocha-coffee.webp', nameHi: 'मोका कॉफ़ी', prices: [{ size: '1 Pound', sizeHi: '1 पाउंड', rupees: 550 }, { size: '2 Pounds', sizeHi: '2 पाउंड', rupees: 1100 }, { size: '3 Pounds', sizeHi: '3 पाउंड', rupees: 1600 }], bento: 350 },
+  { name: 'Whipped ganache', image: 'whipped-ganache.webp', nameHi: 'व्हिप्ड गनाश', prices: [{ size: '1 Pound', sizeHi: '1 पाउंड', rupees: 650 }, { size: '2 Pounds', sizeHi: '2 पाउंड', rupees: 1300 }, { size: '3 Pounds', sizeHi: '3 पाउंड', rupees: 1900 }], bento: 380 },
+  { name: 'Chocolate truffle', image: 'chocolate-truffle.webp', nameHi: 'चॉकलेट ट्रफ़ल', prices: [{ size: '1 Pound', sizeHi: '1 पाउंड', rupees: 800 }, { size: '2 Pounds', sizeHi: '2 पाउंड', rupees: 1600 }, { size: '3 Pounds', sizeHi: '3 पाउंड', rupees: 2350 }], bento: 380 },
+  { name: 'Rasmalai', image: 'rasmalai.webp', nameHi: 'रसमलाई', prices: [{ size: '1 Pound', sizeHi: '1 पाउंड', rupees: 650 }, { size: '2 Pounds', sizeHi: '2 पाउंड', rupees: 1300 }, { size: '3 Pounds', sizeHi: '3 पाउंड', rupees: 1900 }], bento: 400 },
+  { name: 'Black forest', image: 'black-forest.webp', nameHi: 'ब्लैक फ़ॉरेस्ट', prices: [{ size: '1 Pound', sizeHi: '1 पाउंड', rupees: 550 }, { size: '2 Pounds', sizeHi: '2 पाउंड', rupees: 1100 }, { size: '3 Pounds', sizeHi: '3 पाउंड', rupees: 1600 }], bento: 350 },
+  { name: 'White forest', image: 'white-forest.webp', nameHi: 'व्हाइट फ़ॉरेस्ट', prices: [{ size: '1 Pound', sizeHi: '1 पाउंड', rupees: 600 }, { size: '2 Pounds', sizeHi: '2 पाउंड', rupees: 1200 }, { size: '3 Pounds', sizeHi: '3 पाउंड', rupees: 1750 }], bento: 350 },
+  { name: 'Red velvet', image: 'red-velvet.webp', nameHi: 'रेड वेलवेट', prices: [{ size: '1 Pound', sizeHi: '1 पाउंड', rupees: 700 }, { size: '2 Pounds', sizeHi: '2 पाउंड', rupees: 1400 }, { size: '3 Pounds', sizeHi: '3 पाउंड', rupees: 2050 }], bento: 400 },
 ];
 
 export const cakeFlavours = cakeCatalogue.map(({ name, nameHi }) => ({ name, nameHi }));
-/** Bento cakes are priced at half the 1-pound cake price plus ₹50. */
-export const bentoPrice = (onePoundRupees: number) => Math.round(onePoundRupees / 2) + 50;
+
+/** What a Bento cake weighs. Carts and orders from before January 2027 say ½ pound; those still count as the same cake. */
+export const bentoSize = '250-300 g', bentoSizeHi = '250-300 ग्राम';
+const bentoSizes = [bentoSize, bentoSizeHi, '½ Pound', '½ पाउंड'];
 
 /** Hindi names without the dot below a letter, so orders saved with an older spelling still match. */
 export const plain = (s: string) => s.normalize('NFD').replace(/\u093c/g, '');
 
-/** The price list with the owner's own prices in place of the ones above. */
-export const priced = (own: Record<string, number[]> | undefined): CakeProduct[] => cakeCatalogue.map((c) => ({ ...c, prices: c.prices.map((p, i) => ({ ...p, rupees: own?.[c.name]?.[i] ?? p.rupees })) }));
+/** The price list with the owner's own prices in place of the ones above: 1, 2 and 3 pounds, then the Bento cake. */
+export const priced = (own: Record<string, number[]> | undefined): CakeProduct[] => cakeCatalogue.map((c) => ({ ...c, prices: c.prices.map((p, i) => ({ ...p, rupees: own?.[c.name]?.[i] ?? p.rupees })), bento: own?.[c.name]?.[3] ?? c.bento }));
 /** The flavour behind a name in a cart, in either language, Bento or not. */
 export const flavourOf = (name: string, list = cakeCatalogue) => { const own = plain(name.replace(/^(?:Bento|बेंटो) /, '')); return list.find((c) => [c.name, c.nameHi].some((n) => plain(n) === own)); };
 /** What one cake in a cart costs. Undefined when it is not one of ours. */
 export function unitPrice(name: string, size: string, list = cakeCatalogue): number | undefined {
   const cake = flavourOf(name, list);
-  if (/^(?:Bento|बेंटो) /.test(name)) return cake && /^½ (?:Pound|पाउंड)$/.test(size) ? bentoPrice(cake.prices[0]!.rupees) : undefined;
+  if (/^(?:Bento|बेंटो) /.test(name)) return cake && bentoSizes.includes(size) ? cake.bento : undefined;
   return cake?.prices.find((p) => p.size === size || p.sizeHi === size)?.rupees;
 }
 
@@ -45,7 +47,7 @@ export function cartOrder(lines: string | undefined, list = cakeCatalogue): { ca
     const [, name = '', size = '', count, seen = ''] = line.match(/^• (.+) — (.+) × (\d+) = ₹([\d,]+)$/) ?? [], rupees = unitPrice(name, size, list);
     if (!rupees) return null;
     const sum = rupees * Number(count); total += sum; same &&= sum === Number(seen.replaceAll(',', ''));
-    items.push({ flavour: flavourOf(name, list)!.name, pounds: size.startsWith('½') ? 0.5 : parseInt(size, 10), count: Number(count) }); cakes.push(`${name}, ${size}${Number(count) > 1 ? ` × ${count}` : ''}`);
+    items.push({ flavour: flavourOf(name, list)!.name, pounds: bentoSizes.includes(size) ? 0.6 : parseInt(size, 10), count: Number(count) }); cakes.push(`${name}, ${size}${Number(count) > 1 ? ` × ${count}` : ''}`);
   }
   return { cakes: cakes.join(' + '), total, items, same };
 }

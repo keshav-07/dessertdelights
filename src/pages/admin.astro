@@ -3,11 +3,11 @@
 import '../styles/global.css';
 import '../styles/look.css';
 import { getImage } from 'astro:assets';
-import { homePicks, portfolio } from '../data/portfolio.ts';
+import { portfolio } from '../data/portfolio.ts';
 import { categories } from '../data/categories.ts';
 import { cakeCatalogue } from '../data/cake-catalogue.ts';
 import { texts } from '../data/texts.ts';
-const cakes = await Promise.all(portfolio.map(async (p) => ({ id: p.id, name: p.name, name_hi: p.nameHi, category: p.occasion ?? '', home: homePicks.includes(p.id) ? 1 : 0, src: (await getImage({ src: p.photo, width: 240, format: 'webp', quality: 55 })).src })));
+const cakes = await Promise.all(portfolio.map(async (p) => ({ id: p.id, name: p.name, name_hi: p.nameHi, category: p.occasion ?? '', home: 1, src: (await getImage({ src: p.photo, width: 240, format: 'webp', quality: 55 })).src })));
 const start = { cakes, texts, categories: categories.map(({ id, name, hi }) => ({ id, name, hi })), flavours: cakeCatalogue.map((c) => ({ en: c.name, hi: c.nameHi })) };
 ---
 <!doctype html>
