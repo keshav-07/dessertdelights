@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import service, { today, type Database } from '../worker/index.ts';
+import { byDay, spentOn, tidy, totals } from '../src/lib/money.ts';
 import { cleanPhone, dueNow, kilosIn, similar, stepMessage, upiLink, weekday } from '../src/lib/shop.ts';
 
 /** The same database engine Cloudflare uses, in memory. */
@@ -252,4 +253,53 @@ test('enough money books the order, and part of it does not', async () => {
   await set({ price: 1200, advance: 500, status: 'quoted' });
   assert.equal((await set({ received: 200 })).status, 'quoted'); assert.equal((await set({ received: 300 })).status, 'confirmed');
   await set({ status: 'quoted', paid: 0, advance: 0 }); assert.equal((await set({ paid: 100 })).status, 'confirmed');
+});
+
+test('the money book follows payments, spending and sales, day by day', async () => {
+  const { call, signIn } = shop(), me = await signIn(), now = today(), yesterday = today(Date.now() - 86_400_000);
+  await call('/api/orders', order);
+  const post = async (what: string, body: object) => call(`/api/owner/${what}`, body, me);
+  await post('order', { id: 1, price: 1000, advance: 400, status: 'quoted' });
+  await post('order', { id: 1, received: 400 });
+  let all = (await post('order', { id: 1, received: 600 })).data;
+  assert.deepEqual(all.money.map((m: any) => [m.kind, m.amount, m.day, m.order_id]), [['order', 600, now, 1], ['order', 400, now, 1]]);
+  // A correction or money given back is the difference, so the book and the order always agree.
+  all = (await post('order', { id: 1, paid: 900 })).data;
+  assert.equal(all.money[0].amount, -100); assert.equal(totals(all.money).came, 900);
+  all = (await post('order', { id: 1, private_note: 'x' })).data; assert.equal(all.money.length, 3);
+  await post('money', { kind: 'sale', amount: 250, about: 'Pastries', day: now });
+  all = (await post('money', { kind: 'spend', amount: 300, about: 'fuel', day: yesterday, note: '=1+1' })).data;
+  assert.deepEqual(byDay(all.money).map((d) => [d.day, d.came, d.spent, d.left]), [[now, 1150, 0, 1150], [yesterday, 0, 300, -300]]);
+  assert.equal(all.months.reduce((n: number, m: any) => n + m.came - m.spent, 0), 850);
+  for (const bad of [{ kind: 'spend', amount: 5, about: 'nonsense', day: now }, { kind: 'spend', amount: 0, about: 'fuel', day: now }, { kind: 'spend', amount: 5, about: 'fuel', day: today(Date.now() + 2 * 86_400_000) }, { kind: 'sale', amount: -5, day: now }, { kind: 'sale', amount: 5, day: '2026-02-31' }]) assert.equal((await post('money', bad)).status, 400);
+  // An order's payment can move to the right day, but not change its amount or be deleted here.
+  const first = all.money.find((m: any) => m.amount === 400); await post('money', { id: first.id, day: yesterday, amount: 9 }); all = (await post('money-delete', { id: first.id })).data;
+  assert.deepEqual(all.money.find((m: any) => m.id === first.id), { ...first, day: yesterday });
+  const sheet = await call('/api/owner/money-sheet', undefined, me); assert.match(sheet.raw, /,,300,"Gas and electricity","'=1\+1"/); assert.match(sheet.raw, /"Order DD-1001","Asha"/);
+  assert.equal((await call('/api/owner/money-sheet')).status, 401); assert.equal((await call('/api/owner/money', { kind: 'sale', amount: 5, day: now })).status, 401);
+  all = (await post('order-delete', { id: 1 })).data; assert.deepEqual(totals(all.money), { came: 250, spent: 300, left: -50 });
+});
+
+test('buying fills the stock, and a wrong entry takes it back out', async () => {
+  const { call, signIn } = shop(), me = await signIn(), post = async (what: string, body: object) => call(`/api/owner/${what}`, body, me), now = today();
+  let all = (await post('stock', { name: 'Maida', unit: 'kg', qty: 0.5, low: 2 })).data; const id = all.stock[0].id;
+  assert.equal((await post('stock', { name: 'maida', unit: 'kg', qty: 1, low: 0 })).status, 409);
+  for (const bad of [{ name: '', unit: 'kg', qty: 1, low: 0 }, { name: 'X', unit: 'box', qty: 1, low: 0 }, { name: 'X', unit: 'kg', qty: -1, low: 0 }, { name: 'X', unit: 'kg', qty: 'lots', low: 0 }]) assert.equal((await post('stock', bad)).status, 400);
+  const buy = { kind: 'spend', amount: 240, about: 'ingredients', day: now, stock: id };
+  assert.equal((await post('money', { ...buy, qty: 0 })).status, 400); assert.equal((await post('money', { ...buy, stock: 99, qty: 1 })).status, 404);
+  all = (await post('money', { ...buy, qty: 5.25 })).data; assert.equal(all.stock[0].qty, 5.75); assert.deepEqual(spentOn(all.money), [['ingredients', 240]]);
+  all = (await post('money-delete', { id: all.money[0].id })).data; assert.equal(all.stock[0].qty, 0.5); assert.equal(all.money.length, 0);
+  await post('money', { ...buy, qty: 1 }); all = (await post('stock-delete', { id })).data; assert.equal(all.stock.length, 0); assert.equal(all.money[0].amount, 240);
+  assert.equal(tidy(0.1 + 0.2), 0.3);
+  const saved = (await call('/api/owner/backup', undefined, me)).data; assert.equal(saved.money.length, 1); assert.deepEqual(saved.stock, []);
+});
+
+test('payments from before the money book land on the right days', () => {
+  const db = new DatabaseSync(':memory:'), folder = new URL('../migrations/', import.meta.url), run = (f: string) => db.exec(readFileSync(new URL(f, folder), 'utf8'));
+  const files = readdirSync(folder).sort(); files.filter((f) => f < '0004').forEach(run);
+  db.exec(`INSERT INTO customers (id, phone, name, created) VALUES (1, '1', 'A', '');
+    INSERT INTO orders (id, token, customer, name, due, details, paid, created, updated) VALUES (1, 'a', 1, 'A', '2027-01-05', '{}', 2000, '', '2027-01-05T09:00:00.000Z'), (2, 'b', 1, 'A', '2027-01-02', '{}', 700, '', '2027-01-09T09:00:00.000Z'), (3, 'c', 1, 'A', '2027-01-02', '{}', 0, '', '2027-01-09T09:00:00.000Z');
+    INSERT INTO events (order_id, at, what) VALUES (1, '2026-12-31T20:00:00.000Z', 'paid ₹1,000'), (1, '2027-01-05T09:00:00.000Z', 'paid ₹1,000'), (2, '2027-01-01T09:00:00.000Z', 'paid ₹500'), (2, '2027-01-01T09:00:00.000Z', 'paid total ₹700');`);
+  run('0004_money_stock.sql');
+  assert.deepEqual(db.prepare('SELECT order_id, day, amount FROM money ORDER BY id').all().map((r) => Object.values(r)), [[1, '2027-01-01', 1000], [1, '2027-01-05', 1000], [2, '2027-01-02', 700]]);
 });

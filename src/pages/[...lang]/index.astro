@@ -26,8 +26,8 @@ const thisYear = new Date().getFullYear(), looks = festivals.map((f) => ({ id: f
         <h1 data-text="home.title">{t<string>(texts['home.title'].en, texts['home.title'].hi)}</h1>
         <p class="lead" data-text="home.lead">{t<string>(texts['home.lead'].en, texts['home.lead'].hi)}</p>
         <div class="go"><a class="btn wide" href={to('/#cake-menu')}>{t('Explore our cakes', 'हमारे केक देखें')}</a>
-        <a class="btn second wide" href={to('/custom-cakes/')}>{t('Design your cake', 'अपना केक डिज़ाइन करें')}</a>
-        <InstagramLink lang={lang} class="wide" label={t('Get ideas on Instagram', 'इंस्टाग्राम पर आइडिया देखें')} /></div>
+        <a class="btn second wide design" href={to('/custom-cakes/')}>{t('Design your cake', 'अपना केक डिज़ाइन करें')}</a>
+        <InstagramLink lang={lang} class="wide" label={t('Instagram', 'इंस्टाग्राम')} /></div>
       </div>
     </div>
   </section>
@@ -132,9 +132,9 @@ const thisYear = new Date().getFullYear(), looks = festivals.map((f) => ({ id: f
   /* Phones: a short hero, words beside the cake, so the cakes for sale show on the first screen. Wider screens: words beside the cake. */
   @media (max-width: 699px) {
     .hero .wrap { grid-template-columns: minmax(0, 1fr) min(42vw, 210px); gap: 0 10px; align-items: center; padding-block: 16px 22px; } .hero.festive .wrap { padding-top: 46px; }
-    .say { display: contents; } .wish, .go { grid-column: 1 / -1; } .wish { justify-self: start; margin: 0 0 12px; padding: 6px 16px; font-size: 14px; } .wish b { display: inline; }
+    .say { display: contents; } .wish, .go { grid-column: 1 / -1; } .wish { justify-self: start; margin: 0 0 12px; padding: 6px 16px; font-size: 14px; } .wish b { display: inline; } .wish span { display: none; }
     .hero h1 { align-self: end; font-size: clamp(28px, 9vw, 42px); } .hero .lead { align-self: start; margin-block: 10px 0; font-size: 16px; line-height: 1.5; } .hero :global(.art) { grid-area: 2 / 2 / span 2; width: auto; margin-inline: -8px -14px; }
-    .go { grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; max-width: none; margin-top: 18px; } .go .btn { padding-inline: 8px; } .go :global(.insta) { grid-column: 1 / -1; }
+    .go { grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; max-width: none; margin-top: 18px; } .go .btn { padding-inline: 8px; } /* The bottom bar already has Design on phones. */ .go .design { display: none; }
   }
   @media (min-width: 700px) { .hero :global(.art) { max-width: 500px; margin-inline: auto; } .hero .wrap { padding-block: 32px 44px; } }
   /* A maroon panel, so the cakes you can order and the cakes already delivered do not run together. */

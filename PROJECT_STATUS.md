@@ -59,7 +59,7 @@ This file is the current handoff for AI coding agents and contributors. Read it 
 ### Update, 1 January 2027: owner app, hero and QA
 - [x] Phone hero is about half a screen: words beside the cake, buttons side by side, cakes for sale visible without scrolling.
 - [x] Hero cake builds itself: `src/components/HeroCake.astro` splits `src/assets/hero-cake.svg` by its `layer-` groups and animates only position, size and opacity. Keep those group names when editing the drawing.
-- [x] Owner app home is one list (Needs you now, Today, Tomorrow, Later). Each order shows one next-step button. Calendar, ready replies, numbers and the guide are under "More tools".
+- [x] Owner app home is one list (Needs you now, Today, Tomorrow, Later). Each order shows one next-step button. Everything not needed every hour is in the More tab.
 - [x] Order screen follows 5 numbered steps: Price, Confirmed, Baking, Ready, Given. Everything else is folded below.
 - [x] Cart orders arrive with the price already added up by `cartOrder()` in `src/data/cake-catalogue.ts`. It reads the saved lines but uses our own prices, so changing the line format in `CakeCatalogue.astro` needs a matching change there (covered by a test).
 - [x] Product-page reviews can be approved or deleted in Website, Reviews, and they send a phone alert. Before this they could never appear.
@@ -69,6 +69,14 @@ This file is the current handoff for AI coding agents and contributors. Read it 
 - [x] Bento cakes go into the same cart (owner's decision), so orders are saved and priced in the owner app. `BentoEnquiry.astro` (on the Bento page) writes the cart; `cartOrder()` reads the `Bento ` / `बेंटो ` prefix.
 
 ## Immediate pending work — do these before adding features
+
+### Money, stock and the five-tab owner app, 1 January 2027
+- [x] `money` is one book: `order` lines are written by `changeOrder()` whenever `paid` changes (the difference, so book and order always agree), `sale` and `spend` lines by the owner. Money counts on the day it came, not the order's date. Payments from before were filled in by the migration.
+- [x] An order's line can only change its day; the amount is changed on the order. Deleting an order or customer removes its money lines, and the app says so first.
+- [x] `stock`: buying adds the quantity and writes the spending in one step; deleting that spending takes the quantity back out. Orders do not reduce stock by themselves; the owner writes what is left.
+- [x] Screens open with `go()` and end with `close()`. `trail` remembers the screens below, so Back is always one step.
+- [x] The phone hero hides "Design your cake" (it is in the bottom bar) and the second half of a festival greeting.
+- [ ] Not yet tried on the owner's own phone.
 
 ### Cart and special cakes, 1 January 2027
 - [x] Cart rows are created by script, so their styles use `:global()` inside `CakeCatalogue.astro`. Without it they show as plain buttons.

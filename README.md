@@ -38,7 +38,15 @@ This is the owner-input and longer-term checklist. For the authoritative current
 - [ ] Automatic WhatsApp messages, only if a free way appears
 - [ ] By December 2027: 2028 dates for the festivals that move (Holi, Eid, Rakhi, Janmashtami, Ganesh Chaturthi, Durga Puja, Diwali, Chhath) in `src/lib/festival.ts`
 
+### Ideas for the owner app, not started
+- [ ] Spending that repeats every month (rent, electricity) written once
+- [ ] A shopping list that looks at the orders of the coming week
+
 ### Done
+- [x] Money tab: what came in, what was spent and what is left, by day, by month and by kind of spending; still to collect; Excel download
+- [x] Stock tab: what is left, a "buy soon" list for WhatsApp, and buying that writes the spending too
+- [x] Owner app in five tabs (Orders, Money, Stock, Cakes, More); Back always returns to the screen before; guide and PDF redone in 8 steps
+- [x] Calmer homepage hero on phones: title, one short line, two buttons
 - [x] Hindi pages read through and corrected (spelling, grammar, "आपका कार्ट", and titles that could be misread)
 - [x] "How ordering works" moved between the cakes and the delivered orders, in its own maroon panel
 - [x] Each cake's link shows its own picture when shared on WhatsApp. After changing a cake photo, run `node scripts/share-cards.mjs`
@@ -80,6 +88,7 @@ Needs Node 22.18 or newer.
 
 | Part | Where |
 | --- | --- |
+| Money book and stock: sums, and the tables | `src/lib/money.ts`, `migrations/0004_money_stock.sql` |
 | Owner's page, at `/admin/` | `src/admin/app.ts`, `src/pages/admin.astro` |
 | Customer's order page, at `/order/#code` | `src/pages/[...lang]/order.astro` |
 | Service (every `/api/` and `/photo/` address) | `worker/index.ts` |

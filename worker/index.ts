@@ -1,5 +1,6 @@
 /** The bakery's service: orders, status, payments, reviews and the owner's page. Every other address is a plain static file. */
 import { alertKey, alertPhones, isPhone } from './alerts.ts';
+import { spendKinds, tidy, units } from '../src/lib/money.ts';
 import { canMove, cleanPhone, isDayOff, isStatus, orderNo, rupees, type Offer, type Wish } from '../src/lib/shop.ts';
 
 interface Statement { bind(...v: unknown[]): Statement; first<T = Row>(): Promise<T | null>; all<T = Row>(): Promise<{ results: T[] }>; run(): Promise<unknown> }
@@ -218,12 +219,15 @@ async function mustBeOwner(env: Env, request: Request) {
   if (!row) throw new Problem(401, 'Please sign in.');
 }
 async function everything(db: Database) {
-  const [orders, customers, items, reviews, productReviews, all] = await Promise.all([
+  const year = today(Date.now() - 400 * 86_400_000), [orders, customers, items, reviews, productReviews, all, money, months, stock] = await Promise.all([
     // Open orders always come; finished ones go back a little over a year, for reminders.
-    db.prepare("SELECT o.*, c.phone FROM orders o JOIN customers c ON c.id = o.customer WHERE o.status NOT IN ('done', 'cancelled') OR o.due > ? ORDER BY o.due, o.id LIMIT 2000").bind(today(Date.now() - 400 * 86_400_000)).all(),
+    db.prepare("SELECT o.*, c.phone FROM orders o JOIN customers c ON c.id = o.customer WHERE o.status NOT IN ('done', 'cancelled') OR o.due > ? ORDER BY o.due, o.id LIMIT 2000").bind(year).all(),
     db.prepare("SELECT c.*, COUNT(o.id) AS orders, SUM(o.paid) AS spent, MAX(o.due) AS last FROM customers c LEFT JOIN orders o ON o.customer = c.id AND o.status != 'cancelled' GROUP BY c.id ORDER BY c.id DESC LIMIT 2000").all(),
-    db.prepare('SELECT * FROM items ORDER BY created DESC').all(), db.prepare('SELECT * FROM reviews ORDER BY id DESC LIMIT 200').all(), db.prepare('SELECT * FROM product_reviews ORDER BY id DESC LIMIT 300').all(), settings(db)]);
-  return reply({ today: today(), orders: orders.results.map((o) => ({ ...o, details: JSON.parse(o.details), pics: JSON.parse(o.pics), wish: o.wish ? JSON.parse(o.wish) : null, offer: o.offer ? JSON.parse(o.offer) : null })), customers: customers.results, items: items.results, reviews: reviews.results, productReviews: productReviews.results.map((r) => ({ ...r, photos: JSON.parse(r.photos) })), settings: all });
+    db.prepare('SELECT * FROM items ORDER BY created DESC').all(), db.prepare('SELECT * FROM reviews ORDER BY id DESC LIMIT 200').all(), db.prepare('SELECT * FROM product_reviews ORDER BY id DESC LIMIT 300').all(), settings(db),
+    db.prepare('SELECT id, day, kind, amount, about, note, order_id, stock_id, qty FROM money WHERE day > ? ORDER BY day DESC, id DESC LIMIT 5000').bind(year).all(),
+    db.prepare("SELECT substr(day, 1, 7) AS month, SUM(CASE WHEN kind != 'spend' THEN amount ELSE 0 END) AS came, SUM(CASE WHEN kind = 'spend' THEN amount ELSE 0 END) AS spent FROM money GROUP BY 1 ORDER BY 1 DESC").all(),
+    db.prepare('SELECT id, name, unit, qty, low FROM stock ORDER BY name COLLATE NOCASE').all()]);
+  return reply({ today: today(), orders: orders.results.map((o) => ({ ...o, details: JSON.parse(o.details), pics: JSON.parse(o.pics), wish: o.wish ? JSON.parse(o.wish) : null, offer: o.offer ? JSON.parse(o.offer) : null })), customers: customers.results, items: items.results, reviews: reviews.results, productReviews: productReviews.results.map((r) => ({ ...r, photos: JSON.parse(r.photos) })), settings: all, money: money.results, months: months.results, stock: stock.results });
 }
 async function changeOrder(db: Database, body: Body) {
   const o = await db.prepare('SELECT * FROM orders WHERE id = ?').bind(Number(body.id)).first();
@@ -259,7 +263,46 @@ async function changeOrder(db: Database, body: Body) {
   if (next.status === 'quoted' && !next.price) throw new Problem(400, 'Write the price first.');
   if (next.status !== o.status) notes.push(next.status);
   await db.batch([db.prepare('UPDATE orders SET price = ?, advance = ?, note = ?, private_note = ?, details = ?, due = ?, paid = ?, claim = ?, status = ?, cost = ?, cake = ?, wish = ?, offer = ?, updated = ? WHERE id = ?')
-    .bind(next.price, next.advance, next.note, next.private_note, next.details, next.due, next.paid, next.claim, next.status, next.cost, next.cake, next.wish, next.offer, stamp(), o.id), ...notes.map((n) => log(db, o.id, n))]);
+    .bind(next.price, next.advance, next.note, next.private_note, next.details, next.due, next.paid, next.claim, next.status, next.cost, next.cake, next.wish, next.offer, stamp(), o.id),
+    // The money book always adds up to what the order says was paid, and the difference belongs to today.
+    ...(next.paid !== o.paid ? [db.prepare("INSERT INTO money (day, kind, amount, order_id, created) SELECT ?1, 'order', ?2 - COALESCE(SUM(amount), 0), ?3, ?4 FROM money WHERE order_id = ?3 HAVING ?2 != COALESCE(SUM(amount), 0)").bind(today(), next.paid, o.id, stamp())] : []),
+    ...notes.map((n) => log(db, o.id, n))]);
+}
+const someDay = (v: unknown) => { const day = text(v, 10); if (!isDate(day) || day < '2015-01-01') throw new Problem(400, 'Choose a date.'); if (day > today()) throw new Problem(400, 'That day has not come yet.'); return day; };
+const quantity = (v: unknown) => { const n = tidy(Number(v)); if (v === '' || v === null || v === undefined || !Number.isFinite(n) || n < 0 || n > 100_000) throw new Problem(400, 'Write how much as a number.'); return n; };
+/** Spending, or something sold without an order. For an order's payment only the day can change: the amount lives on the order. */
+async function saveMoney(db: Database, body: Body) {
+  const id = Number(body.id) || 0, old = id ? await db.prepare('SELECT * FROM money WHERE id = ?').bind(id).first() : null, day = someDay(body.day);
+  if (id && !old) throw new Problem(404, 'Not found.');
+  if (old?.kind === 'order') { await db.prepare('UPDATE money SET day = ? WHERE id = ?').bind(day, id).run(); return; }
+  const kind = old?.kind ?? (body.kind === 'sale' ? 'sale' : 'spend'), amount = money(body.amount), about = text(body.about, 60), note = text(body.note, 200);
+  if (!amount) throw new Problem(400, 'Write the amount.');
+  if (kind === 'spend' && !spendKinds.some(([k]) => k === about)) throw new Problem(400, 'Choose what it was for.');
+  if (old) { await db.prepare('UPDATE money SET day = ?, amount = ?, about = ?, note = ? WHERE id = ?').bind(day, amount, about, note, id).run(); return; }
+  const stock = kind === 'spend' ? Number(body.stock) || 0 : 0, qty = stock ? quantity(body.qty) : null;
+  if (stock && !qty) throw new Problem(400, 'Write how much you bought.');
+  if (stock && !await db.prepare('SELECT 1 AS ok FROM stock WHERE id = ?').bind(stock).first()) throw new Problem(404, 'Not found.');
+  await db.batch([db.prepare('INSERT INTO money (day, kind, amount, about, note, stock_id, qty, created) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').bind(day, kind, amount, about, note, stock || null, qty, stamp()),
+    ...(stock ? [db.prepare('UPDATE stock SET qty = ROUND(qty + ?, 3), updated = ? WHERE id = ?').bind(qty, stamp(), stock)] : [])]);
+}
+/** Taking out a wrong entry also takes what it added back out of the stock. */
+const deleteMoney = (db: Database, id: number) => db.batch([
+  db.prepare("UPDATE stock SET qty = MAX(0, ROUND(qty - (SELECT qty FROM money WHERE id = ?1), 3)) WHERE id = (SELECT stock_id FROM money WHERE id = ?1 AND kind = 'spend' AND qty IS NOT NULL)").bind(id),
+  db.prepare("DELETE FROM money WHERE id = ? AND kind != 'order'").bind(id)]);
+async function saveStock(db: Database, body: Body) {
+  const id = Number(body.id) || 0, name = text(body.name, 60), unit = text(body.unit, 12), qty = quantity(body.qty), low = quantity(body.low);
+  if (!name) throw new Problem(400, 'Write a name.');
+  if (!units.some(([u]) => u === unit)) throw new Problem(400, 'Choose kg, pieces or another measure.');
+  if (await db.prepare('SELECT 1 AS ok FROM stock WHERE name = ? COLLATE NOCASE AND id != ?').bind(name, id).first()) throw new Problem(409, 'This is already in your stock.');
+  await (id ? db.prepare('UPDATE stock SET name = ?, unit = ?, qty = ?, low = ?, updated = ? WHERE id = ?').bind(name, unit, qty, low, stamp(), id) : db.prepare('INSERT INTO stock (name, unit, qty, low, updated) VALUES (?, ?, ?, ?, ?)').bind(name, unit, qty, low, stamp())).run();
+}
+/** The whole money book as a sheet that Excel and Google Sheets open. */
+async function moneySheet(db: Database) {
+  const { results } = await db.prepare('SELECT m.*, o.name AS who FROM money m LEFT JOIN orders o ON o.id = m.order_id ORDER BY m.day, m.id').all();
+  // A leading ' stops a sheet from running a customer's text as a formula.
+  const cell = (v: unknown) => { const s = String(v ?? ''); return `"${(/^[=+\-@\t\r]/.test(s) ? `'${s}` : s).replaceAll('"', '""')}"`; };
+  const rows = results.map((m) => [m.day, m.kind === 'spend' ? '' : m.amount, m.kind === 'spend' ? m.amount : '', cell(m.kind === 'order' ? `Order ${orderNo(m.order_id)}` : m.kind === 'sale' ? 'Sale' : spendKinds.find(([k]) => k === m.about)?.[1]), cell([m.kind === 'sale' && m.about, m.who, m.note].filter(Boolean).join(', '))].join(','));
+  return new Response(`\ufeff${['Date,Came in,Spent,For,Details', ...rows].join('\r\n')}\r\n`, { headers: { 'Content-Type': 'text/csv; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Content-Disposition': `attachment; filename="dessert-delights-money-${today()}.csv"` } });
 }
 async function saveItem(db: Database, body: Body) {
   const id = text(body.id, 60) || random(8), kind = body.kind === 'menu' ? 'menu' : 'cake', name = text(body.name, 80);
@@ -295,14 +338,14 @@ async function saveSettings(db: Database, body: Body) {
 }
 async function backup(db: Database) {
   const out: Row = { saved: stamp() };
-  for (const table of ['settings', 'items', 'customers', 'orders', 'events', 'reviews', 'product_reviews']) out[table] = (await db.prepare(`SELECT * FROM ${table}`).all()).results;
+  for (const table of ['settings', 'items', 'customers', 'orders', 'events', 'reviews', 'product_reviews', 'money', 'stock']) out[table] = (await db.prepare(`SELECT * FROM ${table}`).all()).results;
   return reply(out, 200, { 'Content-Disposition': `attachment; filename="dessert-delights-${today()}.json"` });
 }
 
 /** A deleted order takes its photos, events and review with it. */
 const deleteOrders = (db: Database, where: 'id' | 'customer', id: number) => [
   `DELETE FROM photos WHERE id IN (SELECT cake FROM orders WHERE ${where} = ?1 UNION SELECT value FROM orders, json_each(orders.pics) WHERE orders.${where} = ?1 UNION SELECT value FROM orders, json_each(CASE WHEN orders.offer = '' THEN '{}' ELSE orders.offer END, '$.pics') WHERE orders.offer != '' AND orders.${where} = ?1)`,
-  `DELETE FROM reviews WHERE order_id IN (SELECT id FROM orders WHERE ${where} = ?1)`, `DELETE FROM events WHERE order_id IN (SELECT id FROM orders WHERE ${where} = ?1)`, `DELETE FROM orders WHERE ${where} = ?1`,
+  `DELETE FROM reviews WHERE order_id IN (SELECT id FROM orders WHERE ${where} = ?1)`, `DELETE FROM events WHERE order_id IN (SELECT id FROM orders WHERE ${where} = ?1)`, `DELETE FROM money WHERE order_id IN (SELECT id FROM orders WHERE ${where} = ?1)`, `DELETE FROM orders WHERE ${where} = ?1`,
 ].map((sql) => db.prepare(sql).bind(id)).concat(db.prepare('DELETE FROM alerts'));
 /** Every morning at 7 in India: today's work as an alert, and photos nothing uses any more are cleared out. */
 async function morning(db: Database, origin: string) {
@@ -313,8 +356,9 @@ async function morning(db: Database, origin: string) {
   await db.prepare("DELETE FROM photos WHERE created < ? AND id NOT IN (SELECT photo FROM items) AND id NOT IN (SELECT value FROM product_reviews, json_each(product_reviews.photos)) AND id NOT IN (SELECT cake FROM orders) AND id NOT IN (SELECT value FROM orders, json_each(orders.pics)) AND NOT EXISTS (SELECT 1 FROM orders WHERE offer != '' AND instr(offer, photos.id)) AND NOT EXISTS (SELECT 1 FROM settings WHERE key IN ('pictures', 'stories') AND instr(value, photos.id))").bind(new Date(Date.now() - 86_400_000).toISOString()).run();
   // On Mondays the alert also looks back at the week that ended.
   if (new Date(`${now}T00:00Z`).getUTCDay() === 1) {
-    const back = (days: number) => today(Date.now() - days * 86_400_000), week = await db.prepare("SELECT COUNT(*) AS n, COALESCE(SUM(paid), 0) AS got FROM orders WHERE status = 'done' AND due BETWEEN ? AND ?").bind(back(7), back(1)).first();
-    if (week?.n) await alertPhones(db, origin, `Last week: ${week.n} orders finished, ${rupees(week.got)} received.`, `पिछला हफ़्ता: ${week.n} ऑर्डर पूरे, ${rupees(week.got)} मिले।`);
+    const from = today(Date.now() - 7 * 86_400_000), to = today(Date.now() - 86_400_000);
+    const week = await db.prepare("SELECT (SELECT COUNT(*) FROM orders WHERE status = 'done' AND due BETWEEN ?1 AND ?2) AS n, COALESCE(SUM(CASE WHEN kind != 'spend' THEN amount END), 0) AS got, COALESCE(SUM(CASE WHEN kind = 'spend' THEN amount END), 0) AS spent, (SELECT COUNT(*) FROM stock WHERE qty <= low) AS low FROM money WHERE day BETWEEN ?1 AND ?2").bind(from, to).first();
+    if (week && (week.n || week.got || week.spent)) await alertPhones(db, origin, `Last week: ${week.n} orders finished, ${rupees(week.got)} came in, ${rupees(week.spent)} spent.${week.low ? ` Running low: ${week.low}.` : ''}`, `पिछला हफ़्ता: ${week.n} ऑर्डर पूरे, ${rupees(week.got)} आए, ${rupees(week.spent)} ख़र्च हुए।${week.low ? ` कम बचा सामान: ${week.low}।` : ''}`);
   }
   if (due || wait) await alertPhones(db, origin, `Good morning. Orders for today: ${due}.${wait ? ` Waiting for you: ${wait}.` : ''}`, `सुप्रभात। आज के ऑर्डर: ${due}।${wait ? ` आपके इंतज़ार में: ${wait}।` : ''}`);
 }
@@ -326,6 +370,7 @@ async function owner(env: Env, request: Request, what: string) {
   if (request.method === 'GET') {
     if (what === 'all') return everything(db);
     if (what === 'backup') return backup(db);
+    if (what === 'money-sheet') return moneySheet(db);
     if (what === 'alert-key') return reply({ key: (await alertKey(db)).pub });
     if (what === 'alerts') return reply((await db.prepare('SELECT id, en, hi FROM alerts WHERE at > ? ORDER BY id DESC LIMIT 5').bind(new Date(Date.now() - 600_000).toISOString()).all()).results);
     throw new Problem(404, 'Not found.');
@@ -351,6 +396,10 @@ async function owner(env: Env, request: Request, what: string) {
   else if (what === 'order-delete') await db.batch(deleteOrders(db, 'id', Number(body.id)));
   else if (what === 'customer') await db.prepare('UPDATE customers SET note = ? WHERE id = ?').bind(text(body.note, 400), Number(body.id)).run();
   else if (what === 'customer-delete') await db.batch([...deleteOrders(db, 'customer', Number(body.id)), db.prepare('DELETE FROM customers WHERE id = ?').bind(Number(body.id))]);
+  else if (what === 'money') await saveMoney(db, body);
+  else if (what === 'money-delete') await deleteMoney(db, Number(body.id));
+  else if (what === 'stock') await saveStock(db, body);
+  else if (what === 'stock-delete') await db.batch([db.prepare('UPDATE money SET stock_id = NULL WHERE stock_id = ?').bind(Number(body.id)), db.prepare('DELETE FROM stock WHERE id = ?').bind(Number(body.id))]);
   else if (what === 'settings') await saveSettings(db, body);
   else throw new Problem(404, 'Not found.');
   return everything(db);
