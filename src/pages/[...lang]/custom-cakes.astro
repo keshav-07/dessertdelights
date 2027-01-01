@@ -148,9 +148,9 @@ const cakeFlavours = flavours.cakes ?? [], help = t('Help me choose', 'चुन
   };
   load();
   date.min = firstDay(new Date());
-  // Tomorrow, or the next day we are open, until the customer picks a date.
+  // Two days ahead, the usual notice, or the next day we are open, until the customer picks a date.
   let picked = false;
-  const usualDay = () => { let day = addDays(isoDate(new Date()), 1); for (let i = 0; i < 90 && !free(day); i++) day = addDays(day, 1); if (!picked) date.value = day; };
+  const usualDay = () => { let day = addDays(isoDate(new Date()), business.noticeDays.custom); for (let i = 0; i < 90 && !free(day); i++) day = addDays(day, 1); if (!picked) date.value = day; };
 
   // One-tap dates: today as a rush, the soonest usual day, then the coming Saturday and Sunday.
   const quick = $('quick');
