@@ -30,7 +30,7 @@ This file is the current handoff for AI coding agents and contributors. Read it 
 - [x] Custom cake designer/enquiry flow at `/[...lang]/custom-cakes/`; preserve its existing API and WhatsApp behaviour.
 - [x] Menu page at `/[...lang]/menu/` with category cards and filters.
 - [x] Bento Cakes category and a dedicated page at `/[...lang]/bento-cakes/`.
-- [x] Dedicated Bento page shows all 13 flavours, flavour-specific photos and prices, a flavour selector and WhatsApp order CTA.
+- [x] Dedicated Bento page shows all 13 flavours, flavour-specific photos and prices, a flavour selector and an Add to cart button.
 - [x] Bento price helper exists in `src/data/cake-catalogue.ts`: half of the 1-pound cake price plus ₹50. Do not show the internal calculation explanation to customers. The internal note was removed from the Bento enquiry UI.
 - [x] Bento menu card uses `public/bento.webp`.
 - [x] Bento menu CTA links to the dedicated Bento page (not a missing in-page anchor).
@@ -65,7 +65,7 @@ This file is the current handoff for AI coding agents and contributors. Read it 
 - [x] Cart no longer accepts an order for the same day (`noticeDays.cake`).
 - [x] Bento picture is `public/bento.webp` (37 KB). The three original PNG files (6 MB) moved from `public/` to `originals/`.
 - [x] Checked on a local copy: all 13 Bento prices, cart (refresh, quantities, saved order, WhatsApp text), full order from price to handover.
-- [ ] Bento orders only open WhatsApp. They are not saved in the owner app. Owner to decide whether Bento cakes should go into the cart.
+- [x] Bento cakes go into the same cart (owner's decision), so orders are saved and priced in the owner app. `BentoEnquiry.astro` writes the cart and sends a `dd-cart` event; `cartOrder()` reads the `Bento ` / `बेंटो ` prefix.
 
 ## Immediate pending work — do these before adding features
 
@@ -117,7 +117,7 @@ This file is the current handoff for AI coding agents and contributors. Read it 
 | Homepage | `src/pages/[...lang]/index.astro` |
 | Menu/category cards | `src/pages/[...lang]/menu.astro` |
 | Bento page | `src/pages/[...lang]/bento-cakes.astro` |
-| Bento selector/WhatsApp CTA | `src/components/BentoEnquiry.astro` |
+| Bento selector/Add to cart | `src/components/BentoEnquiry.astro` |
 | Regular cake catalogue | `src/components/CakeCatalogue.astro` |
 | Cake catalogue data and Bento pricing | `src/data/cake-catalogue.ts` |
 | Menu categories | `src/data/categories.ts` |

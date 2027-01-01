@@ -30,5 +30,7 @@ test('Bento enquiries reuse flavour names without introducing unconfirmed prices
 
 test('a cart order is added up from our own prices, never from the amounts sent with it', () => {
   assert.deepEqual(cartOrder('• Rasmalai — 2 Pounds × 2 = ₹1\n• वनीला — 1 पाउंड × 1 = ₹400'), { cakes: 'Rasmalai, 2 Pounds × 2 + वनीला, 1 पाउंड', total: 3000 });
+  assert.deepEqual(cartOrder('• Bento Rasmalai — ½ Pound × 2 = ₹1\n• बेंटो वनीला — ½ पाउंड × 1 = ₹1'), { cakes: 'Bento Rasmalai, ½ Pound × 2 + बेंटो वनीला, ½ पाउंड', total: 1000 });
+  assert.equal(cartOrder('• Bento Rasmalai — 2 Pounds × 1 = ₹5'), null);
   assert.equal(cartOrder('• Unknown — 2 Pounds × 1 = ₹5'), null); assert.equal(cartOrder('Two boxes of cookies'), null); assert.equal(cartOrder(undefined), null);
 });

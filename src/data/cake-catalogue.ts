@@ -26,9 +26,10 @@ export function cartOrder(lines: string | undefined): { cakes: string; total: nu
   if (!lines?.startsWith('• ')) return null;
   const cakes: string[] = []; let total = 0;
   for (const line of lines.split('\n')) {
-    const [, name, size, count] = line.match(/^• (.+) — (.+) × (\d+) = /) ?? [], price = cakeCatalogue.find((c) => c.name === name || c.nameHi === name)?.prices.find((p) => p.size === size || p.sizeHi === size);
-    if (!price) return null;
-    total += price.rupees * Number(count); cakes.push(`${name}, ${size}${Number(count) > 1 ? ` × ${count}` : ''}`);
+    const [, name, size, count] = line.match(/^• (.+) — (.+) × (\d+) = /) ?? [], bento = /^(?:Bento|बेंटो) (.+)$/.exec(name ?? '')?.[1], cake = cakeCatalogue.find((c) => [c.name, c.nameHi].includes(bento ?? name ?? ''));
+    const rupees = bento ? cake && /^½ (?:Pound|पाउंड)$/.test(size ?? '') && bentoPrice(cake.prices[0]!.rupees) : cake?.prices.find((p) => p.size === size || p.sizeHi === size)?.rupees;
+    if (!rupees) return null;
+    total += rupees * Number(count); cakes.push(`${name}, ${size}${Number(count) > 1 ? ` × ${count}` : ''}`);
   }
   return { cakes: cakes.join(' + '), total };
 }

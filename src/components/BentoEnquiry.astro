@@ -1,15 +1,13 @@
 ---
 import { cakeCatalogue, bentoPrice } from '../data/cake-catalogue.ts';
-import { business as b } from '../config/business.ts';
-import { whatsappLink } from '../lib/order.ts';
-import { translator, type Lang } from '../lib/i18n.ts';
+import { linker, translator, type Lang } from '../lib/i18n.ts';
 interface Props { lang: Lang }
 const { lang } = Astro.props;
-const t = translator(lang);
+const t = translator(lang), to = linker(lang);
 const first = cakeCatalogue[0];
 const initialPrice = bentoPrice(first.prices[0].rupees);
 ---
-<div class="bento-enquiry" data-bento-enquiry data-phone={b.whatsapp} data-lang={lang}>
+<div class="bento-enquiry" data-bento-enquiry data-lang={lang}>
   <label>{t('Choose a flavour', 'फ्लेवर चुनें')}
     <select>
       {cakeCatalogue.map((flavour) => <option value={flavour.name} data-name-hi={flavour.nameHi} data-price={bentoPrice(flavour.prices[0].rupees)}>{t(flavour.name, flavour.nameHi)}</option>)}
@@ -17,26 +15,28 @@ const initialPrice = bentoPrice(first.prices[0].rupees);
   </label>
   <p>{t('Fixed size: ½ Pound', 'निश्चित आकार: ½ पाउंड')}</p>
   <p class="bento-price" aria-live="polite">{t('Bento cake price', 'बेंटो केक की क़ीमत')}: ₹{initialPrice.toLocaleString('en-IN')}</p>
-  <a class="btn second" href={whatsappLink(b.whatsapp, t(`Hello Dessert Delights, I would like to order a half-pound Bento cake in ${first.name} flavour at ₹${initialPrice}. Please confirm availability.`, `नमस्ते Dessert Delights, मुझे ${first.nameHi} फ़्लेवर में आधा पाउंड बेंटो केक ₹${initialPrice} में चाहिए। कृपया उपलब्धता पक्की करें।`))}>{t('Order on WhatsApp', 'WhatsApp पर ऑर्डर करें')}</a>
+  <button class="btn" type="button" data-bento-add>{t('Add to cart', 'कार्ट में जोड़ें')}</button>
+  <p class="added" aria-live="polite" hidden><span data-bento-note></span> <a href={to('/#cake-menu')} data-bento-cart>{t('Go to cart', 'कार्ट पर जाएँ')}</a></p>
 </div>
 <script>
-  import { whatsappLink } from '../lib/order.ts';
   for (const root of document.querySelectorAll<HTMLElement>('[data-bento-enquiry]')) {
-    const select = root.querySelector('select')!, link = root.querySelector<HTMLAnchorElement>('a')!;
-    const price = root.querySelector<HTMLElement>('.bento-price')!;
-    const lang = root.dataset.lang === 'hi';
-    const update = () => {
-      const option = select.selectedOptions[0]!;
-      const amount = Number(option.dataset.price);
-      price.textContent = (lang ? 'बेंटो केक की क़ीमत: ₹' : 'Bento cake price: ₹') + amount.toLocaleString('en-IN');
-      const flavour = option.value;
-      const flavourHi = option.dataset.nameHi || flavour;
-      const message = lang
-        ? `नमस्ते Dessert Delights, मुझे ${flavourHi} फ़्लेवर में आधा पाउंड बेंटो केक ₹${amount} में चाहिए। कृपया उपलब्धता पक्की करें।`
-        : `Hello Dessert Delights, I would like to order a half-pound Bento cake in ${flavour} flavour at ₹${amount}. Please confirm availability.`;
-      link.href = whatsappLink(root.dataset.phone || '', message);
-    };
-    select.addEventListener('change', update);
+    const select = root.querySelector('select')!, price = root.querySelector<HTMLElement>('.bento-price')!, hi = root.dataset.lang === 'hi', key = 'dd-shopping-cart-v1';
+    const added = root.querySelector<HTMLElement>('.added')!, note = root.querySelector<HTMLElement>('[data-bento-note]')!;
+    // Where the cart is on the same page its own bar appears, so the link is only for pages without one.
+    if (document.querySelector('[data-cake-catalogue]')) root.querySelector('[data-bento-cart]')!.remove();
+    const amount = () => Number(select.selectedOptions[0]!.dataset.price);
+    select.addEventListener('change', () => { price.textContent = (hi ? 'बेंटो केक की क़ीमत: ₹' : 'Bento cake price: ₹') + amount().toLocaleString('en-IN'); added.hidden = true; });
+    root.querySelector('[data-bento-add]')!.addEventListener('click', () => {
+      const option = select.selectedOptions[0]!, name = hi ? `बेंटो ${option.dataset.nameHi}` : `Bento ${option.value}`, size = hi ? '½ पाउंड' : '½ Pound', id = `${name}|${size}`;
+      let items: { key: string; name: string; size: string; price: number; quantity: number }[] = [];
+      try { const saved = JSON.parse(localStorage.getItem(key) || '[]'); if (Array.isArray(saved)) items = saved; } catch { /* Start with an empty cart. */ }
+      const found = items.find((x) => x?.key === id);
+      if (found) found.quantity++; else items.push({ key: id, name, size, price: amount(), quantity: 1 });
+      added.hidden = false;
+      try { localStorage.setItem(key, JSON.stringify(items)); } catch { note.textContent = hi ? 'कार्ट सेव नहीं हुई। कृपया WhatsApp पर ऑर्डर करें।' : 'Your cart could not be saved. Please order on WhatsApp.'; return; }
+      note.textContent = hi ? `${name} कार्ट में है (${found?.quantity ?? 1})।` : `${name} is in your cart (${found?.quantity ?? 1}).`;
+      dispatchEvent(new Event('dd-cart'));
+    });
   }
 </script>
 <style>
@@ -44,5 +44,5 @@ const initialPrice = bentoPrice(first.prices[0].rupees);
   label { display:grid; gap:6px; font-size:14px; color:var(--ink-muted); }
   select { width:100%; min-height:44px; border:1px solid var(--control); border-radius:8px; padding:8px 10px; background:var(--cream); color:var(--ink); }
   p { font-weight:700; color:var(--maroon); margin:0; }
-  .price-note { font-size:13px; font-weight:400; color:var(--ink-muted); }
+  .added { font-size:15px; } .added[hidden] { display:none; } .added a { display:inline-block; padding:10px 4px; }
 </style>

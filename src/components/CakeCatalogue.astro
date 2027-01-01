@@ -87,7 +87,9 @@ const t = translator(lang), to = linker(lang);
     const dockSummary = root.querySelector<HTMLElement>('[data-dock-summary]')!;
     const key = 'dd-shopping-cart-v1';
     let items: CartItem[] = [];
-    try { const saved = JSON.parse(localStorage.getItem(key) || '[]'); if (Array.isArray(saved)) items = saved.filter((x) => x && typeof x.name === 'string' && Number.isFinite(x.price) && Number.isInteger(x.quantity) && x.quantity > 0); } catch { /* Start with an empty cart. */ }
+    const load = () => { try { const saved = JSON.parse(localStorage.getItem(key) || '[]'); if (Array.isArray(saved)) items = saved.filter((x) => x && typeof x.name === 'string' && Number.isFinite(x.price) && Number.isInteger(x.quantity) && x.quantity > 0); } catch { /* Start with an empty cart. */ } }; load();
+    // A Bento cake was added from its own card.
+    addEventListener('dd-cart', () => { load(); render(); });
     const save = () => { try { localStorage.setItem(key, JSON.stringify(items)); } catch { /* Cart still works for this visit. */ } };
     const changeCardQuantity = (card: HTMLElement, delta: number) => {
       const select = card.querySelector<HTMLSelectElement>('select')!, option = select.selectedOptions[0];

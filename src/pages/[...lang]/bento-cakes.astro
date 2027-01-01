@@ -6,7 +6,7 @@ import { langPaths, linker, toLang, translator } from '../../lib/i18n.ts';
 export const getStaticPaths = () => langPaths;
 const lang = toLang(Astro.params.lang), t = translator(lang), to = linker(lang);
 ---
-<Base lang={lang} title={t('Bento Cakes | Dessert Delights, Naugachhia', 'बेंटो केक | Dessert Delights, नवगछिया')} description={t('Choose from all 13 Bento cake flavours at Dessert Delights. Select your flavour and enquire on WhatsApp.', 'Dessert Delights के 13 बेंटो केक फ़्लेवर में से चुनें और WhatsApp पर ऑर्डर पूछें।')}>
+<Base lang={lang} title={t('Bento Cakes | Dessert Delights, Naugachhia', 'बेंटो केक | Dessert Delights, नवगछिया')} description={t('Choose from all 13 Bento cake flavours at Dessert Delights. Select your flavour and order online.', 'Dessert Delights के 13 बेंटो केक फ़्लेवर में से चुनें और ऑनलाइन ऑर्डर करें।')}>
   <section class="band"><div class="wrap">
     <a class="back" href={to('/menu/')}>← {t('Back to menu', 'मेन्यू पर वापस जाएँ')}</a>
     <div class="intro">
@@ -36,5 +36,6 @@ h1 { margin:6px 0 12px; }
 .flavours li img { width:68px; height:68px; object-fit:contain; border-radius:10px; background:var(--photo); }
 h3 { font-size:15px; margin:0 0 4px; }
 .flavours li p { margin:0; color:var(--maroon); font-weight:700; }
+@media(max-width:480px) { .flavours li { gap:8px; padding:8px; } .flavours li img { width:54px; height:54px; } .flavours h3 { font-size:14px; } }
 @media(min-width:760px) { .intro { grid-template-columns:minmax(280px,.9fr) minmax(0,1fr); gap:clamp(32px,6vw,72px); } .flavours ul { grid-template-columns:repeat(3,minmax(0,1fr)); } }
 </style>
