@@ -95,7 +95,7 @@ const t = translator(lang), to = linker(lang);
   import { site, type Site } from '../lib/live.ts';
   import { freshSite, keepOrder, me, showWords } from '../lib/cart.ts';
   import { addDays, dateProblem, firstDay, isoDate, isRush, rushNote, whatsappLink } from '../lib/order.ts';
-  import { flavourOf, plain, priced, unitPrice } from '../data/cake-catalogue.ts';
+  import { flavourOf, nameNow, plain, priced, unitPrice } from '../data/cake-catalogue.ts';
   type CartItem = { key: string; name: string; size: string; price: number; quantity: number };
   const money = (n: number) => '₹' + n.toLocaleString('en-IN');
   for (const root of document.querySelectorAll<HTMLElement>('[data-cake-catalogue]')) {
@@ -114,7 +114,7 @@ const t = translator(lang), to = linker(lang);
     const forgetPlaced = () => { try { sessionStorage.removeItem('dd-placed'); } catch { /* It was never kept. */ } };
     done.querySelector('[data-placed-track]')!.addEventListener('click', forgetPlaced);
     let items: CartItem[] = [];
-    try { const saved = JSON.parse(localStorage.getItem(key) || '[]'); if (Array.isArray(saved)) items = saved.filter((x) => x && typeof x.name === 'string' && Number.isFinite(x.price) && Number.isInteger(x.quantity) && x.quantity > 0); } catch { /* Start with an empty cart. */ }
+    try { const saved = JSON.parse(localStorage.getItem(key) || '[]'); if (Array.isArray(saved)) items = saved.filter((x) => x && typeof x.name === 'string' && Number.isFinite(x.price) && Number.isInteger(x.quantity) && x.quantity > 0).map((x) => ({ ...x, name: nameNow(x.name) })); } catch { /* Start with an empty cart. */ }
     // A cart saved before a Hindi spelling changed takes the new name.
     const names = [...root.querySelectorAll<HTMLElement>('.cake-card')].flatMap((c) => [c.dataset.cakeName!, `बेंटो ${c.dataset.cakeName}`]);
     for (const x of items) { const now = names.find((n) => plain(n) === plain(x.name)); if (now && now !== x.name) { x.key = x.key.replace(x.name, now); x.name = now; } }
@@ -257,8 +257,8 @@ const t = translator(lang), to = linker(lang);
         if (!response.ok) throw new Error(result.error || (hi ? 'ऑर्डर सेव नहीं हुआ।' : 'Could not save the order.'));
         const track = `${location.origin}${hi ? '/hi' : ''}/order/#${result.token}`;
         const day = new Date(`${due}T00:00:00`).toLocaleDateString(hi ? 'hi-IN' : 'en-IN', { weekday: 'long', day: 'numeric', month: 'long' });
-        const facts: [string, string, string][] = [['Order number', 'ऑर्डर नंबर', result.no], ['Name', 'नाम', customer], ['Mobile', 'मोबाइल', number.value.trim()], ['Date', 'तारीख़', [day, at].filter(Boolean).join(', ')], ['Pickup or delivery', 'पिकअप या डिलीवरी', pickup ? (hi ? 'पिकअप' : 'Pickup') : hi ? 'डिलीवरी' : 'Delivery'], ['Write on the cake', 'केक पर लिखना है', onCake]];
-        const message = [hi ? 'नमस्ते Dessert Delights, मुझे ऑर्डर करना है।' : 'Hello Dessert Delights, I would like to place an order.', '', ...facts.filter(([, , v]) => v).map(([en, inHindi, v]) => `${hi ? inHindi : en}: ${v}`), '', ...orderLines, ...(cut ? [`${hi ? 'कूपन' : 'Coupon'} ${used}: −${money(cut)}`] : []), `${hi ? 'कुल' : 'Total'}: ${money(sum)}`, '',
+        const facts: [string, string, string][] = [['Order number', 'ऑर्डर नंबर', `*${result.no}*`], ['Name', 'नाम', customer], ['Mobile', 'मोबाइल', number.value.trim()], ['Date', 'तारीख़', [day, at].filter(Boolean).join(', ')], ['Pickup or delivery', 'पिकअप या डिलीवरी', pickup ? (hi ? 'पिकअप' : 'Pickup') : hi ? 'डिलीवरी' : 'Delivery'], ['Write on the cake', 'केक पर लिखना है', onCake]];
+        const message = [hi ? 'नमस्ते Dessert Delights, मुझे ऑर्डर करना है।' : 'Hello Dessert Delights, I would like to place an order.', '', ...facts.filter(([, , v]) => v).map(([en, inHindi, v]) => `${hi ? inHindi : en}: ${v}`), '', ...orderLines, ...(cut ? [`${hi ? 'कूपन' : 'Coupon'} ${used}: −${money(cut)}`] : []), `${hi ? 'कुल' : 'Total'}: *${money(sum)}*`, '',
           ...(pickup ? [] : [hi ? 'मैं अपना पता यहीं भेज रहा/रही हूँ। कृपया डिलीवरी का चार्ज बताएँ।' : 'I will send my address here. Please tell me the delivery charge.']), hurry ? (hi ? 'मुझे केक जल्दी चाहिए। कृपया बताएँ कि बन पाएगा या नहीं।' : 'I need it at short notice. Please tell me if you can make it.') : hi ? 'कृपया ऑर्डर पक्का करें।' : 'Please confirm my order.', '', track].join('\n');
         const placed = { no: result.no, track, chat: whatsappLink(root.dataset.phone || '', message) };
         keepOrder(result); me.keep(customer, number.value.trim()); try { sessionStorage.setItem('dd-placed', JSON.stringify(placed)); } catch { /* The panel is already on screen. */ }

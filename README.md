@@ -42,6 +42,8 @@ This is the owner-input and longer-term checklist. For the authoritative current
 
 ### Done
 - [x] What each cake is made of: a short line on every card and a description on its page, in both languages, editable in the owner's app
+- [x] All WhatsApp messages rewritten: short, the order at a glance, what is left to pay, where to pick up, one link (English and Hindi)
+- [x] My bakery updates itself when a new version is out, and shows a cake's new name everywhere, old orders and stock included
 - [x] Whipped ganache is now called Chocolate fudge; old links, carts and orders still work
 - [x] Every section on every page sits in its own rounded container on a deeper pink page; "Follow us on Instagram for daily updates and offers" on the homepage and in every footer
 - [x] Bento cakes: the owner's own prices (₹300 to ₹400), shown as mostly 250-300 g, and changeable in the app beside the 1, 2 and 3 pound prices
@@ -109,7 +111,7 @@ Needs Node 22.18 or newer.
 | Customer's order page, at `/order/#code` | `src/pages/[...lang]/order.astro` |
 | Service (every `/api/` and `/photo/` address) | `worker/index.ts` |
 | Phone alerts (free web push; the signing key makes itself) | `worker/alerts.ts`, `public/admin/sw.js` |
-| Order steps and WhatsApp wording | `src/lib/shop.ts` |
+| Order steps and WhatsApp wording | `src/lib/shop.ts` (steps), `src/lib/messages.ts` (wording) |
 | Putting the owner's changes on the pages | `src/lib/live.ts` |
 | Coupon sums and rules | `src/lib/coupon.ts` |
 | Live prices, the remembered name and order links | `src/lib/cart.ts` |

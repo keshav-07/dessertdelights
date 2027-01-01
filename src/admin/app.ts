@@ -1,11 +1,12 @@
 /** The owner's page: five tabs, one job per screen, and always one obvious next button. */
 import { h, type Child } from '../lib/dom.ts';
-import { isRush, niceDate, whatsappLink } from '../lib/order.ts';
+import { dayCount, isRush, niceDate, whatsappLink } from '../lib/order.ts';
 import { hindi, occasions } from '../lib/cake.ts';
 import { cleanCode, isLive, type Coupon } from '../lib/coupon.ts';
 import { wordsOf, type OwnWords } from '../data/cake-about.ts';
-import { cakeCatalogue, cakeFlavours, cartOrder, priced } from '../data/cake-catalogue.ts';
-import { advanceDue, canMove, clock, cleanPhone, closedOn, dayName, dueNow, isDayOff, offerMessage, orderNo, rupees, similar, stepMessage, stepNames, steps, weekday, wishMessage, type Offer, type Status, type Wish } from '../lib/shop.ts';
+import { cakeCatalogue, cakeFlavours, cartOrder, flavourOf, nameNow, priced } from '../data/cake-catalogue.ts';
+import { offerMessage, stepMessage, wishMessage } from '../lib/messages.ts';
+import { advanceDue, canMove, clock, cleanPhone, closedOn, dayName, dueNow, isDayOff, orderNo, rupees, similar, stepNames, steps, weekday, type Offer, type Status, type Wish } from '../lib/shop.ts';
 import { shrink } from '../lib/shrink.ts';
 import { byDay, isLow, spendKinds, spentOn, tidy, totals, units, type Entry as MoneyEntry, type MonthSum } from '../lib/money.ts';
 import { byPiece, cakesIn, toBuy, type Recipe } from '../lib/shopping.ts';
@@ -46,7 +47,15 @@ const button = (words: string, run: (() => unknown) | null, look = 'btn wide') =
   b.addEventListener('click', async () => { if (b.disabled || !run) return; b.disabled = true; try { await run(); } catch (e) { toast((e as Error).message, true); } finally { b.disabled = false; } });
   return b;
 };
-const save = async (path: string, body: unknown, done = T('Saved', 'सेव हो गया')) => { all = await send(path, body); toast(done); void fetch('/api/site', { cache: 'reload' }).catch(() => null); /* so this phone sees the change at once */ };
+/** Orders, stock and settings saved under a cake's old name show, and match, its name today. */
+function renamed(a: typeof all) {
+  for (const o of a.orders) for (const k of ['what', 'flavour']) if (o.details[k]) o.details[k] = nameNow(o.details[k]);
+  for (const s of a.stock) s.flavours = [...new Set(s.flavours.map(nameNow))];
+  const s = a.settings; if (s.cakesOff) s.cakesOff = [...new Set(s.cakesOff.map(nameNow))]; if (s.flavours) s.flavours = s.flavours.map((f) => ({ ...f, en: nameNow(f.en), hi: nameNow(f.hi) }));
+  for (const k of ['cakePrices', 'cakeAbout'] as const) { const own = s[k] as Record<string, never> | undefined; for (const old of Object.keys(own ?? {})) { const now = nameNow(old); if (now !== old) { own![now] ??= own![old]!; delete own![old]; } } }
+  return a;
+}
+const save = async (path: string, body: unknown, done = T('Saved', 'सेव हो गया')) => { all = renamed(await send(path, body)); toast(done); void fetch('/api/site', { cache: 'reload' }).catch(() => null); /* so this phone sees the change at once */ };
 type Box = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
 const field = (label: string, box: Box, help = '') => h('label', { className: 'field' }, h('b', { textContent: label }), box, help && h('span', { className: 'small', textContent: help }));
 const input = (value: string | number | null | undefined = '', props: Record<string, unknown> = {}) => h('input', { value: String(value ?? ''), autocomplete: 'off', ...props });
@@ -69,7 +78,10 @@ const stepName = (s: Status) => stepNames[s][hi ? 1 : 0];
 const cart = (o: Order) => { const c = cartOrder(o.details.what); return c && { ...c, total: Number(o.details.total) || c.total }; };
 const what = (o: Order) => cart(o)?.cakes || [o.details.what, word(o.details.occasion ?? ''), o.details.flavour, o.details.size].filter(Boolean).join(', ') || T('Cake', 'केक');
 const trackLink = (o: Order) => `${location.origin}${o.lang === 'hi' ? '/hi' : ''}/order/#${o.token}`;
-const tell = (o: Order, fresh = '') => { location.href = whatsappLink(o.phone, stepMessage(o, trackLink(o), o.lang, niceDate(o.due, o.lang), fresh)); };
+/** The cake, the day and the time as the customer reads them, whatever language she uses the app in. */
+const whatFor = (o: Order) => { const d = o.details, mine = (v = '') => (o.lang === 'hi' ? flavourOf(v)?.nameHi ?? hindi[v] ?? v : v); return cart(o)?.cakes.replaceAll(' + ', '\n') || d.what || [d.flavour ? (o.lang === 'hi' ? `${mine(d.flavour)} केक` : `${d.flavour} cake`) : o.lang === 'hi' ? 'कस्टम केक' : 'Custom cake', d.size].filter(Boolean).join(', '); };
+const whenFor = (o: Order) => [new Date(`${o.due}T00:00`).toLocaleDateString(`${o.lang}-IN`, { weekday: 'long', day: 'numeric', month: 'long' }), clock(o.details.time, o.lang)].filter(Boolean).join(', ');
+const tell = (o: Order, fresh = '') => { location.href = whatsappLink(o.phone, stepMessage({ ...o, what: whatFor(o), delivery: o.details.handover === 'Delivery', hours: all.settings.texts?.hours?.[o.lang === 'hi' ? 'hi' : 'en'] }, trackLink(o), o.lang, whenFor(o), fresh)); };
 const asks = (o: Order) => Boolean(o.wish && !o.wish.answer && openOrder(o));
 /** A website order that came sooner than the usual notice and still waits for a yes. */
 const rush = (o: Order) => o.status === 'new' && o.source === 'website' && isRush(o.due, new Date(Date.parse(o.created) + 5.5 * 3600_000).toISOString().slice(0, 10), o.details.what ? 'cake' : 'custom');
@@ -168,12 +180,12 @@ function slip(id: number) {
 
 /* ---------- ready replies ---------- */
 const firstReplies = (): Reply[] => { const off = all.settings.daysOff ?? [], hours = all.settings.texts?.hours; return [
-  { name: 'Location', en: `We are at ${business.street}, ${business.landmark}, ${business.town}. Directions: ${business.directions}`, hi: `हम गजाधर भगत रोड, वोडाफ़ोन टावर के पास, नवगछिया में हैं। रास्ता: ${business.directions}` },
-  { name: 'Timing', en: `We are open from ${hours?.en || business.hours}.${off.length ? ` We are closed on ${closedOn(off, 'en')}.` : ''}`, hi: `हम ${hours?.hi || business.hoursHi} खुले रहते हैं।${off.length ? ` ${closedOn(off, 'hi')} को बंद रहता है।` : ''}` },
-  { name: 'How to order', en: `Please choose your cake here. It takes about two minutes: ${location.origin}/`, hi: `अपना केक यहाँ चुनें, लगभग दो मिनट लगते हैं: ${location.origin}/hi/` },
-  { name: 'Payment', en: 'You can pay by UPI to {upi}. Please send us a screenshot after paying.', hi: 'आप {upi} पर UPI से भुगतान कर सकते हैं। भुगतान के बाद स्क्रीनशॉट भेज दें।' },
+  { name: 'Location', en: `We are at *${business.street}, ${business.landmark}, ${business.town}*.\nOpen ${hours?.en || business.hours}.\n\nDirections:\n${business.directions}`, hi: `हम *गजाधर भगत रोड, वोडाफ़ोन टावर के पास, नवगछिया* में हैं।\nसमय: ${hours?.hi || business.hoursHi}।\n\nरास्ता:\n${business.directions}` },
+  { name: 'Timing', en: `We are open from *${hours?.en || business.hours}*.${off.length ? ` We are closed on ${closedOn(off, 'en')}.` : ''}`, hi: `हम *${hours?.hi || business.hoursHi}* खुले रहते हैं।${off.length ? ` ${closedOn(off, 'hi')} को बंद रहता है।` : ''}` },
+  { name: 'How to order', en: `You can choose your cake and order here. It takes about two minutes:\n${location.origin}/`, hi: `यहाँ केक चुनकर ऑर्डर करें। लगभग दो मिनट लगते हैं:\n${location.origin}/hi/` },
+  { name: 'Payment', en: 'You can pay by UPI to *{upi}*. Please send us a screenshot after paying.', hi: 'आप *{upi}* पर UPI से भुगतान कर सकते हैं। भुगतान के बाद स्क्रीनशॉट भेज दें।' },
   { name: 'Fully booked', en: 'Sorry, we are fully booked for that day. Would another date work for you?', hi: 'माफ़ कीजिए, उस दिन की सारी बुकिंग हो चुकी है। क्या कोई और तारीख़ चलेगी?' },
-  { name: 'Notice needed', en: 'We usually need 1 day for regular cakes and 2 days for custom cakes.', hi: 'आम तौर पर सामान्य केक के लिए 1 दिन और कस्टम केक के लिए 2 दिन चाहिए।' },
+  { name: 'Notice needed', en: `We usually need *${dayCount(business.noticeDays.cake)}* for regular cakes and *${dayCount(business.noticeDays.custom)}* for custom cakes. Need it sooner? Just ask us.`, hi: `आम तौर पर सामान्य केक के लिए *${dayCount(business.noticeDays.cake, 'hi')}* और कस्टम केक के लिए *${dayCount(business.noticeDays.custom, 'hi')}* चाहिए। जल्दी चाहिए तो हमसे पूछ लें।` },
 ]; };
 /** The payment reply waits until her UPI ID is saved, so a customer never gets a message with a gap in it. */
 const replyList = () => (all.settings.replies ?? firstReplies()).filter((x) => all.settings.upi || !`${x.en}${x.hi}`.includes('{upi}'));
@@ -183,7 +195,7 @@ function replies() {
   const langs: ['hi' | 'en', string][] = [['hi', 'हिन्दी'], ['en', 'English']];
   frame(T('Ready replies', 'तैयार जवाब'), home, h('p', { className: 'soft', textContent: T('Tap Send, then choose the chat in WhatsApp. On an order page the reply goes straight to that customer.', '“भेजें” दबाएँ, फिर WhatsApp में चैट चुनें। ऑर्डर पेज से जवाब सीधे उसी ग्राहक को जाता है।') }),
     h('div', { className: 'pills' }, ...langs.map(([l, name]) => { const b = h('button', { type: 'button', textContent: name, onclick: () => { speak = l; replies(); } }); b.setAttribute('aria-pressed', String(l === speak)); return b; })),
-    ...replyList().map((x) => { const words = fill(x, speak); return h('section', { className: 'card' }, h('h2', { textContent: x.name }), h('p', { textContent: words.split('\n\n').slice(1, -1).join('\n'), lang: speak, style: 'overflow-wrap:anywhere' }), h('div', { className: 'two-up' }, h('a', { className: 'btn', href: `https://wa.me/?text=${encodeURIComponent(words)}`, textContent: T('Send', 'भेजें') }), button(T('Copy', 'कॉपी'), async () => { await navigator.clipboard.writeText(words); toast(T('Copied', 'कॉपी हो गया')); }, 'btn second'))); }),
+    ...replyList().map((x) => { const words = fill(x, speak); return h('section', { className: 'card' }, h('h2', { textContent: x.name }), h('p', { textContent: words.split('\n\n').slice(1, -1).join('\n\n'), lang: speak, style: 'overflow-wrap:anywhere; white-space:pre-line' }), h('div', { className: 'two-up' }, h('a', { className: 'btn', href: `https://wa.me/?text=${encodeURIComponent(words)}`, textContent: T('Send', 'भेजें') }), button(T('Copy', 'कॉपी'), async () => { await navigator.clipboard.writeText(words); toast(T('Copied', 'कॉपी हो गया')); }, 'btn second'))); }),
     !all.settings.upi && !all.settings.replies && h('p', { className: 'soft', textContent: T('A payment reply appears here once your UPI ID is saved.', 'UPI ID सेव करते ही भुगतान वाला जवाब यहाँ दिखेगा।') }), button(T('Change these replies', 'ये जवाब बदलें'), () => go(editReplies), 'btn second wide'));
 }
 function editReplies() {
@@ -335,7 +347,7 @@ function order(id: number) {
   }
   const wish = o.wish, ask = wish && asks(o) && h('section', { className: 'card' }, h('h2', { textContent: T('The customer asks for a change', 'ग्राहक बदलाव चाहता है') }), h('p', { textContent: `${near(o.due)} ${clock(d.time, hi ? 'hi' : 'en')} → ${[near(wish.due), clock(wish.time, hi ? 'hi' : 'en')].filter(Boolean).join(', ')}` }), wish.note && h('p', { textContent: `“${wish.note}”` }),
     h('p', { className: 'soft', textContent: T(`Orders already on that day: ${all.orders.filter((x) => x.id !== o.id && x.due === wish.due && openOrder(x)).length}`, `उस दिन के बाक़ी ऑर्डर: ${all.orders.filter((x) => x.id !== o.id && x.due === wish.due && openOrder(x)).length}`) }),
-    ...([[true, T('Yes, tell customer', 'हाँ, ग्राहक को बताएँ')], [false, T('No, tell customer', 'नहीं, ग्राहक को बताएँ')]] as const).map(([yes, words]) => button(words, async () => { await save('order', { id, wish: yes ? 'yes' : 'no' }); again(); const now2 = all.orders.find((x) => x.id === id)!; location.href = whatsappLink(o.phone, wishMessage(now2, yes, trackLink(o), o.lang, [niceDate(now2.due, o.lang), clock(now2.details.time, o.lang)].filter(Boolean).join(', '))); }, yes ? 'btn wide' : 'btn second wide')));
+    ...([[true, T('Yes, tell customer', 'हाँ, ग्राहक को बताएँ')], [false, T('No, tell customer', 'नहीं, ग्राहक को बताएँ')]] as const).map(([yes, words]) => button(words, async () => { await save('order', { id, wish: yes ? 'yes' : 'no' }); again(); const now2 = all.orders.find((x) => x.id === id)!; location.href = whatsappLink(o.phone, wishMessage(now2, yes, trackLink(o), o.lang, whenFor(now2))); }, yes ? 'btn wide' : 'btn second wide')));
   // A picture back to the customer: this is what I can make, or this is how I would do it.
   const sent = o.offer?.pics ?? [], idea = photoPicker(''), say = h('textarea', { rows: 2, maxLength: 300, value: o.offer?.words ?? '' });
   const sendBack = openOrder(o) && h('details', { open: sent.length > 0 }, h('summary', { textContent: T('🖼️ Send a picture to the customer', '🖼️ ग्राहक को फ़ोटो भेजें') }), h('p', { className: 'soft', textContent: T('Show how you would make it, or a cake you can offer. They see it on their order page and can say they like it.', 'दिखाएँ कि आप केक कैसा बनाएँगी, या कौन सा केक दे सकती हैं। ग्राहक उसे अपने ऑर्डर पेज पर देखकर बता सकता है कि पसंद है।') }),
@@ -681,7 +693,7 @@ function couponEdit(c?: Coupon) {
       if (!made.value || (made.kind === 'percent' && made.value > 90)) throw new Error(T('Write how much off. Percent can be 1 to 90.', 'कितनी छूट है, लिखें। प्रतिशत 1 से 90 तक हो सकता है।'));
       await save('settings', { coupons: [made, ...others] }, T('Coupon saved', 'कूपन सेव हो गया')); close();
     })),
-    now && h('a', { className: 'btn second wide', href: `https://wa.me/?text=${encodeURIComponent(`Use code ${c.code} for ${couponWords(c, true)} at Dessert Delights.${c.until ? ` Valid until ${niceDate(c.until)}.` : ''}\n${location.origin}`)}`, textContent: T('Share on WhatsApp', 'WhatsApp पर भेजें') }),
+    now && h('a', { className: 'btn second wide', href: `https://wa.me/?text=${encodeURIComponent(`A little treat from Dessert Delights 🎂\n\n*${couponWords(c, true)}* with the code *${c.code}*${c.until ? `\nValid until ${niceDate(c.until)}` : ''}\n\nChoose your cake and type the code in your cart:\n${location.origin}/`)}`, textContent: T('Share on WhatsApp', 'WhatsApp पर भेजें') }),
     c && button(T('Delete this coupon', 'यह कूपन मिटाएँ'), async () => { if (!sure(T('Delete this coupon? Orders that used it keep their discount.', 'यह कूपन मिटाएँ? जिन ऑर्डर में लगा है उनकी छूट बनी रहेगी।'))) return; await save('settings', { coupons: others }, T('Deleted', 'मिटा दिया')); close(); }, 'quiet'));
 }
 function morePage() {
@@ -761,7 +773,7 @@ function people() {
   const find = input('', { type: 'search', placeholder: T('Name or number', 'नाम या नंबर') }), list = h('div', { className: 'page', style: 'padding:0' });
   const paint = () => { const q = find.value.trim().toLowerCase(); list.replaceChildren(...all.customers.filter((c) => !q || c.name.toLowerCase().includes(q) || c.phone.includes(q.replace(/\D/g, '') || '-')).slice(0, 60).map((c) => h('button', { type: 'button', className: 'card', onclick: () => go(() => person(c.id)) }, h('div', { className: 'row' }, h('h3', { textContent: c.name }), h('span', { className: 'soft', textContent: T(`${c.orders} order${c.orders === 1 ? '' : 's'}`, `${c.orders} ऑर्डर`) }))))); };
   find.addEventListener('input', paint); paint();
-  frame(T('Customers', 'ग्राहक'), home, soon.length > 0 && h('section', { className: 'card' }, h('h2', { textContent: T('Celebrations coming up', 'आने वाले ख़ास दिन') }), h('p', { className: 'soft', textContent: T('They asked for a message this year.', 'इन्होंने इस साल मैसेज माँगा था।') }), ...soon.map((o) => h('div', { className: 'row' }, h('span', { textContent: `${o.name}: ${word(o.details.occasion ?? '')}, ${o.due.slice(8)}/${o.due.slice(5, 7)}` }), h('a', { className: 'btn', href: whatsappLink(o.phone, o.lang === 'hi' ? `नमस्ते ${o.name}, पिछले साल आपने हमसे केक लिया था। वह ख़ास दिन फिर आ रहा है। इस बार भी केक बनाएँ?\n${location.origin}/hi/custom-cakes/\n\nDessert Delights` : `Hello ${o.name}, you ordered a cake from us last year, and the day is coming again. Shall we make one this time too?\n${location.origin}/custom-cakes/\n\nDessert Delights`), textContent: T('Message', 'मैसेज') })))),
+  frame(T('Customers', 'ग्राहक'), home, soon.length > 0 && h('section', { className: 'card' }, h('h2', { textContent: T('Celebrations coming up', 'आने वाले ख़ास दिन') }), h('p', { className: 'soft', textContent: T('They asked for a message this year.', 'इन्होंने इस साल मैसेज माँगा था।') }), ...soon.map((o) => h('div', { className: 'row' }, h('span', { textContent: `${o.name}: ${word(o.details.occasion ?? '')}, ${o.due.slice(8)}/${o.due.slice(5, 7)}` }), h('a', { className: 'btn', href: whatsappLink(o.phone, o.lang === 'hi' ? `नमस्ते ${o.name},\n\nपिछले साल आपने हमसे केक लिया था। वह ख़ास दिन फिर आ रहा है। 🎂 इस बार भी केक बनाएँ?\n${location.origin}/hi/\n\nDessert Delights` : `Hello ${o.name},\n\nYou ordered a cake from us last year, and the day is coming again. 🎂 Shall we make this one too?\n${location.origin}/\n\nDessert Delights`), textContent: T('Message', 'मैसेज') })))),
     all.customers.length > 0 ? field(T('Find a customer', 'ग्राहक खोजें'), find) : h('p', { className: 'card soft', textContent: T('Customers are saved here when they order.', 'ऑर्डर करने पर ग्राहक यहाँ अपने आप जुड़ते हैं।') }), list);
 }
 function person(id: number) {
@@ -780,9 +792,18 @@ function signIn() {
   form.addEventListener('submit', async (e) => { e.preventDefault(); try { await send('login', { key: key.value }); await load(); } catch (x) { toast((x as Error).message, true); } });
   app.replaceChildren(h('main', {}, form));
 }
-async function load() { all = await send('all'); alertsOn = canAlert && Notification.permission === 'granted' && Boolean(await phoneNow().catch(() => null)); home(); }
+async function load() { all = renamed(await send('all')); alertsOn = canAlert && Notification.permission === 'granted' && Boolean(await phoneNow().catch(() => null)); home(); }
 // New orders appear by themselves while a main tab is open. Inner screens are left alone, so nothing typed is lost.
-const refresh = async () => { if (!all || document.hidden || back || document.querySelector('.enter')) return; const before = badge(), typing = document.activeElement instanceof HTMLInputElement; const fresh = await send('all').catch(() => null); if (!fresh || back || typing) return; const at = scrollY; all = fresh; home(); scrollTo(0, at); if (badge() > before) toast(T('Something new needs you', 'कुछ नया आया है')); };
+const refresh = async () => { if (!all || document.hidden || back || document.querySelector('.enter')) return; const before = badge(), typing = document.activeElement instanceof HTMLInputElement; const fresh = await send('all').catch(() => null); if (!fresh || back || typing) return; const at = scrollY; all = renamed(fresh); home(); scrollTo(0, at); if (badge() > before) toast(T('Something new needs you', 'कुछ नया आया है')); };
+/** An app left open on the phone keeps its old screens. It reloads itself when a newer one is out, never in the middle of something. */
+const screens = (page: Document) => [...page.querySelectorAll<HTMLScriptElement>('script[type=module][src]')].map((x) => x.getAttribute('src')).join() + page.querySelector('#start')?.textContent;
+const mine = screens(document); let looked = Date.now();
+const newer = async () => {
+  if (!all || document.hidden || back || Date.now() - looked < 600_000) return; looked = Date.now();
+  const page = await fetch('/admin/', { cache: 'no-cache' }).then((r) => (r.ok ? r.text() : '')).catch(() => ''), now = page && screens(new DOMParser().parseFromString(page, 'text/html'));
+  if (now && now !== mine && page.includes('id="start"') && !back && !(document.activeElement instanceof HTMLInputElement)) location.reload();
+};
+setInterval(newer, 60_000); document.addEventListener('visibilitychange', newer);
 setInterval(refresh, 60_000);
 document.addEventListener('visibilitychange', refresh);
 document.documentElement.lang = hi ? 'hi' : 'en-IN';

@@ -27,7 +27,7 @@ const items = [
       {items.map(([q, a, link], i) => <details open={i === 0}><summary><h2>{q}</h2></summary><p>{a}{link && <> <a href={link[1]}>{link[0]}</a></>}</p></details>)}
     </div>
     <p class="lead">{t('Something else?', 'कुछ और पूछना है?')}</p>
-    <div class="btns">{b.whatsapp && <a class="btn" href={whatsappLink(b.whatsapp, t('Hello Dessert Delights, I have a question.', 'नमस्ते Dessert Delights, मुझे कुछ पूछना है।'))}>{t('Ask on WhatsApp', 'WhatsApp पर पूछें')}</a>}<a class="btn second" href={`tel:${b.phone}`}>{t('Call', 'कॉल करें')} {b.phoneDisplay}</a></div>
+    <div class="btns">{b.whatsapp && <a class="btn" href={whatsappLink(b.whatsapp, t('Hello Dessert Delights, I have a question: ', 'नमस्ते Dessert Delights, मुझे यह पूछना है: '))}>{t('Ask on WhatsApp', 'WhatsApp पर पूछें')}</a>}<a class="btn second" href={`tel:${b.phone}`}>{t('Call', 'कॉल करें')} {b.phoneDisplay}</a></div>
   </div></section>
 </Base>
 <style>

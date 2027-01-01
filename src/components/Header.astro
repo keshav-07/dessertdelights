@@ -18,7 +18,7 @@ const other = !translated ? '/hi/' : lang === 'hi' ? here.replace(/^\/hi\//, '/'
     <p>{t('100% vegetarian', '100% शाकाहारी')}<br />{t('Finest ingredients', 'बेहतरीन सामग्री')}</p>
     <nav aria-label={t('Main', 'मुख्य')}>
       {links.map(([name, href]) => <a href={href} aria-current={here === href ? 'page' : undefined}>{name}</a>)}
-      {business.whatsapp && <a class="btn light" href={whatsappLink(business.whatsapp, t('Hello Dessert Delights, I have a question.', 'नमस्ते Dessert Delights, मुझे कुछ पूछना है।'))}>{t('Message us', 'मैसेज करें')}</a>}
+      {business.whatsapp && <a class="btn light" href={whatsappLink(business.whatsapp, t('Hello Dessert Delights, I have a question: ', 'नमस्ते Dessert Delights, मुझे यह पूछना है: '))}>{t('Message us', 'मैसेज करें')}</a>}
     </nav>
     <InstagramLink lang={lang} iconOnly class="head-insta" />
     <a class="language" href={other} lang={t('hi', 'en')} hreflang={t('hi', 'en')}>{t('हिन्दी', 'English')}</a>

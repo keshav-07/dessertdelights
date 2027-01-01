@@ -5,7 +5,8 @@ import { DatabaseSync } from 'node:sqlite';
 import service, { today, type Database } from '../worker/index.ts';
 import { byDay, spentOn, tidy, totals } from '../src/lib/money.ts';
 import { cakesIn, toBuy } from '../src/lib/shopping.ts';
-import { cleanPhone, dueNow, kilosIn, similar, stepMessage, upiLink, weekday } from '../src/lib/shop.ts';
+import { cleanPhone, dueNow, kilosIn, similar, upiLink, weekday } from '../src/lib/shop.ts';
+import { offerMessage, stepMessage, wishMessage } from '../src/lib/messages.ts';
 
 /** The same database engine Cloudflare uses, in memory. */
 function database(): Database {
@@ -150,14 +151,21 @@ test('phone numbers, payments and messages', () => {
   assert.equal(dueNow(owed), 300); assert.equal(dueNow({ ...owed, paid: 300 }), 700); assert.equal(dueNow({ ...owed, price: null, advance: 0 }), 0); assert.equal(dueNow({ ...owed, status: 'ready' }), 1000);
   assert.equal(upiLink({ upi: 'a@b', payee: 'D D', amount: 300, no: 'DD-1001' }), 'upi://pay?pa=a%40b&pn=D%20D&am=300.00&cu=INR&tn=DD-1001');
   const o = { id: 1, name: 'Asha', status: 'quoted' as const, price: 1200, advance: 500, paid: 0, note: '' };
-  assert.match(stepMessage(o, 'https://x.test', 'en', '2 January'), /₹1,200.*₹500 in advance/);
-  assert.match(stepMessage({ ...o, status: 'ready', paid: 500 }, 'https://x.test', 'hi', '2 जनवरी'), /₹700 देना बाक़ी/);
+  assert.match(stepMessage(o, 'https://x.test', 'en', '2 January'), /₹1,200[^]*₹500\* in advance/);
+  assert.match(stepMessage({ ...o, status: 'ready', paid: 500 }, 'https://x.test', 'hi', '2 जनवरी'), /बाक़ी: \*₹700/);
   // Nobody is asked for an advance twice, or for one the owner set to 0.
   const say = (x: object, fresh = '') => stepMessage({ ...o, note: 'Pay advance and share ss', ...x }, 'https://x.test', 'en', '2 January', fresh), begging = /advance|share ss|Please pay/i;
-  assert.match(say({}), /₹500 in advance[^]*share ss/); assert.match(say({ paid: 200 }), /received ₹200[^]*₹300 more/);
+  assert.match(say({}), /₹500\* in advance[^]*share ss/); assert.match(say({ paid: 200 }), /Received: ₹200[^]*₹300\* more/);
   for (const paid of [0, 500, 1200]) for (const status of ['confirmed', 'baking', 'ready', 'done', 'cancelled']) assert.doesNotMatch(say({ status, paid }), begging, `${status} ${paid}`);
-  assert.doesNotMatch(say({ paid: 500 }), begging); assert.doesNotMatch(say({ advance: 0, note: '' }), begging); assert.match(say({ status: 'confirmed', paid: 500 }), /received ₹500/);
+  assert.doesNotMatch(say({ paid: 500 }), begging); assert.doesNotMatch(say({ advance: 0, note: '' }), begging); assert.match(say({ status: 'confirmed', paid: 500 }), /Received: ₹500/);
   assert.match(say({ status: 'confirmed' }, 'Come at 5'), /Come at 5/);
+  // Ready: what is left, where to collect, and no shop address for a delivery.
+  assert.match(say({ status: 'ready', paid: 500, what: 'Mango, 1 Pound' }), /Mango, 1 Pound\nLeft to pay: \*₹700\*[^]*Gajadhar Bhagat Road/); assert.match(say({ status: 'ready', paid: 1200 }), /Paid in full/); assert.doesNotMatch(say({ status: 'ready', delivery: true }), /Gajadhar|directions/);
+  assert.match(say({ status: 'cancelled', paid: 500 }), /about the ₹500/); assert.doesNotMatch(say({ status: 'cancelled' }, 'Sorry, we cannot make it.'), /cancelled/);
+  for (const lang of ['en', 'hi'] as const) for (const status of ['new', 'quoted', 'confirmed', 'baking', 'ready', 'done', 'cancelled'] as const) for (const paid of [0, 500, 1200]) {
+    const text = stepMessage({ ...o, status, paid }, 'https://x.test', lang, 'Saturday'); assert.doesNotMatch(text, /undefined|null|NaN|false|\n\n\n/); assert.ok((status === 'cancelled' || text.includes('https://x.test')) && text.length < 360 && text.endsWith('Dessert Delights'));
+  }
+  for (const text of [wishMessage(o, true, 'https://x.test', 'en', 'Saturday'), wishMessage(o, false, 'https://x.test', 'hi', 'शनिवार'), offerMessage(o, 'https://x.test', 'en')]) assert.match(text, /https:\/\/x\.test/);
 });
 
 test('festival looks come and go by date, and the owner can overrule them', async () => {

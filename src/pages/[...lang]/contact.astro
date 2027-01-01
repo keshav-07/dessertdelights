@@ -12,7 +12,7 @@ const lang = toLang(Astro.params.lang), t = translator(lang), to = linker(lang);
 <Base lang={lang} title={t('Contact and directions | Dessert Delights, Naugachhia', 'संपर्क और रास्ता | Dessert Delights, नवगछिया')} description={t(`Call or message Dessert Delights on ${b.phoneDisplay}. ${b.street}, ${b.town}. Open ${b.hours}.`, `Dessert Delights को ${b.phoneDisplay} पर कॉल या मैसेज करें। ${b.addressHi}। समय: ${b.hoursHi}।`)}>
   <section class="band bare contact"><div class="wrap grid"><div class="card">
     <h1>{t('Contact', 'संपर्क')}</h1>
-    <div class="btns top">{b.whatsapp && <a class="btn" href={whatsappLink(b.whatsapp, t('Hello Dessert Delights, I have a question.', 'नमस्ते Dessert Delights, मुझे कुछ पूछना है।'))}>{t('Message on WhatsApp', 'WhatsApp पर मैसेज करें')}</a>}<a class="btn second" href={`tel:${b.phone}`}>{t('Call', 'कॉल करें')}</a><a class="btn second" href={b.directions}>{t('Location', 'लोकेशन')}</a><InstagramLink lang={lang} /></div>
+    <div class="btns top">{b.whatsapp && <a class="btn" href={whatsappLink(b.whatsapp, t('Hello Dessert Delights, I have a question: ', 'नमस्ते Dessert Delights, मुझे यह पूछना है: '))}>{t('Message on WhatsApp', 'WhatsApp पर मैसेज करें')}</a>}<a class="btn second" href={`tel:${b.phone}`}>{t('Call', 'कॉल करें')}</a><a class="btn second" href={b.directions}>{t('Location', 'लोकेशन')}</a><InstagramLink lang={lang} /></div>
     <dl>
       <div><dt>{t('WhatsApp and phone', 'WhatsApp और फ़ोन')}</dt><dd><a href={`tel:${b.phone}`}>{b.phoneDisplay}</a></dd></div>
       <div><dt>{t('Open', 'समय')}</dt><dd data-text="hours">{t(b.hours, b.hoursHi)}</dd></div>

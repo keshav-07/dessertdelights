@@ -6,9 +6,10 @@ export interface CakeOrder {
   /** Empty when the customer wants help choosing. */
   flavour?: string;
   name: string; size: string; idea: string; photo: string; handover: string;
+  /** The customer. */
+  who?: string;
   /** Needed sooner than the usual notice. */
   rush?: boolean;
-  /** Link that opens the designer showing this exact cake. */
 }
 
 /** Local calendar date as YYYY-MM-DD (never UTC, which is a day behind in the Indian morning). */
@@ -47,26 +48,28 @@ export function dateProblem(iso: string, today: string, fullDates: readonly stri
   return '';
 }
 
-/** Answers arrive already worded in the page's language. */
+/** Answers arrive already worded in the page's language. What the customer left open is asked in one line, not listed answer by answer. */
 export function cakeMessage(o: CakeOrder, lang: Lang = 'en'): string {
-  const hi = lang === 'hi';
-  const help = hi ? 'चुनने में मदद करें' : 'Help me choose';
+  const hi = lang === 'hi', help = hi ? 'चुनने में मदद करें' : 'Help me choose';
   const lines: [string, string, string][] = [
-    ['Occasion', 'अवसर', o.occasion],
+    ['Name', 'नाम', (o.who ?? '').trim()],
     ['Date', 'तारीख़', niceDate(o.date, lang)],
+    ['Occasion', 'अवसर', o.occasion],
+    ['Flavour', 'फ़्लेवर', o.flavour || help],
+    ['Size', 'साइज़', o.size.trim() || help],
     ['Shape', 'आकार', `${o.shape}${o.tiers ? `, ${o.tiers}` : ''}`],
     ['Colour', 'रंग', o.colour],
-    ['Flavour', 'फ़्लेवर', o.flavour || help],
-    ['Name or message', 'नाम या संदेश', o.name.trim() || (hi ? 'कुछ नहीं' : 'None')],
-    ['Size', 'साइज़', o.size.trim() || help],
+    ['Write on the cake', 'केक पर लिखना है', o.name.trim()],
     ['Idea', 'आइडिया', o.idea.trim()],
     ['Photo', 'फ़ोटो', o.photo],
     ['Pickup or delivery', 'पिकअप या डिलीवरी', o.handover],
   ];
+  const open = lines.filter(([, , answer]) => answer === help).map(([en, inHindi]) => (hi ? inHindi : en.toLowerCase()));
   return [
-    hi ? 'नमस्ते Dessert Delights, मुझे एक केक चाहिए।' : 'Hello Dessert Delights, I would like a cake.', '',
-    ...lines.filter(([, , answer]) => answer).map(([en, inHindi, answer]) => `${hi ? inHindi : en}: ${answer}`), '',
-    o.rush ? (hi ? 'मुझे केक जल्दी चाहिए। कृपया बताएँ कि बन पाएगा या नहीं, और क़ीमत भी।' : 'I need it at short notice. Please tell me if you can make it, and the price.') : hi ? 'कृपया क़ीमत बताएँ और यह भी कि इस तारीख़ पर केक मिल सकता है या नहीं।' : 'Please confirm the price and whether this date is available.',
+    hi ? 'नमस्ते Dessert Delights, मुझे एक कस्टम केक चाहिए।' : 'Hello Dessert Delights, I would like a custom cake.', '',
+    ...lines.filter(([, , answer]) => answer && answer !== help).map(([en, inHindi, answer]) => `${hi ? inHindi : en}: ${answer}`), '',
+    ...(open.length ? [`${hi ? 'इन्हें चुनने में मेरी मदद करें' : 'Please help me choose'}: ${open.join(', ')}`] : []),
+    o.rush ? (hi ? 'मुझे केक जल्दी चाहिए। कृपया बताएँ कि बन पाएगा या नहीं, और क़ीमत भी।' : 'I need it at short notice. Please tell me if you can make it, and the price.') : hi ? 'कृपया क़ीमत बताएँ और यह भी कि इस तारीख़ पर केक मिल सकता है या नहीं।' : 'Please tell me the price, and if this date is available.',
   ].join('\n');
 }
 

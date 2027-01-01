@@ -31,6 +31,8 @@ export const plain = (s: string) => s.normalize('NFD').replace(/\u093c/g, '');
 /** The price list with the owner's own prices in place of the ones above: 1, 2 and 3 pounds, then the Bento cake. */
 export const priced = (own: Record<string, number[]> | undefined): CakeProduct[] => cakeCatalogue.map((c) => ({ ...c, prices: c.prices.map((p, i) => ({ ...p, rupees: own?.[c.name]?.[i] ?? p.rupees })), bento: own?.[c.name]?.[3] ?? c.bento }));
 /** The flavour behind a name in a cart, in either language, Bento or not. */
+/** Words saved under a cake's old name, in its name today. */
+export const nameNow = (v: string) => cakeCatalogue.reduce((text, c) => (c.was ?? []).reduce((x, old) => x.replaceAll(old, /[a-z]/i.test(old) ? c.name : c.nameHi), text), v);
 export const flavourOf = (name: string, list = cakeCatalogue) => { const own = plain(name.replace(/^(?:Bento|बेंटो) /, '')); return list.find((c) => [c.name, c.nameHi, ...(c.was ?? [])].some((n) => plain(n) === own)); };
 /** What one cake in a cart costs. Undefined when it is not one of ours. */
 export function unitPrice(name: string, size: string, list = cakeCatalogue): number | undefined {

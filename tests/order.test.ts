@@ -8,7 +8,7 @@ const order = { occasion: 'Birthday', date: '2027-02-14', shape: 'Heart', tiers:
 test('message keeps every answer and fills the gaps', () => {
   const text = cakeMessage(order);
   assert.match(text, /Date: Sunday,? 14 February,? 2027/);
-  assert.match(text, /Shape: Heart\nColour: Mint\nFlavour: Help me choose\nName or message: Aarav\nSize: Help me choose/);
+  assert.match(text, /Shape: Heart\nColour: Mint\nWrite on the cake: Aarav[^]*Please help me choose: flavour, size/);
   assert.match(cakeMessage({ ...order, flavour: 'Rasmalai' }), /Flavour: Rasmalai\n/);
   assert.doesNotMatch(cakeMessage({ ...order, idea: '', photo: '' }), /Idea|Photo/);
 });
@@ -42,7 +42,7 @@ test('lettering is readable on every cake colour', () => {
 });
 test('Hindi order is Hindi throughout', () => {
   const text = cakeMessage({ ...order, occasion: 'जन्मदिन', shape: 'दिल', colour: 'आसमानी', name: 'प्रिया', idea: '', photo: 'नहीं', handover: 'पिकअप' }, 'hi');
-  assert.match(text, /नाम या संदेश: प्रिया/);
+  assert.match(text, /केक पर लिखना है: प्रिया/);
   assert.match(text, /फ़रवरी|फरवरी/);
   assert.doesNotMatch(text.replace('Dessert Delights', ''), /[a-z]/i);
   for (const choice of [...shapes, ...occasions, ...colours.map((c) => c.name)]) assert.ok(hindi[choice], choice);
