@@ -1,12 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readWords, wordsOf } from '../src/data/cake-about.ts';
 import { cakeCatalogue, cakeFlavours, cartOrder } from '../src/data/cake-catalogue.ts';
 import { products } from '../src/data/products.ts';
 
 test('confirmed cake catalogue has all 13 flavours and exact supplied prices', () => {
   assert.deepEqual(cakeCatalogue.map((cake) => cake.name), [
     'Vanilla', 'Pineapple', 'Butterscotch', 'Blueberry', 'Mango',
-    'Chocolate mousse', 'Mocha coffee', 'Whipped ganache', 'Chocolate truffle',
+    'Chocolate mousse', 'Mocha coffee', 'Chocolate fudge', 'Chocolate truffle',
     'Rasmalai', 'Black forest', 'White forest', 'Red velvet',
   ]);
   assert.deepEqual(cakeCatalogue.map((cake) => cake.prices.map((price) => price.rupees)), [
@@ -36,7 +37,18 @@ test('a cart order is added up from our own prices, never from the amounts sent 
   assert.equal(cartOrder('• Unknown — 2 Pounds × 1 = ₹5'), null); assert.equal(cartOrder('Two boxes of cookies'), null); assert.equal(cartOrder(undefined), null);
 });
 
+test('orders placed before a flavour was renamed still match', () => {
+  assert.deepEqual(cartOrder('• Whipped ganache — 1 Pound × 1 = ₹650')?.items, [{ flavour: 'Chocolate fudge', pounds: 1, count: 1 }]);
+  assert.equal(cartOrder('• बेंटो व्हिप्ड गनाश — ½ पाउंड × 1 = ₹380')?.total, 380);
+});
+
 test('Hindi orders saved with the older spelling still match', () => {
   for (const name of ['ब्लैक फॉरेस्ट', 'ब्लैक फ़ॉरेस्ट']) assert.equal(cartOrder(`• ${name} — 1 पाउंड × 2 = ₹1,100`)?.total, 1100);
   assert.ok(cartOrder('• बेंटो चॉकलेट ट्रफल — ½ पाउंड × 1 = ₹380'));
+});
+
+test('every cake says what it is made of, in both languages, and the owner can rewrite it', () => {
+  for (const { name } of cakeCatalogue) { const w = wordsOf(name); assert.ok(w.line && w.lineHi && w.line.length <= 80 && w.lineHi.length <= 80, name); assert.ok(w.about.length <= 200 && w.aboutHi.length <= 220 && w.aboutHi, name); }
+  const own = { Mango: { line: 'Mango and cream', about: 'New', lineHi: '', aboutHi: '' } };
+  assert.deepEqual(readWords(wordsOf('Mango', own), true), { line: 'Mango and cream', about: 'New' }); assert.match(readWords(wordsOf('Vanilla', own), true).line, /वनीला/);
 });

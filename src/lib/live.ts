@@ -8,7 +8,7 @@ export interface Question { q: string; a: string; qh: string; ah: string }
 export interface Story { before: string; after: string; title: string; hi: string }
 export interface Site {
   texts?: Record<string, { en: string; hi: string }>; pictures?: Record<string, string>; fullDates?: string[]; daysOff?: number[]; openDates?: string[]; flavours?: { en: string; hi: string }[]; news?: string; newsHi?: string;
-  sections?: Sections; questions?: Question[] | null; perKg?: number; festival?: import('./festival.ts').Choice; stories?: Story[]; cakePrices?: Record<string, number[]>; cakesOff?: string[]; coupons?: boolean;
+  sections?: Sections; questions?: Question[] | null; perKg?: number; festival?: import('./festival.ts').Choice; stories?: Story[]; cakePrices?: Record<string, number[]>; cakesOff?: string[]; cakeAbout?: import('../data/cake-about.ts').OwnWords; coupons?: boolean;
   items: Item[]; reviews: { name: string; stars: number; text: string; month: string }[];
 }
 export const site: Promise<Site | null> = fetch('/api/site', { signal: AbortSignal.timeout(8000) }).then((r) => (r.ok ? r.json() : null)).catch(() => null);

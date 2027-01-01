@@ -1,4 +1,5 @@
 ---
+import InstagramLink from './InstagramLink.astro';
 import { business as b } from '../config/business.ts';
 import { linker, translator, type Lang } from '../lib/i18n.ts';
 import { moments } from '../data/moments.ts';
@@ -8,6 +9,7 @@ const t = translator(lang), to = linker(lang);
 ---
 <footer class="dark">
   <div class="wrap">
+    <div class="follow"><p><b>{t('Follow us on Instagram', 'इंस्टाग्राम पर फ़ॉलो करें')}</b> {t('for daily updates and offers.', 'रोज़ के अपडेट और ऑफ़र के लिए।')}</p><InstagramLink lang={lang} label={t('Follow us', 'फ़ॉलो करें')} /></div>
     <div><h2>Dessert Delights</h2><p>{t('Homemade and 100% vegetarian, with the finest ingredients.', 'सब कुछ घर का बना, 100% शाकाहारी, बेहतरीन सामग्री से।')}</p></div>
     <address>{t(`${b.street}, ${b.landmark}, ${b.town}, ${b.state}\u00a0${b.postcode}`, b.addressHi)}<br /><span data-text="hours">{t(b.hours, b.hoursHi)}</span><br /><a href={`tel:${b.phone}`}>{b.phoneDisplay}</a></address>
     <ul><li><a href={to('/')}>{t('Home', 'होम')}</a></li><li><a href={to('/menu/')}>{t('Menu', 'मेन्यू')}</a></li><li><a href={to('/cakes/')}>{t('Our cakes', 'हमारे केक')}</a></li><li><a href={to('/custom-cakes/')}>{t('Design a cake', 'केक डिज़ाइन करें')}</a></li><li><a href={to('/shruti/')}>{t('Meet Shruti', 'श्रुति से मिलिए')}</a></li><li><a href={to('/questions/')}>{t('Questions', 'सवाल-जवाब')}</a></li><li><a href={to('/before-you-cut/')}>{t('Cake safety', 'केक सुरक्षा')}</a></li><li><a href={b.directions}>{t('Location', 'लोकेशन')}</a></li><li><a href={b.instagram} target="_blank" rel="noopener">{t('Instagram', 'इंस्टाग्राम')}</a></li><li><a href={to('/contact/')}>{t('Contact', 'संपर्क')}</a></li><li><a href={to('/privacy/')}>{t('Privacy', 'गोपनीयता')}</a></li><li><a href={to('/order/')}>{t('Track order', 'ऑर्डर की स्थिति')}</a></li><li><a href={to('/again/')}>{t('Order again', 'फिर से मँगाएँ')}</a></li></ul>
@@ -18,6 +20,7 @@ const t = translator(lang), to = linker(lang);
 <style>
   footer { background: var(--maroon-deep); padding-block: 40px 24px; }
   .wrap { display: grid; gap: 24px; } h2 { font-size: 26px; margin-bottom: 6px; } address { font-style: normal; }
+  .follow { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 24px; padding-bottom: 24px; border-bottom: 1px solid var(--control); } .follow p { flex: 1 1 200px; margin: 0; font-size: 17px; } .follow b { display: block; } @media (min-width: 700px) { .follow { grid-column: 1 / -1; } .follow b { display: inline; } }
   li a, address a { display: inline-block; padding-block: 10px; }
   ul { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid var(--control); padding-top: 12px; }
   .moments { display: flex; flex-wrap: wrap; gap: 0 22px; padding-top: 12px; border-top: 1px solid var(--control); } .moments a { padding-block: 11px; } @media (min-width: 700px) { .moments { grid-column: 1 / -1; } }

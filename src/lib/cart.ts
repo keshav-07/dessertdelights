@@ -1,5 +1,6 @@
 /** Shared by the cart and the pages that fill it. */
 import type { CakeProduct } from '../data/cake-catalogue.ts';
+import { readWords, wordsOf, type OwnWords } from '../data/cake-about.ts';
 import type { Site } from './live.ts';
 
 /** Asks again for the owner's prices, past the browser's own copy. */
@@ -10,6 +11,10 @@ export function showPrices(list: CakeProduct[], within: ParentNode = document) {
     const cake = list.find((c) => c.name === el.dataset.priceOf), at = el.dataset.at!;
     if (cake) el.textContent = `₹${(at === 'bento' ? cake.bento : cake.prices[Number(at)]!.rupees).toLocaleString('en-IN')}`;
   }
+}
+/** Puts the owner's own descriptions in place: data-words-of="Mango" data-words="line" (or "about"). */
+export function showWords(own: OwnWords | undefined) {
+  if (own) for (const el of document.querySelectorAll<HTMLElement>('[data-words-of]')) if (own[el.dataset.wordsOf!]) el.textContent = readWords(wordsOf(el.dataset.wordsOf!, own), document.documentElement.lang === 'hi')[el.dataset.words as 'line' | 'about'];
 }
 /** The name and number used for the last order, kept on this phone only. */
 export const me = {

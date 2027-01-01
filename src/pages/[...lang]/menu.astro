@@ -45,12 +45,13 @@ const lang = toLang(Astro.params.lang), t = translator(lang), to = linker(lang);
         </li>
       ))}
     </ul>
-    <section class="menu-cake-prices" aria-labelledby="cake-prices-title">
+  </div></section>
+  <section class="band bare menu-cake-prices" aria-labelledby="cake-prices-title">
+    <CakeCatalogue lang={lang} special={false}>
       <h2 id="cake-prices-title">{t('Regular cake flavours and prices', 'सामान्य केक के फ़्लेवर और क़ीमत')}</h2>
       <p class="lead" style="margin-bottom: 20px">{t('Choose a weight to see its price.', 'सही क़ीमत देखने के लिए वज़न चुनें।')}</p>
-      <CakeCatalogue lang={lang} special={false} />
-    </section>
-  </div></section>
+    </CakeCatalogue>
+  </section>
 </Base>
 <style>
   li :global(dl div) { padding-block: 10px; border-top: 1px solid #efbfc0; overflow: hidden; } li :global(dl dt) { font-weight: 700; } li :global(dl small) { display: block; font-weight: 400; font-size: 14px; color: var(--ink-muted); } li :global(dl dd) { display: flex; justify-content: space-between; gap: 12px; } li :global(dl img) { float: left; margin-right: 12px; border-radius: 12px; object-fit: cover; }
@@ -64,6 +65,5 @@ const lang = toLang(Astro.params.lang), t = translator(lang), to = linker(lang);
   h2 { font-size: clamp(21px, 6.4vw, 24px); margin-bottom: 10px; } .btn { padding-inline: 16px; }
   @media (min-width: 740px) { ul { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; } }
   @media (min-width: 1040px) { ul { gap: 20px; } li { grid-template-columns: 160px minmax(0, 1fr); gap: 24px; padding: 20px; } h2 { font-size: 30px; } }
-.menu-cake-prices, .menu-bento { margin-top: clamp(42px, 7vw, 76px); }
-  .menu-cake-prices h2, .menu-bento h2 { margin-bottom: 10px; }
+  .menu-cake-prices h2 { margin-bottom: 10px; }
 </style>

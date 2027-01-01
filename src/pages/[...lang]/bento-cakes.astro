@@ -17,11 +17,11 @@ const lang = toLang(Astro.params.lang), t = translator(lang), to = linker(lang);
         <BentoEnquiry lang={lang} />
       </div>
     </div>
-    <section class="flavours">
+  </div></section>
+  <section class="band white flavours"><div class="wrap">
       <h2>{t('Choose from 13 flavours', '13 फ़्लेवर में से चुनें')}</h2>
       <p class="lead">{t('Tap a flavour to choose it.', 'चुनने के लिए फ़्लेवर दबाएँ।')}</p>
       <ul>{cakeCatalogue.map((cake) => <li data-bento-flavour={cake.name}><button type="button"><img src={`/${cake.image}`} alt="" loading="lazy" /><span><b>{t(cake.name, cake.nameHi)}</b><span data-price-of={cake.name} data-at="bento">₹{cake.bento.toLocaleString('en-IN')}</span></span></button></li>)}</ul>
-    </section>
   </div></section>
 </Base>
 <style>
@@ -30,7 +30,6 @@ const lang = toLang(Astro.params.lang), t = translator(lang), to = linker(lang);
 .intro > img { width:100%; height:auto; max-height:520px; aspect-ratio:1 / 1; object-fit:cover; border-radius:24px; background:var(--photo); }
 .eyebrow { color:var(--maroon); font-weight:700; letter-spacing:.04em; }
 h1 { margin:6px 0 12px; }
-.flavours { margin-top:clamp(44px,7vw,76px); }
 .flavours ul { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
 .flavours li { min-width:0; } .flavours ul { margin-top:16px; } .flavours button { display:flex; align-items:center; gap:10px; width:100%; height:100%; padding:10px; border:2px solid transparent; border-radius:16px; background:#fffc; box-shadow:var(--shadow-sm); color:var(--maroon); text-align:left; cursor:pointer; } .flavours button[aria-pressed='true'] { border-color:var(--cherry); background:#ffe6e0; } .flavours button > span { display:grid; gap:4px; min-width:0; font:700 16px/1.2 var(--text); }
 .flavours li img { width:68px; height:68px; object-fit:contain; border-radius:10px; background:var(--photo); }

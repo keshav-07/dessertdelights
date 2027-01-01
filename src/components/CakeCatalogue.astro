@@ -1,4 +1,5 @@
 ---
+import { readWords, wordsOf } from '../data/cake-about.ts';
 import { cakeCatalogue } from '../data/cake-catalogue.ts';
 import { business as b } from '../config/business.ts';
 import { translator, type Lang } from '../lib/i18n.ts';
@@ -14,6 +15,7 @@ const t = translator(lang), to = linker(lang);
     <div><strong data-cart-count>0</strong> <span>{t('items in your cart', 'आइटम आपके कार्ट में')}</span><span class="cart-total" data-cart-total>₹0</span></div>
     <button class="btn cart-view" type="button" data-cart-view>{t('View cart', 'कार्ट देखें')}</button>
   </div>
+  <div class="sheet"><slot />
   <div class="catalogue-grid">
     {cakeCatalogue.map((cake) => (
       <article class="cake-card" data-cake-name={t(cake.name, cake.nameHi)} data-flavour={cake.name}>
@@ -22,6 +24,7 @@ const t = translator(lang), to = linker(lang);
         </a>
         <div class="cake-body">
           <h3><a class="product-title" href={to(`/cake/${cake.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}/`)}>{t(cake.name, cake.nameHi)}</a></h3>
+          <p class="made-of" data-words-of={cake.name} data-words="line">{readWords(wordsOf(cake.name), lang === 'hi').line}</p>
           <p class="price" aria-live="polite">₹{cake.prices[0].rupees.toLocaleString('en-IN')}</p>
           <fieldset><legend>{t('Cake weight', 'केक का वज़न')}</legend>
             <div class="weights">{cake.prices.map((price, i) => <label><input type="radio" name={`weight-${cake.image}`} value={i} checked={i === 0} data-price={price.rupees} data-size={t(price.size, price.sizeHi)} aria-label={t(price.size, price.sizeHi)} /><span aria-hidden="true"><b>{parseInt(price.size)}</b>{t('pound', 'पाउंड')}</span></label>)}</div>
@@ -31,13 +34,13 @@ const t = translator(lang), to = linker(lang);
         </div>
       </article>
     ))}
-  </div>
-  {special && <div class="special">
+  </div></div>
+  {special && <div class="special sheet white">
     <h2>{t('Something more special', 'कुछ और ख़ास')}</h2>
     <div class="special-two">
       <article class="offer" id="bento-cakes">
         <a href={to('/bento-cakes/')} tabindex="-1" aria-hidden="true"><img src="/bento.webp" alt="" width="900" height="600" loading="lazy" decoding="async" /></a>
-        <div><h3>{t('Bento cakes', 'बेंटो केक')}</h3><p>{t('A small cake in a gift box, mostly 250-300 g. Choose from 13 flavours.', 'गिफ़्ट बॉक्स में छोटा सा केक, ज़्यादातर 250-300 ग्राम। 13 फ़्लेवर में से चुनें।')}</p>
+        <div><h3>{t('Bento cakes', 'बेंटो केक')}</h3><p>{t('A small cake in a gift box, mostly 250-300\u00a0g. Choose from 13 flavours.', 'गिफ़्ट बॉक्स में छोटा सा केक, ज़्यादातर 250-300 ग्राम। 13 फ़्लेवर में से चुनें।')}</p>
         <p class="from" data-bento-from>{t(`From ₹${Math.min(...cakeCatalogue.map((c) => c.bento))}`, `₹${Math.min(...cakeCatalogue.map((c) => c.bento))} से शुरू`)}</p><a class="btn wide" href={to('/bento-cakes/')}>{t('Choose a Bento cake', 'बेंटो केक चुनें')}</a></div>
       </article>
       <article class="offer">
@@ -90,7 +93,7 @@ const t = translator(lang), to = linker(lang);
   import { couponOff, type Coupon } from '../lib/coupon.ts';
   import { cleanPhone, clock, isDayOff } from '../lib/shop.ts';
   import { site, type Site } from '../lib/live.ts';
-  import { freshSite, keepOrder, me } from '../lib/cart.ts';
+  import { freshSite, keepOrder, me, showWords } from '../lib/cart.ts';
   import { addDays, dateProblem, firstDay, isoDate, isRush, rushNote, whatsappLink } from '../lib/order.ts';
   import { flavourOf, plain, priced, unitPrice } from '../data/cake-catalogue.ts';
   type CartItem = { key: string; name: string; size: string; price: number; quantity: number };
@@ -167,7 +170,7 @@ const t = translator(lang), to = linker(lang);
       itemsBox.replaceChildren(...items.map((item) => {
         const make = (tag: string, look: string, words = '') => { const el = document.createElement(tag); el.className = look; el.textContent = words; return el; };
         const li = make('li', 'cart-line'), pic = document.createElement('img'), steps = make('div', 'cart-steps');
-        pic.src = [...root.querySelectorAll<HTMLElement>('.cake-card')].find((c) => c.dataset.cakeName === item.name)?.querySelector('img')?.src ?? '/bento.webp'; pic.alt = ''; pic.width = pic.height = 72;
+        pic.src = [...root.querySelectorAll<HTMLElement>('.cake-card')].find((c) => c.dataset.flavour === (/^(?:Bento|बेंटो) /.test(item.name) ? '' : flavourOf(item.name)?.name))?.querySelector('img')?.src ?? '/bento.webp'; pic.alt = ''; pic.width = pic.height = 72;
         steps.append(button('−', hi ? `${item.name}: एक कम करें` : `${item.name}: one less`, '', () => { item.quantity--; }), make('b', '', String(item.quantity)), button('+', hi ? `${item.name}: एक और` : `${item.name}: one more`, '', () => { item.quantity++; }));
         const info = make('div', 'cart-info'); info.append(make('strong', '', item.name), make('span', gone(item) ? 'cart-gone' : '', gone(item) ? (hi ? 'अभी उपलब्ध नहीं' : 'Not available now') : item.size));
         li.append(pic, info, make('b', 'cart-price', money(item.price * item.quantity)), steps, button(hi ? 'हटाएँ' : 'Remove', hi ? `${item.name} हटाएँ` : `Remove ${item.name}`, 'cart-remove', () => { item.quantity = 0; })); return li;
@@ -204,7 +207,7 @@ const t = translator(lang), to = linker(lang);
     // The owner's own prices, flavours that are off and closed days.
     const useSite = (now: Site | null) => {
       if (!now) return;
-      const list = priced(now.cakePrices);
+      const list = priced(now.cakePrices); showWords(now.cakeAbout);
       off = now.cakesOff ?? []; couponsOn = Boolean(now.coupons); free = (day) => !now.fullDates?.includes(day) && !isDayOff(day, now);
       for (const card of root.querySelectorAll<HTMLElement>('.cake-card')) { const cake = list.find((c) => c.name === card.dataset.flavour)!; card.querySelectorAll<HTMLInputElement>('.weights input').forEach((x, i) => { x.dataset.price = String(cake.prices[i]!.rupees); }); card.querySelector('.price')!.textContent = money(Number(chosen(card).dataset.price)); }
       const from = money(Math.min(...list.map((c) => c.bento))); const fromLine = root.querySelector('[data-bento-from]'); if (fromLine) fromLine.textContent = hi ? `${from} से शुरू` : `From ${from}`;
@@ -295,6 +298,7 @@ const t = translator(lang), to = linker(lang);
   .cake-card:last-child:nth-child(6n + 1):nth-child(4n + 1) { grid-column:1 / -1; display:grid; grid-template-columns:1fr 1fr; align-items:center; width:100%; max-width:600px; justify-self:center; } .cake-card:last-child:nth-child(6n + 1):nth-child(4n + 1) .cake-photo { align-self:stretch; aspect-ratio:auto; min-width:0; min-height:200px; position:relative; } .cake-card:last-child:nth-child(6n + 1):nth-child(4n + 1) img { position:absolute; inset:0; object-fit:contain; } .cake-card:last-child:nth-child(6n + 1):nth-child(4n + 1) .cake-photo { background:linear-gradient(rgb(249, 220, 214) 20%,rgb(239, 208, 199) 80%); }
   @media(hover:hover) { .cake-card:hover { transform:translateY(-4px); box-shadow:var(--shadow); } .cake-card:hover .cake-photo img { transform:scale(1.05); } }
   .cake-body { display:flex; flex:1; flex-direction:column; padding:14px 10px 12px; text-align:center; } h3 { font:400 clamp(18px,4.6vw,23px)/1.2 var(--display); margin:0; color:var(--maroon); }
+  .made-of { margin:5px 0 6px; color:var(--ink-muted); font-size:14px; line-height:1.35; text-wrap:balance; }
   .price { margin:auto 0 0; padding-top:4px; color:var(--cherry); font-size:22px; font-weight:800; line-height:1.3; }
   fieldset { min-width:0; margin:8px 0 12px; padding:0; border:0; } legend { width:100%; margin-bottom:6px; padding:0; color:var(--ink-muted); font-size:14px; }
   .weights { display:grid; grid-template-columns:repeat(3,1fr); gap:5px; } .weights label { position:relative; display:block; cursor:pointer; } .weights input { position:absolute; inset:0; width:100%; height:100%; margin:0; opacity:0; cursor:pointer; }
@@ -306,10 +310,10 @@ const t = translator(lang), to = linker(lang);
   .cart-view { white-space:nowrap; } .add-cart { width:100%; }
   .cart-dock { position:fixed; z-index:1000; left:0; right:0; bottom:0; display:flex; align-items:center; justify-content:space-between; gap:16px; padding:12px max(16px,env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left)); background:rgba(255,255,255,.97); border-top:1px solid var(--line); box-shadow:0 -8px 28px rgba(48,20,24,.13); backdrop-filter:blur(12px); }
   .cart-dock[hidden] { display:none; } .dock-summary { color:var(--maroon); font-size:14px; font-weight:700; } .dock-continue { min-width:132px; border-radius:999px; padding:13px 22px; font-weight:700; }
-  .special { margin-top:clamp(36px,6vw,64px); } .special h2 { margin-bottom:18px; } .special-two { display:grid; gap:16px; }
+  .special h2 { margin-bottom:18px; } .special-two { display:grid; gap:16px; }
   .offer { display:flex; flex-direction:column; overflow:hidden; border-radius:var(--card-r); background:linear-gradient(160deg,#fff,#ffe9e3); box-shadow:var(--shadow-sm); } .offer > a { display:block; } .offer > a > img { display:block; width:100%; height:auto; aspect-ratio:16 / 10; object-fit:cover; } .offer .made { overflow:hidden; } .offer .made :global(.cat img) { aspect-ratio:16 / 10; border-radius:0; }
   .offer > div { display:flex; flex:1; flex-direction:column; gap:8px; padding:18px; } .offer h3 { margin:0; font-size:26px; } .offer .from { margin:2px 0 8px; color:var(--maroon); font-size:19px; font-weight:800; } .offer .btn { margin-top:auto; font-size:16px; }
-  .cart-panel { max-width:1040px; margin:28px auto 0; padding:clamp(18px,3vw,32px); border-radius:var(--card-r); background:linear-gradient(165deg,#fff,#fff1ec); box-shadow:var(--shadow); scroll-margin-top:100px; } .cart-panel[hidden] { display:none; }
+  .cart-panel { width:calc(100% - 16px); max-width:1040px; margin:22px auto 0; border:2px solid var(--ring-b); padding:clamp(18px,3vw,32px); border-radius:var(--card-r); background:linear-gradient(165deg,#fff,#fff1ec); box-shadow:var(--shadow); scroll-margin-top:100px; } .cart-panel[hidden] { display:none; }
   .cart-heading { display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; } .cart-heading h3 { margin:0; font-size:28px; } .close-cart { display:grid; place-items:center; width:44px; height:44px; border:0; border-radius:50%; background:#ffe3dc; color:var(--maroon); font-size:26px; line-height:1; cursor:pointer; }
   .empty-cart { color:var(--ink-muted); } .empty-cart[hidden], .cart-footer[hidden] { display:none; } .cart-items { display:grid; gap:12px; margin:0; padding:0; list-style:none; align-content:start; }
   /* The rows are made by the script, so these styles have to reach past this component. */

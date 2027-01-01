@@ -7,9 +7,11 @@
   --insta:linear-gradient(120deg,#ffc3ae,#fda7a8 50%,#f6a5c4);
   --hero:radial-gradient(60% 70% at 12% 12%,#ffe3cf 0,transparent 70%),radial-gradient(60% 80% at 92% 22%,#fbc4cf 0,transparent 72%),linear-gradient(#fff4ea,#fdeceb);
   --promise:radial-gradient(70% 120% at 0 100%,#b52a4d 0,transparent 70%),linear-gradient(120deg,#7c1230,#600919);
-  --s-cream:linear-gradient(#fdeceb,#fffaf0);
-  --s-band:linear-gradient(#fffaf0,#fde3dc);
-  --s-white:linear-gradient(#fffaf0,#fdeceb);
+  --page:#f6cfcb;
+  --sheet-line:#edb9b6;
+  --s-cream:linear-gradient(#fffaf3,#fff1ec);
+  --s-band:linear-gradient(#fff9f2,#ffeee8);
+  --s-white:linear-gradient(#fff,#fff4ef);
   --photo:linear-gradient(170deg,#fff6ea,#fbccd0);
   --photo-r:50% 50% 22px 22px;
   --card-r:22px;
@@ -21,8 +23,15 @@
   --foot:linear-gradient(#450e14,#2f070d);
 }
 body{background:#fde9e4}
+/* Every section is its own sheet of paper on a deeper pink page, so it is plain where one ends and the next begins.
+   .band holds a .wrap; .sheet is the same box for anything else; .bare is a section whose parts are sheets themselves. */
+#main{padding-bottom:clamp(14px,2.4vw,30px);background:var(--page)}
+.band,.sheet{--edge:12px;width:calc(100% - 16px);max-width:1280px;margin:14px auto 0;border:1px solid var(--sheet-line);border-radius:26px;box-shadow:var(--shadow-sm);overflow:clip;scroll-margin-top:14px}
+.sheet{padding:34px var(--edge)}
+.band.bare{width:auto;max-width:none;margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;overflow:visible}
+@media(min-width:700px){.band,.sheet{--edge:clamp(24px,3.4vw,48px);width:calc(100% - 48px);margin-top:clamp(22px,2.4vw,30px);border-radius:36px}.sheet{padding-block:clamp(44px,5vw,64px)}}
 .dark{background:var(--maroon)}.hero{background:var(--hero)}.promise.dark{background:var(--promise)}footer.dark{background:var(--foot)!important}
-.band{background:var(--s-band)}.band.cream{background:var(--s-cream)}.band.white{background:var(--s-white)}
+.band,.sheet{background:var(--s-band)}.band.cream{background:var(--s-cream)}.band.white,.sheet.white{background:var(--s-white)}.band.promise{border-color:transparent;background:var(--promise)}
 .btn{border-radius:999px;border-color:transparent;background:var(--btn) border-box}.btn:hover{background:var(--btn-hover) border-box}
 .btn.second{border-color:var(--maroon);background:#fffc}.btn.light{border-color:transparent;background:linear-gradient(#fff,#fff0d8) border-box}.btn.light:hover{background:#fff}
 .chip span{border-radius:999px}.field input:not([type=radio]),.field textarea{border-radius:14px}
@@ -40,7 +49,7 @@ body{background:#fde9e4}
 picture{display:contents}
 
 /* Phones: stacked buttons share one width, and sections sit a little closer. */
-@media(max-width:699px){.btns>*{flex:1 1 auto}.band{padding-block:42px}}
+@media(max-width:699px){.btns>*{flex:1 1 auto}.band{padding-block:34px}}
 .pad-bar{background:#2f070d}
 
 /* The owner's announcement, across the top of every page. */

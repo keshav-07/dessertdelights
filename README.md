@@ -10,6 +10,7 @@ Static pages built with [Astro](https://astro.build), with a small Cloudflare Wo
 This is the owner-input and longer-term checklist. For the authoritative current engineering status and immediate QA priorities, see [`PROJECT_STATUS.md`](PROJECT_STATUS.md). Keep both lists in sync when completing or adding work.
 
 ### Now: needs the bakery
+- [ ] Shruti reads the 13 cake descriptions and corrects any that differ from her recipe (Cakes, tap a cake, What is in it)
 - [ ] Alerts: turn them on with Shruti's phone and send a test alert (the button on the Orders page)
 - [ ] Confirm the 13 cake prices (change any of them in the app under Cakes, Prices)
 - [ ] Choose weekly days off (Orders, Calendar)
@@ -40,6 +41,9 @@ This is the owner-input and longer-term checklist. For the authoritative current
 - [ ] By December 2027: 2028 dates for the festivals that move (Holi, Eid, Rakhi, Janmashtami, Ganesh Chaturthi, Durga Puja, Diwali, Chhath) in `src/lib/festival.ts`
 
 ### Done
+- [x] What each cake is made of: a short line on every card and a description on its page, in both languages, editable in the owner's app
+- [x] Whipped ganache is now called Chocolate fudge; old links, carts and orders still work
+- [x] Every section on every page sits in its own rounded container on a deeper pink page; "Follow us on Instagram for daily updates and offers" on the homepage and in every footer
 - [x] Bento cakes: the owner's own prices (₹300 to ₹400), shown as mostly 250-300 g, and changeable in the app beside the 1, 2 and 3 pound prices
 - [x] Homepage: the title hangs in a gold frame that swings once as the page opens, the cake list is called "Menu", and an Instagram button replaces the "Recently delivered" photos
 - [x] Full walk through every page and the owner's app (1 January 2027): review photos of any size are made light before sending, the custom cake form offers all 13 flavours, the baking list total counts cart cakes, switched-off flavours leave the custom form too, a cart bar on every page, weight buttons with prices on flavour pages, tap a flavour on the Bento page, and out-of-date wording corrected

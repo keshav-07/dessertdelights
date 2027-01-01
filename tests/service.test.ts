@@ -356,6 +356,12 @@ test('refunds and deleted payments keep the order and the money book in step', a
   assert.equal((await call('/api/owner/refund', { order: 2, amount: 1, day: now })).status, 401);
 });
 
+test('the owner rewrites what a cake is made of', async () => {
+  const { call, signIn } = shop(), me = await signIn(), set = (cakeAbout: object) => call('/api/owner/settings', { cakeAbout }, me), good = { line: 'Mango and cream', about: 'Fresh mango in cream.', lineHi: '', aboutHi: '' };
+  assert.equal((await set({ Stone: good })).status, 400); assert.equal((await set({ Mango: { ...good, line: ' ' } })).status, 400); assert.equal((await set({ Mango: { ...good, about: 'x'.repeat(401) } })).status, 400); assert.equal((await set({ Mango: { line: 'a', about: 'b' } })).status, 400);
+  assert.equal((await set({ Mango: good })).status, 200); assert.deepEqual((await call('/api/site')).data.cakeAbout, { Mango: good });
+});
+
 test('the owner sets cake prices and switches a flavour off, and a cart is checked against both', async () => {
   const { call, signIn } = shop(), me = await signIn(), set = (body: object) => call('/api/owner/settings', body, me);
   const cart = (what: string, lang = 'en') => call('/api/orders', { ...order, lang, details: { what, name: 'Aarav', handover: 'Pickup', time: '17:00', total: '1' } });

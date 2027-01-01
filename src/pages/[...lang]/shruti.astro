@@ -22,7 +22,7 @@ const lang = toLang(Astro.params.lang), t = translator(lang), to = linker(lang);
       <div class="btns"><a class="btn" href={to('/custom-cakes/')}>{t('Design your cake', 'अपना केक डिज़ाइन करें')}</a>{b.whatsapp && <a class="btn second" href={whatsappLink(b.whatsapp, t('Hello Shruti, I would like to talk about a cake.', 'नमस्ते श्रुति जी, मुझे एक केक के बारे में बात करनी है।'))}>{t('Message Shruti', 'श्रुति को मैसेज करें')}</a>}</div>
     </div>
   </div></section>
-  <section class="promise dark"><div class="wrap">
+  <section class="band promise dark"><div class="wrap">
     <h2>{t('It takes courage to begin, and love to bake every cake yourself', 'शुरुआत करने में हिम्मत लगती है, और हर केक ख़ुद बनाने में प्यार')}</h2>
     <ul>
       <li><h3>{t('She took the first step', 'पहला क़दम उठाया')}</h3><p>{t('This bakery began with her, and with a wish to make people happy.', 'यह बेकरी उन्हीं से शुरू हुई, लोगों को ख़ुश करने की चाह के साथ।')}</p></li>
@@ -34,7 +34,7 @@ const lang = toLang(Astro.params.lang), t = translator(lang), to = linker(lang);
   <section class="band"><div class="wrap"><Visit lang={lang} /></div></section>
 </Base>
 <style>
-  .promise { padding-block: clamp(48px, 7vw, 88px); } .promise h2 { max-width: 24ch; } .promise ul { display: grid; gap: 22px; } .promise li { padding-top: 16px; border-top: 1px solid #ffc9c966; } .promise h3 { margin-bottom: 4px; } @media (min-width: 800px) { .promise ul { grid-template-columns: repeat(3, 1fr); gap: 36px; } }
+  .promise h2 { max-width: 24ch; } .promise ul { display: grid; gap: 22px; } .promise li { padding-top: 16px; border-top: 1px solid #ffc9c966; } .promise h3 { margin-bottom: 4px; } @media (min-width: 800px) { .promise ul { grid-template-columns: repeat(3, 1fr); gap: 36px; } }
   .hero .wrap { display: grid; gap: 26px; padding-block: 26px 40px; } .face { width: min(62vw, 280px); margin-inline: auto; }
   h1 { margin-bottom: 12px; } .lead + p { margin-top: 14px; max-width: 52ch; } .btns { margin-top: 24px; } h2 { margin-bottom: 22px; }
   @media (min-width: 700px) { .hero .wrap { grid-template-columns: minmax(0, 42%) 1fr; gap: clamp(32px, 6vw, 80px); align-items: center; padding-block: 48px 64px; } .face { width: 100%; max-width: 380px; justify-self: center; } }

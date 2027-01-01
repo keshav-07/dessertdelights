@@ -3,6 +3,7 @@ import { h, type Child } from '../lib/dom.ts';
 import { isRush, niceDate, whatsappLink } from '../lib/order.ts';
 import { hindi, occasions } from '../lib/cake.ts';
 import { cleanCode, isLive, type Coupon } from '../lib/coupon.ts';
+import { wordsOf, type OwnWords } from '../data/cake-about.ts';
 import { cakeCatalogue, cakeFlavours, cartOrder, priced } from '../data/cake-catalogue.ts';
 import { advanceDue, canMove, clock, cleanPhone, closedOn, dayName, dueNow, isDayOff, offerMessage, orderNo, rupees, similar, stepMessage, stepNames, steps, weekday, wishMessage, type Offer, type Status, type Wish } from '../lib/shop.ts';
 import { shrink } from '../lib/shrink.ts';
@@ -17,7 +18,7 @@ interface Customer { id: number; name: string; phone: string; orders: number; sp
 interface Review { id: number; order_id: number; name: string; stars: number; text: string; shown: number }
 interface Reply { name: string; en: string; hi: string }
 interface Words { en: string; hi: string }
-interface Settings { texts?: Record<string, Words>; pictures?: Record<string, string>; fullDates?: string[]; daysOff?: number[]; openDates?: string[]; replies?: Reply[] | null; flavours?: Words[]; news?: string; newsHi?: string; upi?: string; payee?: string; advance?: number; sections?: Sections; questions?: Question[] | null; perKg?: number; festival?: Choice; stories?: Story[]; cakePrices?: Record<string, number[]>; cakesOff?: string[]; coupons?: Coupon[] }
+interface Settings { texts?: Record<string, Words>; pictures?: Record<string, string>; fullDates?: string[]; daysOff?: number[]; openDates?: string[]; replies?: Reply[] | null; flavours?: Words[]; news?: string; newsHi?: string; upi?: string; payee?: string; advance?: number; sections?: Sections; questions?: Question[] | null; perKg?: number; festival?: Choice; stories?: Story[]; cakePrices?: Record<string, number[]>; cakesOff?: string[]; cakeAbout?: OwnWords; coupons?: Coupon[] }
 interface All { today: string; orders: Order[]; customers: Customer[]; items: Item[]; reviews: Review[]; productReviews: (Omit<Review, 'order_id'> & { product: string; photos: string[] })[]; settings: Settings; money: MoneyEntry[]; months: MonthSum[]; stock: Recipe[]; repeats: Repeat[] }
 interface Repeat { id: number; name: string; about: string; amount: number; day: number }
 type Start = { cakes: (Pick<Item, 'id' | 'name' | 'name_hi' | 'category' | 'home'> & { src: string })[]; texts: Record<string, Words & { where: string }>; categories: { id: string; name: string; hi: string }[]; flavours: Words[] };
@@ -534,7 +535,7 @@ let pricesOpen = true;
 const cakeTabs = (now: string) => h('div', { className: 'pills wrap' }, ...([['price', T('Prices', 'क़ीमत')], ['cake', T('Photos', 'फ़ोटो')], ['menu', T('Other items', 'बाक़ी चीज़ें')]] as const).map(([k, name]) => { const b = h('button', { type: 'button', textContent: name, onclick: () => { pricesOpen = k === 'price'; if (k !== 'price') kind = k; cakes(); } }); b.setAttribute('aria-pressed', String(k === now)); return b; }));
 function cakePrices() {
   const off = all.settings.cakesOff ?? [];
-  frame(T('Cakes & menu', 'केक और मेन्यू'), null, cakeTabs('price'), h('p', { className: 'soft', textContent: T('Tap a cake to change its prices, Bento too. Use the switch when you cannot make a flavour; customers cannot order it until you switch it on again.', 'क़ीमत बदलने के लिए केक दबाएँ, बेंटो की भी। कोई फ़्लेवर न बना सकें तो स्विच बंद करें; चालू करने तक ग्राहक उसे नहीं मँगा सकेंगे।') }),
+  frame(T('Cakes & menu', 'केक और मेन्यू'), null, cakeTabs('price'), h('p', { className: 'soft', textContent: T('Tap a cake to change its prices or description. Use the switch when you cannot make a flavour; customers cannot order it until you switch it on again.', 'क़ीमत बदलने के लिए या जानकारी बदलने के लिए केक दबाएँ। कोई फ़्लेवर न बना सकें तो स्विच बंद करें; चालू करने तक ग्राहक उसे नहीं मँगा सकेंगे।') }),
     off.length > 0 && h('p', { className: 'tag new', textContent: T(`${off.length} switched off now`, `${off.length} अभी बंद`) }),
     h('section', { className: 'card lines' }, ...priced(all.settings.cakePrices).map((c) => {
       const on = !off.includes(c.name), name = T(c.name, c.nameHi), flip = h('button', { type: 'button', className: 'flip', role: 'switch', ariaLabel: T(`${name}: available`, `${name}: उपलब्ध`), onclick: async () => { const at = scrollY; try { await save('settings', { cakesOff: on ? [...off, c.name] : off.filter((x) => x !== c.name) }, on ? T(`${name} is off on the website`, `${name} वेबसाइट पर बंद है`) : T(`${name} is back on the website`, `${name} वेबसाइट पर वापस है`)); cakePrices(); scrollTo(0, at); } catch (e) { toast((e as Error).message, true); } } });
@@ -546,6 +547,13 @@ function cakePrice(name: string) {
   const c = priced(all.settings.cakePrices).find((x) => x.name === name)!, first = cakeCatalogue.find((x) => x.name === name)!, boxes = c.prices.map((p) => cash(p.rupees)), small = cash(c.bento);
   const keep = async (prices: number[]) => { await save('settings', { cakePrices: { ...all.settings.cakePrices, [name]: prices } }, T('New price is on the website', 'नई क़ीमत वेबसाइट पर है')); close(); };
   const list = [...first.prices.map((p) => p.rupees), first.bento], now = [...c.prices.map((p) => p.rupees), c.bento];
+  const w = wordsOf(name, all.settings.cakeAbout), area = (value: string, lang = 'en') => h('textarea', { rows: 4, maxLength: 400, value, lang }), line = input(w.line, { maxLength: 80 }), about = area(w.about), lineHi = input(w.lineHi, { maxLength: 80, lang: 'hi' }), aboutHi = area(w.aboutHi, 'hi');
+  const keepWords = async () => {
+    if (!line.value.trim() || !about.value.trim()) throw new Error(T('Write the short line and the description.', 'छोटी लाइन और जानकारी लिखें।'));
+    // New English with the old Hindi beside it would tell Hindi readers something else, so then they see the English.
+    const pair = (en: string, was: string, hindi: string, hindiWas: string) => (en.trim() !== was && hindi.trim() === hindiWas ? '' : hindi.trim());
+    await save('settings', { cakeAbout: { ...all.settings.cakeAbout, [name]: { line: line.value.trim(), about: about.value.trim(), lineHi: pair(line.value, w.line, lineHi.value, w.lineHi), aboutHi: pair(about.value, w.about, aboutHi.value, w.aboutHi) } } }, T('New description is on the website', 'नई जानकारी वेबसाइट पर है')); close();
+  };
   frame(T(c.name, c.nameHi), home, h('section', { className: 'card' }, ...boxes.map((box, i) => field(T(`${i + 1} pound (₹)`, `${i + 1} पाउंड (₹)`), box)), field(T('Bento cake, 250-300 g (₹)', 'बेंटो केक, 250-300 ग्राम (₹)'), small),
     button(T('Save prices', 'क़ीमत सेव करें'), () => {
       const p = [...boxes, small].map((x) => amount(x) ?? 0); if (p.some((n) => !n)) throw new Error(T('Write all four prices.', 'चारों क़ीमतें लिखें।'));
@@ -553,7 +561,10 @@ function cakePrice(name: string) {
       return keep(p);
     })),
     h('p', { className: 'soft', textContent: T('Orders already placed keep their old price.', 'पहले आ चुके ऑर्डर की क़ीमत नहीं बदलेगी।') }),
-    now.some((n, i) => n !== list[i]) && button(T(`Go back to ${list.slice(0, 3).map(rupees).join(', ')} and Bento ${rupees(list[3]!)}`, `वापस ${list.slice(0, 3).map(rupees).join(', ')} और बेंटो ${rupees(list[3]!)} करें`), () => keep(list), 'quiet'));
+    now.some((n, i) => n !== list[i]) && button(T(`Go back to ${list.slice(0, 3).map(rupees).join(', ')} and Bento ${rupees(list[3]!)}`, `वापस ${list.slice(0, 3).map(rupees).join(', ')} और बेंटो ${rupees(list[3]!)} करें`), () => keep(list), 'quiet'),
+    h('section', { className: 'card' }, h('h2', { textContent: T('What is in it', 'इसमें क्या है') }), h('p', { className: 'soft', textContent: T('Customers read this before they order, so keep it true to your recipe.', 'ग्राहक ऑर्डर से पहले यह पढ़ते हैं, इसलिए यह आपकी रेसिपी के अनुसार हो।') }), field(T('Short line, under the name', 'नाम के नीचे की छोटी लाइन'), line), field(T('Description, on the cake page', 'केक के पेज पर जानकारी'), about),
+      h('details', {}, h('summary', { textContent: T('Hindi words', 'हिन्दी में') }), h('p', { className: 'soft', textContent: T('If you change only the English, Hindi pages show your English words.', 'सिर्फ़ अंग्रेज़ी बदलेंगी तो हिन्दी पेज पर भी अंग्रेज़ी दिखेगी।') }), field(T('Short line in Hindi', 'हिन्दी में छोटी लाइन'), lineHi), field(T('Description in Hindi', 'हिन्दी में जानकारी'), aboutHi)),
+      button(T('Save description', 'जानकारी सेव करें'), keepWords)));
 }
 function cakes() {
   if (pricesOpen) return cakePrices();
@@ -680,7 +691,7 @@ function morePage() {
   const language = h('button', { type: 'button', onclick: () => { hi = !hi; localStorage.setItem('dd-admin-hi', hi ? '1' : '0'); document.documentElement.lang = hi ? 'hi' : 'en-IN'; void rememberLang(); home(); } }, h('b', { textContent: T('🌐 हिन्दी में देखें', '🌐 See in English') }), h('span', { className: 'soft', textContent: T('Change this app to Hindi', 'ऐप को अंग्रेज़ी में बदलें') }));
   frame(T('More', 'और'), null,
     ...list(T('Running the bakery', 'बेकरी चलाना'), [[T('📅 Calendar', '📅 कैलेंडर'), T('Close a full day, set your day off', 'भरा हुआ दिन बंद करें, छुट्टी चुनें'), calendar], [T('👥 Customers', '👥 ग्राहक'), T('Numbers, past orders, celebrations coming up', 'नंबर, पुराने ऑर्डर, आने वाले ख़ास दिन'), people], [T('💬 Ready replies', '💬 तैयार जवाब'), T('Location, timing and payment messages', 'पता, समय और भुगतान के मैसेज'), replies],
-    [T('🏷️ Cake and Bento prices', '🏷️ केक और बेंटो की क़ीमत'), T('Change a price, or switch a flavour off', 'क़ीमत बदलें या कोई फ़्लेवर बंद करें'), cakePrices], [T('🎟️ Coupons', '🎟️ कूपन'), couponsNow(), coupons], [T('⭐ Reviews', '⭐ रिव्यू'), waiting ? T(`${waiting} waiting for you`, `${waiting} आपके इंतज़ार में`) : T('Choose which ones to show', 'चुनें कौन-से दिखाने हैं'), reviews], [T('📊 What sells', '📊 क्या बिकता है'), T('Favourite flavours and occasions', 'पसंदीदा फ़्लेवर और मौक़े'), numbers]]),
+    [T('🏷️ Cake and Bento prices', '🏷️ केक और बेंटो की क़ीमत'), T('Prices, descriptions, and flavours on or off', 'क़ीमत, जानकारी और फ़्लेवर चालू या बंद'), cakePrices], [T('🎟️ Coupons', '🎟️ कूपन'), couponsNow(), coupons], [T('⭐ Reviews', '⭐ रिव्यू'), waiting ? T(`${waiting} waiting for you`, `${waiting} आपके इंतज़ार में`) : T('Choose which ones to show', 'चुनें कौन-से दिखाने हैं'), reviews], [T('📊 What sells', '📊 क्या बिकता है'), T('Favourite flavours and occasions', 'पसंदीदा फ़्लेवर और मौक़े'), numbers]]),
     ...list(T('My website', 'मेरी वेबसाइट'), [[T('📢 Announcement', '📢 सूचना'), T('A line across the top, like “Closed on Monday”', 'सबसे ऊपर एक लाइन, जैसे “सोमवार को बंद”'), news],
     [T('🎉 Festival look', '🎉 त्योहार की सजावट'), festivalNow(), festive],
     [T('🖼️ Pictures', '🖼️ तस्वीरें'), T('Homepage, Shruti and menu pictures', 'होमपेज, श्रुति और मेन्यू की तस्वीरें'), pictures],

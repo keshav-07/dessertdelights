@@ -32,21 +32,20 @@ const thisYear = new Date().getFullYear(), looks = festivals.map((f) => ({ id: f
     </div>
   </section>
 
-  <section class="band cream" id="cake-menu">
-    <div class="wrap">
+  <section class="band bare" id="cake-menu">
+    <CakeCatalogue lang={lang}>
       <h2>{t('Menu', 'मेन्यू')}</h2>
       <p class="lead">{t('Choose a flavour and weight, add it to your cart and order.', 'फ़्लेवर और वज़न चुनें, कार्ट में जोड़ें और ऑर्डर करें।')}</p>
-      <CakeCatalogue lang={lang} />
-    </div>
+    </CakeCatalogue>
   </section>
 
-  <section class="band cream how">
-    <div class="wrap"><div class="panel"><h2>{t('How ordering works', 'ऑर्डर कैसे करें')}</h2><Steps lang={lang} /></div></div>
+  <section class="band promise how">
+    <div class="wrap"><h2>{t('How ordering works', 'ऑर्डर कैसे करें')}</h2><Steps lang={lang} /></div>
   </section>
 
-  <section class="band cream">
-    <div class="wrap"><div class="recent"><h2>{t('Just out of our kitchen', 'हमारी रसोई से अभी-अभी')}</h2><p>{t('We share the cakes we deliver on Instagram.', 'जो केक हम डिलीवर करते हैं, उन्हें इंस्टाग्राम पर दिखाते हैं।')}</p>
-      <InstagramLink lang={lang} label={t('See recently delivered cakes', 'हाल ही में डिलीवर हुए केक देखें')} /></div></div>
+  <section class="band white">
+    <div class="wrap recent"><h2>{t('Just out of our kitchen', 'हमारी रसोई से अभी-अभी')}</h2><p>{t('See the cakes we deliver. Follow us on Instagram for daily updates and offers.', 'हमारे डिलीवर किए केक देखें। रोज़ के अपडेट और ऑफ़र के लिए इंस्टाग्राम पर फ़ॉलो करें।')}</p>
+      <InstagramLink lang={lang} label={t('See recently delivered cakes', 'हाल ही में डिलीवर हुए केक देखें')} /></div>
   </section>
 
   <section class="band">
@@ -70,11 +69,11 @@ const thisYear = new Date().getFullYear(), looks = festivals.map((f) => ({ id: f
     <ul data-idea={t('The idea', 'आइडिया')} data-cake={t('The cake', 'केक')}></ul></div>
   </section>
 
-  <section class="band white">
-    <div class="wrap two">
-      <div class="baker"><a class="face" href={to('/shruti/')} tabindex="-1" aria-hidden="true"><Shruti lang={lang} sizes="(min-width: 700px) 170px, 116px" small /></a>
+  <section class="band bare">
+    <div class="two">
+      <div class="baker sheet"><a class="face" href={to('/shruti/')} tabindex="-1" aria-hidden="true"><Shruti lang={lang} sizes="(min-width: 700px) 170px, 116px" small /></a>
         <div><h2>{t('Baked by Shruti', 'श्रुति के हाथों से')}</h2><p data-text="home.shruti">{t<string>(texts['home.shruti'].en, texts['home.shruti'].hi)}</p><a class="meet" href={to('/shruti/')}>{t('Meet Shruti', 'श्रुति से मिलिए')}</a></div></div>
-      <Visit lang={lang} />
+      <div class="sheet white"><Visit lang={lang} /></div>
     </div>
   </section>
 </Base>
@@ -113,7 +112,7 @@ const thisYear = new Date().getFullYear(), looks = festivals.map((f) => ({ id: f
   .hero { overflow: hidden; }
   .hero .wrap { display: grid; gap: 14px; padding-block: 18px 36px; }
   .hero :global(.art) { width: min(80vw, 340px); margin-inline: auto; }
-  .hero .lead { margin-block: 14px 24px; } .go { display: grid; gap: 12px; max-width: 440px; } #cake-menu .lead { margin-bottom: 18px; } @media (max-width: 699px) { #cake-menu { padding-top: 26px; } #cake-menu h2 { margin-bottom: 8px; } }
+  .hero .lead { margin-block: 14px 24px; } .go { display: grid; gap: 12px; max-width: 440px; } #cake-menu .lead { margin-bottom: 18px; } @media (max-width: 699px) { #cake-menu h2 { margin-bottom: 8px; } }
   /* The words hang on the wall: a nail, a cord, a gold frame with a cream mount. */
   .framed { position: relative; max-width: 440px; margin-bottom: 30px; padding-top: 42px; transform-origin: 50% 7px; animation: swing 4.5s .3s ease-in-out; }
   .framed svg { position: absolute; top: 0; left: 0; width: 100%; height: 44px; fill: none; stroke: #8d5a2b; stroke-width: 2; } .framed svg path { vector-effect: non-scaling-stroke; }
@@ -124,14 +123,14 @@ const thisYear = new Date().getFullYear(), looks = festivals.map((f) => ({ id: f
   @media (min-width: 1040px) { .framed { max-width: 480px; } .go { max-width: 480px; } .hero .frame h1 { font-size: 50px; } }
   /* One slow swing from the nail as the page opens, then still. Only the transform moves, so nothing is laid out again. */
   @keyframes swing { 14% { transform: rotate(3.2deg); } 34% { transform: rotate(-2.6deg); } 54% { transform: rotate(1.7deg); } 72% { transform: rotate(-.9deg); } 87% { transform: rotate(.4deg); } } @media (prefers-reduced-motion: reduce) { .framed { animation: none; } }
-  .recent { display: grid; justify-items: center; gap: 10px; padding: clamp(28px, 4vw, 44px) 20px; border-radius: var(--card-r); background: linear-gradient(135deg, #fff, #ffe4dc); box-shadow: var(--shadow-sm); text-align: center; } .recent h2 { margin: 0; } .recent p { margin: 0 0 8px; }
+  .recent { display: grid; justify-items: center; gap: 10px; text-align: center; } .recent h2 { margin: 0; } .recent p { margin: 0 0 8px; }
   h2 { margin-bottom: 22px; }
   /* A two-row shelf to swipe on phones, a plain grid above that. */
   .tiles { display: grid; grid-auto-flow: column; grid-template-rows: repeat(2, auto); grid-auto-columns: min(38vw, 190px); gap: 12px; margin-inline: calc(var(--edge) * -1); padding: 4px var(--edge) 20px; overflow-x: auto; scroll-snap-type: x proximity; scroll-padding-inline: var(--edge); } .tiles li { scroll-snap-align: start; }
   .ideas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 28px; grid-column: 1 / -1; } .ideas a { display: block; height: 100%; padding: 14px 10px 16px; border-radius: 50% 50% 22px 22px / 45% 45% 22px 22px; background: linear-gradient(170deg, #fff, #ffe3dc); color: var(--maroon) !important; font-weight: 700; text-align: center; text-decoration: none; } .ideas svg { width: 82%; margin: 8% auto 8px; } .ideas a:hover span { text-decoration: underline; }
-  .two { display: grid; gap: 40px; align-items: center; } .two h2 { margin-bottom: 8px; }
-  .baker { display: grid; grid-template-columns: 116px 1fr; gap: 18px; align-items: center; padding: 20px 18px; border-radius: var(--card-r); background: linear-gradient(160deg, #fff, #ffe9e3); box-shadow: var(--shadow-sm); } .meet { display: inline-block; padding-block: 10px; font-weight: 700; }
-  @media (min-width: 700px) { .two { grid-template-columns: 1fr 1fr; gap: 56px; } .baker { grid-template-columns: 170px 1fr; gap: 26px; padding: 28px; } }
+  @media (min-width: 1000px) { .two { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; width: calc(100% - 48px); max-width: 1280px; margin-inline: auto; } .two .sheet { width: 100%; align-content: center; } } .two h2 { margin-bottom: 8px; }
+  .baker { display: grid; grid-template-columns: 116px 1fr; gap: 18px; align-items: center; } .meet { display: inline-block; padding-block: 10px; font-weight: 700; }
+  @media (min-width: 700px) { .baker { grid-template-columns: 170px 1fr; gap: 26px; } }
   @media (min-width: 700px) and (max-width: 1039px) { h1 { font-size: 40px; } }
   @media (min-width: 700px) {
     .hero .wrap { grid-template-columns: 1fr minmax(0, 44%); align-items: center; gap: clamp(32px, 5vw, 64px); padding-block: 48px 56px; } .hero :global(.art) { width: 100%; order: 2; }
@@ -144,7 +143,5 @@ const thisYear = new Date().getFullYear(), looks = festivals.map((f) => ({ id: f
     .go { grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; max-width: none; margin-top: 18px; } .go .btn { padding-inline: 8px; } /* The bottom bar already has Design on phones. */ .go .design { display: none; }
   }
   @media (min-width: 700px) { .hero :global(.art) { max-width: 500px; margin-inline: auto; } .hero .wrap { padding-block: 32px 44px; } }
-  /* A maroon panel, so the steps stand apart from the cakes. */
-  .band.how { padding-block: 0; background: linear-gradient(rgb(255, 250, 240), rgb(253, 236, 235)); } .panel { padding: clamp(26px, 4vw, 48px); border-radius: clamp(24px, 3vw, 36px); background: radial-gradient(circle at 12% 0, #a51f42, transparent 55%), linear-gradient(135deg, var(--cherry), var(--maroon) 60%, var(--maroon-deep)); box-shadow: var(--shadow); color: #fff4ec; }
-  .panel h2, .panel :global(h3) { color: #fff; } .panel :global(ol i) { background: linear-gradient(160deg, #fff, #ffd5d0); color: var(--maroon); }
+  .how { color: #fff4ec; } .how h2, .how :global(h3) { color: #fff; } .how :global(ol i) { background: linear-gradient(160deg, #fff, #ffd5d0); color: var(--maroon); }
 </style>

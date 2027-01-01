@@ -10,7 +10,7 @@ export const getStaticPaths = () => langPaths;
 const lang = toLang(Astro.params.lang), t = translator(lang), to = linker(lang);
 ---
 <Base lang={lang} title={t('Contact and directions | Dessert Delights, Naugachhia', 'संपर्क और रास्ता | Dessert Delights, नवगछिया')} description={t(`Call or message Dessert Delights on ${b.phoneDisplay}. ${b.street}, ${b.town}. Open ${b.hours}.`, `Dessert Delights को ${b.phoneDisplay} पर कॉल या मैसेज करें। ${b.addressHi}। समय: ${b.hoursHi}।`)}>
-  <section class="band"><div class="wrap grid"><div class="card">
+  <section class="band bare contact"><div class="wrap grid"><div class="card">
     <h1>{t('Contact', 'संपर्क')}</h1>
     <div class="btns top">{b.whatsapp && <a class="btn" href={whatsappLink(b.whatsapp, t('Hello Dessert Delights, I have a question.', 'नमस्ते Dessert Delights, मुझे कुछ पूछना है।'))}>{t('Message on WhatsApp', 'WhatsApp पर मैसेज करें')}</a>}<a class="btn second" href={`tel:${b.phone}`}>{t('Call', 'कॉल करें')}</a><a class="btn second" href={b.directions}>{t('Location', 'लोकेशन')}</a><InstagramLink lang={lang} /></div>
     <dl>
@@ -27,6 +27,7 @@ const lang = toLang(Astro.params.lang), t = translator(lang), to = linker(lang);
 <style>
   .top { margin-block: 18px 22px; } @media (max-width: 699px) { .top { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .top > :first-child { grid-column: 1 / -1; } .top > :global(*) { padding-inline: 10px; } .top > :global(:last-child) { grid-column: 1 / -1; } }
   .faq { margin-top: 18px; font-weight: 700; }
+  .contact { padding-top: 14px; } @media (min-width: 700px) { .contact { padding-top: 30px; } }
   .card { background: #fffcf5; border-radius: var(--card-r); box-shadow: var(--shadow); padding: 28px 22px; }
   dl { margin-block: 20px 24px; } dl div { padding-block: 14px; border-top: 1px solid #efbfc0; } dt { font-weight: 700; } dd { font-size: 18px; } dd a { display: inline-block; padding-block: 8px; margin-block: -8px; font-weight: 700; }
   .pic { display: none; } 

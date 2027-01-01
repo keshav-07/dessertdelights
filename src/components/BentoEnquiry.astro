@@ -1,4 +1,5 @@
 ---
+import { readWords, wordsOf } from '../data/cake-about.ts';
 import { cakeCatalogue } from '../data/cake-catalogue.ts';
 import { linker, translator, type Lang } from '../lib/i18n.ts';
 interface Props { lang: Lang }
@@ -13,12 +14,14 @@ const initialPrice = first.bento;
       {cakeCatalogue.map((flavour) => <option value={flavour.name} data-name-hi={flavour.nameHi} data-price={flavour.bento}>{t(flavour.name, flavour.nameHi)}</option>)}
     </select>
   </label>
+  <p class="made-of" data-words-of={first.name} data-words="line" aria-live="polite">{readWords(wordsOf(first.name), lang === 'hi').line}</p>
   <p>{t('Mostly 250-300 g', 'ज़्यादातर 250-300 ग्राम')}</p>
   <p class="bento-price" aria-live="polite">{t('Bento cake price', 'बेंटो केक की क़ीमत')}: ₹{initialPrice.toLocaleString('en-IN')}</p>
   <button class="btn" type="button" data-bento-add>{t('Add to cart', 'कार्ट में जोड़ें')}</button>
   <p class="added" aria-live="polite" hidden><span data-bento-note></span> <a href={to('/#cart')} data-bento-cart>{t('Go to cart', 'कार्ट पर जाएँ')}</a></p>
 </div>
 <script>
+  import { readWords, wordsOf, type OwnWords } from '../data/cake-about.ts';
   import { bentoSize, bentoSizeHi, priced } from '../data/cake-catalogue.ts';
   import { site } from '../lib/live.ts';
   import { showPrices } from '../lib/cart.ts';
@@ -27,16 +30,18 @@ const initialPrice = first.bento;
     const added = root.querySelector<HTMLElement>('.added')!, note = root.querySelector<HTMLElement>('[data-bento-note]')!;
     const amount = () => Number(select.selectedOptions[0]!.dataset.price);
     const showPrice = () => { price.textContent = (hi ? 'बेंटो केक की क़ीमत: ₹' : 'Bento cake price: ₹') + amount().toLocaleString('en-IN'); };
+    const made = root.querySelector<HTMLElement>('.made-of')!; let own: OwnWords | undefined;
+    const tell = () => { made.dataset.wordsOf = select.value; made.textContent = select.value ? readWords(wordsOf(select.value, own), hi).line : ''; };
     const mark = () => { for (const li of document.querySelectorAll<HTMLElement>('[data-bento-flavour]')) li.querySelector('button')!.setAttribute('aria-pressed', String(li.dataset.bentoFlavour === select.value)); };
-    select.addEventListener('change', () => { showPrice(); mark(); added.hidden = true; }); mark();
+    select.addEventListener('change', () => { showPrice(); mark(); tell(); added.hidden = true; }); mark();
     // Tapping a flavour in the list below picks it here.
     for (const li of document.querySelectorAll<HTMLElement>('[data-bento-flavour]')) li.querySelector('button')!.addEventListener('click', () => { select.value = li.dataset.bentoFlavour!; select.dispatchEvent(new Event('change')); root.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); root.querySelector<HTMLElement>('[data-bento-add]')!.focus({ preventScroll: true }); });
     void site.then((s) => {
       if (!s) return;
-      const list = priced(s.cakePrices); showPrices(list);
+      const list = priced(s.cakePrices); showPrices(list); own = s.cakeAbout;
       for (const o of select.options) { o.dataset.price = String(list.find((c) => c.name === o.value)!.bento); if (s.cakesOff?.includes(o.value)) { o.disabled = true; o.textContent += hi ? ' (अभी उपलब्ध नहीं)' : ' (not available now)'; } }
       if (select.selectedOptions[0]?.disabled) select.value = [...select.options].find((o) => !o.disabled)?.value ?? '';
-      mark(); if (select.value) showPrice(); else root.querySelector<HTMLButtonElement>('[data-bento-add]')!.disabled = true;
+      mark(); tell(); if (select.value) showPrice(); else root.querySelector<HTMLButtonElement>('[data-bento-add]')!.disabled = true;
       for (const li of document.querySelectorAll<HTMLElement>('[data-bento-flavour]')) if (s.cakesOff?.includes(li.dataset.bentoFlavour!)) { li.querySelector('button')!.disabled = true; li.style.opacity = '.75'; li.querySelector('[data-price-of]')!.textContent = hi ? 'अभी उपलब्ध नहीं' : 'Not available now'; }
     });
     root.querySelector('[data-bento-add]')!.addEventListener('click', () => {
@@ -56,5 +61,6 @@ const initialPrice = first.bento;
   label { display:grid; gap:6px; font-weight:700; }
   select { width:100%; min-height:52px; border:2px solid var(--control); border-radius:14px; padding:12px 14px; background:#fff; color:var(--ink); font:400 17px/1.4 var(--text); }
   p { font-weight:700; color:var(--maroon); margin:0; }
+  .made-of { font-weight:400; color:var(--ink); }
   .added { font-size:15px; } .added[hidden] { display:none; } .added a { display:inline-block; padding:10px 4px; }
 </style>

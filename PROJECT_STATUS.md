@@ -106,6 +106,9 @@ This file is the current handoff for AI coding agents and contributors. Read it 
 - [x] The menu uses `<CakeCatalogue special={false} />`, because Bento and custom cakes are already in its list.
 - [x] `/api/product-review/photo` accepts up to 600 KB, so the page must run `shrink()` first.
 
+- [x] Cake descriptions: `src/data/cake-about.ts`, replaced by the owner's `cakeAbout` setting. They describe the usual flavour and were not checked against her recipes.
+- [x] Page sections: `.band` (with a `.wrap` inside) or `.sheet` is one container, `.band.bare` is a section whose parts are sheets. All in `src/styles/look.css`; do not put two topics in one container.
+
 ### P0 and P1: finished on 1 January 2027
 - [x] Menu pictures, Bento links in both languages, all 13 Bento prices, cart, custom cake order (photo, saved order, order page, WhatsApp text) and owner screens checked on a local copy at phone size; all pages checked for broken links, overflow and accessibility.
 - [x] Homepage cleanup confirmed: the old lead and the "Everything we make" section are gone. Texts no longer say that cake prices are unpublished.
