@@ -1,15 +1,15 @@
 ---
 import Base from '../../layouts/Base.astro';
 import InstagramLink from '../../components/InstagramLink.astro';
-import { dayCount, whatsappLink } from '../../lib/order.ts';
+import { dayCount } from '../../lib/order.ts';
 import Chips from '../../components/Chips.astro';
 import { business as b } from '../../config/business.ts';
 import { hindi, occasions, shapes } from '../../lib/cake.ts';
-import { flavours } from '../../data/flavours.ts';
+import { cakeCatalogue } from '../../data/cake-catalogue.ts';
 import { langPaths, linker, toLang, translator } from '../../lib/i18n.ts';
 export const getStaticPaths = () => langPaths;
 const lang = toLang(Astro.params.lang), t = translator(lang), to = linker(lang);
-const cakeFlavours = flavours.cakes ?? [], help = t('Help me choose', 'चुनने में मदद करें'), tiers = ['One tier', 'Two tiers', 'Three tiers'];
+const cakeFlavours = cakeCatalogue.map((c) => ({ id: c.name, hi: c.nameHi })), help = t('Help me choose', 'चुनने में मदद करें'), tiers = ['One tier', 'Two tiers', 'Three tiers'];
 ---
 <Base lang={lang} title={t('Design a custom eggless cake in Naugachhia | Dessert Delights', 'नवगछिया में अपना एगलेस केक डिज़ाइन करें | Dessert Delights')} description={t('Add photos of the cake you want, choose the look and date, and send the order to Dessert Delights in Naugachhia on WhatsApp.', 'जैसा केक चाहिए उसकी फ़ोटो जोड़ें, डिज़ाइन और तारीख़ चुनें, और WhatsApp पर ऑर्डर भेजें।')}>
   <div class="top"><div class="wrap"><h1>{t('A cake made for you', 'आपके लिए बना केक')}</h1><p class="lead">{t('Any shape, any colour, always eggless.', 'कोई भी आकार, कोई भी रंग, हमेशा बिना अंडे का।')}</p></div></div>
@@ -37,7 +37,7 @@ const cakeFlavours = flavours.cakes ?? [], help = t('Help me choose', 'चुन
       <label class="field"><b>{t('Which date?', 'किस तारीख़ को?')}</b><input type="date" id="c-date" name="date" required aria-describedby="date-help date-error rush" /><span class="error" id="date-error" role="alert"></span></label>
       <div class="quick" id="quick" role="group" aria-label={t('Quick dates', 'झटपट तारीख़ें')}></div>
       <p class="rush" id="rush" role="status"></p>
-      <p class="small date-help" id="date-help">{t(`We usually need ${dayCount(b.noticeDays.custom)} for a custom cake and ${dayCount(b.noticeDays.cake)} for a regular cake.`, `आम तौर पर कस्टम केक के लिए ${dayCount(b.noticeDays.custom, 'hi')} और सामान्य केक के लिए ${dayCount(b.noticeDays.cake, 'hi')} चाहिए।`)} {b.whatsapp && <a href={whatsappLink(b.whatsapp, t('Hello Dessert Delights, I need a regular cake soon. What can you make?', 'नमस्ते Dessert Delights, मुझे जल्दी एक सामान्य केक चाहिए। क्या मिल सकता है?'))}>{t('Ask for a regular cake', 'सामान्य केक के बारे में पूछें')}</a>}</p>
+      <p class="small date-help" id="date-help">{t(`We usually need ${dayCount(b.noticeDays.custom)} for a custom cake and ${dayCount(b.noticeDays.cake)} for a regular cake.`, `आम तौर पर कस्टम केक के लिए ${dayCount(b.noticeDays.custom, 'hi')} और सामान्य केक के लिए ${dayCount(b.noticeDays.cake, 'hi')} चाहिए।`)} <a href={to('/#cake-menu')}>{t('See regular cakes', 'सामान्य केक देखें')}</a></p>
       <Chips legend={t('Flavour', 'फ़्लेवर')} name="flavour" options={['', ...cakeFlavours.map((f) => f.id), 'Another flavour']} labels={[t('Help me choose', 'चुनने में मदद करें'), ...cakeFlavours.map((f) => t(f.id, f.hi)), t('Another flavour', 'कोई और फ़्लेवर')]} />
       <div class="sizes"><label class="field"><b>{t('How many people, or what weight?', 'कितने लोग, या कितना वज़न?')}</b><input id="c-size" name="size" maxlength="60" /><span class="small">{t('Leave empty and we will help you choose.', 'ख़ाली छोड़ दें, हम चुनने में मदद करेंगे।')}</span></label>
         <details id="guide"><summary>{t('Not sure? See what size you need', 'पक्का नहीं? देखें कितना बड़ा चाहिए')}</summary><div class="guide">
@@ -193,10 +193,11 @@ const cakeFlavours = flavours.cakes ?? [], help = t('Help me choose', 'चुन
     if (s?.daysOff?.length) $('date-help').prepend(lang === 'hi' ? `${closedOn(s.daysOff, 'hi')} को हम बंद रहते हैं। ` : `Closed on ${closedOn(s.daysOff, 'en')}. `);
     usualDay(); offerDays(); markQuick(); showProblem();
     const chips = form.querySelector('input[name="flavour"]')!.closest('.chips')!, last = chips.lastElementChild!;
+    for (const name of s?.cakesOff ?? []) { const chip = [...chips.children].find((x) => x.querySelector('input')!.value === name); if (chip?.querySelector('input')!.checked) check('flavour', ''); chip?.remove(); }
     if (!s?.flavours?.length) return;
     const chosen = value('flavour');
     for (const chip of [...chips.children].slice(1, -1)) chip.remove();
-    for (const f of s.flavours) { const chip = last.cloneNode(true) as HTMLElement; chip.querySelector('input')!.value = f.en; chip.querySelector('span')!.textContent = (lang === 'hi' && f.hi) || f.en; last.before(chip); }
+    for (const f of s.flavours.filter((x) => !s.cakesOff?.includes(x.en))) { const chip = last.cloneNode(true) as HTMLElement; chip.querySelector('input')!.value = f.en; chip.querySelector('span')!.textContent = (lang === 'hi' && f.hi) || f.en; last.before(chip); }
     check('flavour', chosen); check('flavour', start.get('flavour'));
   });
   const markQuick = () => { for (const b of quick.children) b.setAttribute('aria-pressed', String((b as HTMLElement).dataset.day === date.value)); };

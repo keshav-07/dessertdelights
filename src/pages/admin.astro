@@ -5,10 +5,10 @@ import '../styles/look.css';
 import { getImage } from 'astro:assets';
 import { homePicks, portfolio } from '../data/portfolio.ts';
 import { categories } from '../data/categories.ts';
-import { flavours } from '../data/flavours.ts';
+import { cakeCatalogue } from '../data/cake-catalogue.ts';
 import { texts } from '../data/texts.ts';
 const cakes = await Promise.all(portfolio.map(async (p) => ({ id: p.id, name: p.name, name_hi: p.nameHi, category: p.occasion ?? '', home: homePicks.includes(p.id) ? 1 : 0, src: (await getImage({ src: p.photo, width: 240, format: 'webp', quality: 55 })).src })));
-const start = { cakes, texts, categories: categories.map(({ id, name, hi }) => ({ id, name, hi })), flavours: (flavours.cakes ?? []).map((f) => ({ en: f.id, hi: f.hi })) };
+const start = { cakes, texts, categories: categories.map(({ id, name, hi }) => ({ id, name, hi })), flavours: cakeCatalogue.map((c) => ({ en: c.name, hi: c.nameHi })) };
 ---
 <!doctype html>
 <html lang="en-IN">
@@ -60,5 +60,5 @@ const start = { cakes, texts, categories: categories.map(({ id, name, hi }) => (
   .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; } .tiles .card { gap: 8px; padding: 10px; align-content: start; } .tiles img, .none { width: 100%; aspect-ratio: 1; border-radius: 14px; object-fit: cover; background: var(--photo); } .none { display: grid; place-items: center; font-size: 34px; } .off { opacity: .55; }
   .facts { display: grid; gap: 8px; } .facts div { display: grid; grid-template-columns: 108px 1fr; gap: 10px; } .facts dt { color: var(--ink-muted); } .facts dd { font-weight: 700; overflow-wrap: anywhere; }
   .quiet.center { display: grid; place-items: center; text-align: center; } .quiet { min-height: 46px; border: 0; background: none; color: var(--cherry); font: 700 16px/1.3 var(--text); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; } .toast { position: fixed; inset: auto 16px 84px; z-index: 6; max-width: 480px; margin: auto; padding: 14px 18px; border-radius: 16px; background: #174f2a; color: #fff; font-weight: 700; text-align: center; box-shadow: var(--shadow); } .toast.bad { background: #8f1d14; }
-  .thumb { width: 64px; height: 64px; flex: none; border-radius: 14px; object-fit: cover; background: var(--photo); } details summary { min-height: 46px; font-weight: 700; color: var(--maroon); cursor: pointer; line-height: 46px; } details[open] > :not(summary) { margin-bottom: 12px; } .enter { display: grid; gap: 18px; align-content: center; min-height: 86dvh; padding: 24px; } .enter img { width: 130px; margin: auto; } .days { display: flex; flex-wrap: wrap; gap: 8px; } .days button { min-height: 44px; padding: 0 14px; border: 1px solid var(--control); border-radius: 99px; background: #fff; color: var(--maroon); font: 700 15px/1 var(--text); cursor: pointer; }
+  .thumb { width: 64px; height: 64px; flex: none; border-radius: 14px; object-fit: cover; background: var(--photo); } details summary { min-height: 46px; font-weight: 700; color: var(--maroon); cursor: pointer; padding-block: 12px; line-height: 22px; } details[open] > :not(summary) { margin-bottom: 12px; } .enter { display: grid; gap: 18px; align-content: center; min-height: 86dvh; padding: 24px; } .enter img { width: 130px; margin: auto; } .days { display: flex; flex-wrap: wrap; gap: 8px; } .days button { min-height: 44px; padding: 0 14px; border: 1px solid var(--control); border-radius: 99px; background: #fff; color: var(--maroon); font: 700 15px/1 var(--text); cursor: pointer; }
 </style>

@@ -40,6 +40,7 @@ This is the owner-input and longer-term checklist. For the authoritative current
 - [ ] By December 2027: 2028 dates for the festivals that move (Holi, Eid, Rakhi, Janmashtami, Ganesh Chaturthi, Durga Puja, Diwali, Chhath) in `src/lib/festival.ts`
 
 ### Done
+- [x] Full walk through every page and the owner's app (1 January 2027): review photos of any size are made light before sending, the custom cake form offers all 13 flavours, the baking list total counts cart cakes, switched-off flavours leave the custom form too, a cart bar on every page, weight buttons with prices on flavour pages, tap a flavour on the Bento page, and out-of-date wording corrected
 - [x] Coupon codes: made in the owner's app (More, Coupons) in percent or rupees, with a smallest order, last day and once per customer. The coupon box shows in the cart only while a code is working. No code has been made yet
 - [x] Cart: "Order placed" message with the order number, tracking for cart orders, name on the cake, pickup or delivery, time, one-tap dates, and name and number remembered on the customer's phone
 - [x] Owner's app: change cake prices, switch a flavour off and on, search orders

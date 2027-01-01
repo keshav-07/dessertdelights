@@ -112,7 +112,7 @@ const lang = toLang(Astro.params.lang), t = translator(lang);
     const mine = saved();
     if (!token()) {
       page.replaceChildren(h('h1', { textContent: t('Your orders', 'आपके ऑर्डर') }), mine.length ? h('div', { className: 'card list' }, ...mine.map((o) => h('a', { href: `#${o.token}`, textContent: t(`Order ${o.no}`, `ऑर्डर ${o.no}`) }))) : h('p', { className: 'lead', textContent: t('Open the link in your WhatsApp chat with us to see your order.', 'अपना ऑर्डर देखने के लिए हमारी WhatsApp चैट में भेजा लिंक खोलें।') }),
-        h('a', { className: 'btn wide', href: `${hi ? '/hi' : ''}/custom-cakes/`, textContent: mine.length ? t('Design another cake', 'एक और केक डिज़ाइन करें') : t('Design a cake', 'केक डिज़ाइन करें') }), h('a', { className: 'btn second wide', href: whatsappLink(page.dataset.whatsapp!, t('Hello Dessert Delights, I have a question about my order.', 'नमस्ते Dessert Delights, मुझे अपने ऑर्डर के बारे में पूछना है।')), textContent: t('Ask on WhatsApp', 'WhatsApp पर पूछें') }));
+        h('a', { className: 'btn wide', href: `${hi ? '/hi' : ''}/#cake-menu`, textContent: t('See cakes and prices', 'केक और क़ीमत देखें') }), h('a', { className: 'btn second wide', href: whatsappLink(page.dataset.whatsapp!, t('Hello Dessert Delights, I have a question about my order.', 'नमस्ते Dessert Delights, मुझे अपने ऑर्डर के बारे में पूछना है।')), textContent: t('Ask on WhatsApp', 'WhatsApp पर पूछें') }));
       return;
     }
     try { draw(await ask('')); } catch (e) {

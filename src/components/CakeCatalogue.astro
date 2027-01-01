@@ -6,8 +6,8 @@ import { linker } from '../lib/i18n.ts';
 import Chips from './Chips.astro';
 import CategoryPicture from './CategoryPicture.astro';
 import { bentoPrice } from '../data/cake-catalogue.ts';
-interface Props { lang: Lang }
-const { lang } = Astro.props;
+interface Props { lang: Lang; special?: boolean }
+const { lang, special = true } = Astro.props;
 const t = translator(lang), to = linker(lang);
 ---
 <div class="catalogue" data-cake-catalogue data-phone={b.whatsapp} data-custom-url={to('/custom-cakes/')}>
@@ -33,7 +33,7 @@ const t = translator(lang), to = linker(lang);
       </article>
     ))}
   </div>
-  <div class="special">
+  {special && <div class="special">
     <h2>{t('Something more special', 'कुछ और ख़ास')}</h2>
     <div class="special-two">
       <article class="offer" id="bento-cakes">
@@ -47,7 +47,7 @@ const t = translator(lang), to = linker(lang);
         <p class="from">{t('Price on request', 'क़ीमत पूछकर जानें')}</p><a class="btn wide" href={to('/custom-cakes/')}>{t('Design your cake', 'अपना केक डिज़ाइन करें')}</a></div>
       </article>
     </div>
-  </div>
+  </div>}
   <section class="cart-panel" id="cart" data-cart-panel hidden aria-label={t('Your shopping cart', 'आपका शॉपिंग कार्ट')}>
     <div class="cart-heading"><h3>{t('Your cart', 'आपका कार्ट')}</h3><button type="button" class="close-cart" data-cart-close aria-label={t('Close cart', 'कार्ट बंद करें')}>×</button></div>
     <div class="placed" data-placed tabindex="-1" hidden>
@@ -208,7 +208,7 @@ const t = translator(lang), to = linker(lang);
       const list = priced(now.cakePrices);
       off = now.cakesOff ?? []; couponsOn = Boolean(now.coupons); free = (day) => !now.fullDates?.includes(day) && !isDayOff(day, now);
       for (const card of root.querySelectorAll<HTMLElement>('.cake-card')) { const cake = list.find((c) => c.name === card.dataset.flavour)!; card.querySelectorAll<HTMLInputElement>('.weights input').forEach((x, i) => { x.dataset.price = String(cake.prices[i]!.rupees); }); card.querySelector('.price')!.textContent = money(Number(chosen(card).dataset.price)); }
-      const from = money(Math.min(...list.map((c) => bentoPrice(c.prices[0]!.rupees)))); root.querySelector('[data-bento-from]')!.textContent = hi ? `${from} से शुरू` : `From ${from}`;
+      const from = money(Math.min(...list.map((c) => bentoPrice(c.prices[0]!.rupees)))); const fromLine = root.querySelector('[data-bento-from]'); if (fromLine) fromLine.textContent = hi ? `${from} से शुरू` : `From ${from}`;
       for (const x of items) x.price = unitPrice(x.name, x.size, list) ?? x.price;
       save(); usualDay(); render();
     };

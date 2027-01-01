@@ -100,6 +100,12 @@ This file is the current handoff for AI coding agents and contributors. Read it 
 - [x] Coupon maximum is 90% of the order. Once-per-customer goes by phone number; cancelled orders do not count.
 - [x] The cart keeps `dd-me`, `dd-orders` and (this visit only) `dd-placed` in the browser.
 
+### Full walk-through, 1 January 2027
+- [x] `CartLink.astro` shows the cart on pages without the catalogue. Pages that add to the cart send a `dd-cart` event.
+- [x] The custom form and the owner's Flavours list start from `cakeCatalogue`. `src/data/flavours.ts` is now only for the short lines on the menu.
+- [x] The menu uses `<CakeCatalogue special={false} />`, because Bento and custom cakes are already in its list.
+- [x] `/api/product-review/photo` accepts up to 600 KB, so the page must run `shrink()` first.
+
 ### P0 and P1: finished on 1 January 2027
 - [x] Menu pictures, Bento links in both languages, all 13 Bento prices, cart, custom cake order (photo, saved order, order page, WhatsApp text) and owner screens checked on a local copy at phone size; all pages checked for broken links, overflow and accessibility.
 - [x] Homepage cleanup confirmed: the old lead and the "Everything we make" section are gone. Texts no longer say that cake prices are unpublished.

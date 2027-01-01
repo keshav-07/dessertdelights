@@ -13,14 +13,14 @@ const lang = toLang(Astro.params.lang), t = translator(lang), to = linker(lang);
       <img src="/bento.webp" width="900" height="600" alt={t('Pastel pink Bento cake decorated with hearts in a gift box', 'दिलों से सजा पेस्टल गुलाबी बेंटो केक गिफ़्ट बॉक्स में')} />
       <div><p class="eyebrow">{t('A little cake, a lovely surprise', 'छोटा केक, प्यारा सा सरप्राइज़')}</p>
         <h1>{t('Bento Cakes', 'बेंटो केक')}</h1>
-        <p class="lead">{t('A sweet little treat, beautifully packed and made fresh to order. Choose your favourite flavour below.', 'प्यारी पैकिंग में ताज़ा बना छोटा सा केक। नीचे अपना पसंदीदा फ़्लेवर चुनें।')}</p>
+        <p class="lead">{t('A sweet little treat, beautifully packed and made fresh to order.', 'प्यारी पैकिंग में ताज़ा बना छोटा सा केक।')}</p>
         <BentoEnquiry lang={lang} />
       </div>
     </div>
     <section class="flavours">
       <h2>{t('Choose from 13 flavours', '13 फ़्लेवर में से चुनें')}</h2>
-      <p class="lead">{t('Every flavour is available as a half-pound Bento cake.', 'हर फ़्लेवर आधे पाउंड के बेंटो केक में मिलता है।')}</p>
-      <ul>{cakeCatalogue.map((cake) => <li data-bento-flavour={cake.name}><img src={`/${cake.image}`} alt={t(`${cake.name} cake`, `${cake.nameHi} केक`)} loading="lazy" /><div><h3>{t(cake.name, cake.nameHi)}</h3><p data-price-of={cake.name} data-at="bento">₹{bentoPrice(cake.prices[0].rupees).toLocaleString('en-IN')}</p></div></li>)}</ul>
+      <p class="lead">{t('Tap a flavour to choose it.', 'चुनने के लिए फ़्लेवर दबाएँ।')}</p>
+      <ul>{cakeCatalogue.map((cake) => <li data-bento-flavour={cake.name}><button type="button"><img src={`/${cake.image}`} alt="" loading="lazy" /><span><b>{t(cake.name, cake.nameHi)}</b><span data-price-of={cake.name} data-at="bento">₹{bentoPrice(cake.prices[0].rupees).toLocaleString('en-IN')}</span></span></button></li>)}</ul>
     </section>
   </div></section>
 </Base>
@@ -32,10 +32,11 @@ const lang = toLang(Astro.params.lang), t = translator(lang), to = linker(lang);
 h1 { margin:6px 0 12px; }
 .flavours { margin-top:clamp(44px,7vw,76px); }
 .flavours ul { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
-.flavours li { display:flex; align-items:center; gap:10px; min-width:0; padding:10px; border-radius:16px; background:#fffc; box-shadow:var(--shadow-sm); }
+.flavours li { min-width:0; } .flavours ul { margin-top:16px; } .flavours button { display:flex; align-items:center; gap:10px; width:100%; height:100%; padding:10px; border:2px solid transparent; border-radius:16px; background:#fffc; box-shadow:var(--shadow-sm); color:var(--maroon); text-align:left; cursor:pointer; } .flavours button[aria-pressed='true'] { border-color:var(--cherry); background:#ffe6e0; } .flavours button > span { display:grid; gap:4px; min-width:0; font:700 16px/1.2 var(--text); }
 .flavours li img { width:68px; height:68px; object-fit:contain; border-radius:10px; background:var(--photo); }
-h3 { font-size:15px; margin:0 0 4px; }
-.flavours li p { margin:0; color:var(--maroon); font-weight:700; }
-@media(max-width:480px) { .flavours li { gap:8px; padding:8px; } .flavours li img { width:54px; height:54px; } .flavours h3 { font-size:clamp(11.5px,3.4vw,14px); } }
+.flavours b { font:400 15px/1.2 var(--display); }
+@media(max-width:480px) { .flavours button { gap:8px; padding:8px; } .flavours li img { width:54px; height:54px; } .flavours b { font-size:clamp(11.5px,3.4vw,14px); } }
+:global(html[lang='hi']) .flavours b { font:700 16px/1.3 var(--text); }
+@media(max-width:759px) { .band { padding-top:16px; } .back { margin-bottom:12px; } .intro { gap:16px; } .intro > img { aspect-ratio:3 / 2; } .eyebrow { display:none; } .lead { margin-bottom:12px; } }
 @media(min-width:760px) { .intro { grid-template-columns:minmax(280px,.9fr) minmax(0,1fr); gap:clamp(32px,6vw,72px); } .flavours ul { grid-template-columns:repeat(3,minmax(0,1fr)); } }
 </style>

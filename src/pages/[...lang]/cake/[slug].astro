@@ -17,10 +17,8 @@ const description = t(`A freshly prepared ${cake.name.toLowerCase()} cake from D
       </div>
       <div class="details">
         <h1>{t(cake.name,cake.nameHi)} {t('Cake','केक')}</h1>
-        <div class="rating-summary"><strong data-rating>—</strong> <span data-count>{t('No ratings yet','अभी कोई रेटिंग नहीं')}</span></div>
-        <label>{t('Choose weight','वज़न चुनें')}
-          <select data-weight>{cake.prices.map((p,i)=><option value={i} data-price={p.rupees}>{t(p.size,p.sizeHi)}</option>)}</select>
-        </label>
+        <div class="rating-summary" data-summary hidden><strong data-rating>—</strong> <span data-count>{t('No ratings yet','अभी कोई रेटिंग नहीं')}</span></div>
+        <fieldset class="weights" data-weight><legend>{t('Cake weight','केक का वज़न')}</legend><div>{cake.prices.map((p,i)=><label><input type="radio" name="weight" value={i} checked={i===0} /><span><b>{t(p.size.toLowerCase(),p.sizeHi)}</b><small data-weight-price>₹{p.rupees.toLocaleString('en-IN')}</small></span></label>)}</div></fieldset>
         <p class="price-line"><span>{t('Price','क़ीमत')}</span><strong data-price-display>₹{cake.prices[0].rupees.toLocaleString('en-IN')}</strong></p>
         <div class="actions"><button class="btn" type="button" data-add>{t('Add to cart','कार्ट में जोड़ें')}</button><button class="btn second" type="button" data-buy>{t('Buy now','अभी ख़रीदें')}</button></div>
         <p class="gone" data-gone hidden>{t('This flavour is not available now.','यह फ़्लेवर अभी उपलब्ध नहीं है।')} <a href={to('/#cake-menu')}>{t('See other flavours','दूसरे फ़्लेवर देखें')}</a></p>
@@ -30,18 +28,17 @@ const description = t(`A freshly prepared ${cake.name.toLowerCase()} cake from D
       </div>
     </div>
     <section class="reviews">
-      <div class="review-head"><div><p class="eyebrow">{t('Real customer feedback','ग्राहकों की राय')}</p><h2>{t('Ratings & reviews','रेटिंग और रिव्यू')}</h2></div><span data-average>—</span></div>
+      <div class="review-head"><div><h2>{t('Ratings & reviews','रेटिंग और रिव्यू')}</h2></div><span data-average></span></div>
       <div class="review-layout">
-        <form data-review-form>
-          <h3>{t('Share your experience','अपना अनुभव साझा करें')}</h3>
+        <details class="write"><summary>{t('Had this cake? Write a review','यह केक खाया है? रिव्यू लिखें')}</summary><form data-review-form>
           <label>{t('Your name','आपका नाम')}<input name="name" maxlength="60" required /></label>
-          <label>{t('Your rating','आपकी रेटिंग')}<select name="stars" required><option value="5">★★★★★ — Excellent</option><option value="4">★★★★☆ — Very good</option><option value="3">★★★☆☆ — Good</option><option value="2">★★☆☆☆ — Fair</option><option value="1">★☆☆☆☆ — Poor</option></select></label>
+          <label>{t('Your rating','आपकी रेटिंग')}<select name="stars" required><option value="5">★★★★★ {t('Excellent','बहुत बढ़िया')}</option><option value="4">★★★★☆ {t('Very good','बहुत अच्छा')}</option><option value="3">★★★☆☆ {t('Good','अच्छा')}</option><option value="2">★★☆☆☆ {t('Fair','ठीक-ठाक')}</option><option value="1">★☆☆☆☆ {t('Poor','अच्छा नहीं')}</option></select></label>
           <label>{t('Your comment','आपका कमेंट')}<textarea name="text" rows="4" maxlength="800" placeholder={t('Tell others what you liked...','आपको क्या पसंद आया, बताएँ...')}></textarea></label>
-          <label>{t('Add photos (up to 3)','फ़ोटो जोड़ें (अधिकतम 3)')}<input name="photos" type="file" accept="image/jpeg,image/png,image/webp" multiple /></label>
+          <label>{t('Add photos (up to 3)','फ़ोटो जोड़ें (अधिकतम 3)')}<input name="photos" type="file" accept="image/*" multiple /></label>
           <p class="form-note">{t('Reviews are checked by the bakery before appearing publicly.','रिव्यू वेबसाइट पर दिखने से पहले बेकरी द्वारा जाँचे जाएँगे।')}</p>
           <p class="form-error" data-review-error role="alert"></p>
           <button class="btn" type="submit">{t('Submit review','रिव्यू भेजें')}</button>
-        </form>
+        </form></details>
         <div class="review-list" data-review-list><p class="muted">{t('Loading reviews…','रिव्यू लोड हो रहे हैं…')}</p></div>
       </div>
     </section>
@@ -50,20 +47,22 @@ const description = t(`A freshly prepared ${cake.name.toLowerCase()} cake from D
 <script>
   import { cakeCatalogue, priced } from '../../../data/cake-catalogue.ts';
   import { site } from '../../../lib/live.ts';
+  import { shrink } from '../../../lib/shrink.ts';
   const root = document.querySelector<HTMLElement>('[data-product-page]')!;
   const slug = root.dataset.product!, name = root.dataset.name!, hi = document.documentElement.lang === 'hi';
   let cake = cakeCatalogue.find((x) => x.name.toLowerCase().replace(/[^a-z0-9]+/g,'-') === slug)!;
   const money = (n:number) => '₹' + n.toLocaleString('en-IN');
-  const weight = root.querySelector<HTMLSelectElement>('[data-weight]')!, price = root.querySelector<HTMLElement>('[data-price-display]')!, message = root.querySelector<HTMLElement>('[data-cart-message]')!;
+  const weight = { box: root.querySelector<HTMLElement>('[data-weight]')!, get value() { return this.box.querySelector<HTMLInputElement>('input:checked')!.value; } }, price = root.querySelector<HTMLElement>('[data-price-display]')!, message = root.querySelector<HTMLElement>('[data-cart-message]')!;
   const current = () => { const p = cake.prices[Number(weight.value)]!; return { key: name+'|'+(hi?p.sizeHi:p.size), name, size:hi?p.sizeHi:p.size, price:p.rupees, quantity:1 }; };
-  weight.addEventListener('change',()=>{ price.textContent=money(cake.prices[Number(weight.value)]!.rupees); });
+  weight.box.addEventListener('change',()=>{ price.textContent=money(cake.prices[Number(weight.value)]!.rupees); });
   // The owner's own price, and whether this flavour is off for now.
-  void site.then((s) => { if (!s) return; cake = priced(s.cakePrices).find((x) => x.name === cake.name)!; price.textContent = money(cake.prices[Number(weight.value)]!.rupees); const off = Boolean(s.cakesOff?.includes(cake.name)); root.querySelector<HTMLElement>('[data-gone]')!.hidden = !off; root.querySelector<HTMLElement>('.actions')!.hidden = off; });
+  void site.then((s) => { if (!s) return; cake = priced(s.cakePrices).find((x) => x.name === cake.name)!; price.textContent = money(cake.prices[Number(weight.value)]!.rupees); root.querySelectorAll('[data-weight-price]').forEach((x, i) => { x.textContent = money(cake.prices[i]!.rupees); }); const off = Boolean(s.cakesOff?.includes(cake.name)); root.querySelector<HTMLElement>('[data-gone]')!.hidden = !off; root.querySelector<HTMLElement>('.actions')!.hidden = off; });
   const add = (buy:boolean) => {
     let items:any[]=[]; try { const saved=JSON.parse(localStorage.getItem('dd-shopping-cart-v1')||'[]'); if(Array.isArray(saved)) items=saved; } catch {}
     const next=current(), found=items.find(x=>x.key===next.key);
     if(found) found.quantity++; else items.push(next);
-    localStorage.setItem('dd-shopping-cart-v1',JSON.stringify(items));
+    try { localStorage.setItem('dd-shopping-cart-v1',JSON.stringify(items)); } catch { message.textContent=hi?'कार्ट सेव नहीं हुआ। कृपया WhatsApp पर ऑर्डर करें।':'Your cart could not be saved. Please order on WhatsApp.'; return; }
+    dispatchEvent(new Event('dd-cart'));
     const link=document.createElement('a'); link.href=toHome(); link.textContent=hi?'कार्ट पर जाएँ':'Go to cart'; message.replaceChildren(hi?'कार्ट में जोड़ दिया गया। ':'Added to your cart. ',link);
     if(buy) location.href=toHome();
   };
@@ -73,12 +72,13 @@ const description = t(`A freshly prepared ${cake.name.toLowerCase()} cake from D
   const list=root.querySelector<HTMLElement>('[data-review-list]')!, form=root.querySelector<HTMLFormElement>('[data-review-form]')!;
   const esc=(s:string)=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!));
   async function load(){
-    const r=await fetch('/api/product-reviews?product='+encodeURIComponent(slug)); const d=await r.json();
+    const d=await fetch('/api/product-reviews?product='+encodeURIComponent(slug)).then(r=>r.json()).catch(()=>({}));
     const reviews=d.reviews||[], avg=reviews.length?reviews.reduce((a:any,x:any)=>a+x.stars,0)/reviews.length:0;
-    root.querySelector('[data-rating]')!.textContent=reviews.length?avg.toFixed(1)+' ★':'—';
-    root.querySelector('[data-average]')!.textContent=reviews.length?avg.toFixed(1)+' / 5':'—';
-    root.querySelector('[data-count]')!.textContent=reviews.length?(hi?reviews.length+' रिव्यू':reviews.length+' reviews'):(hi?'अभी कोई रेटिंग नहीं':'No ratings yet');
-    list.innerHTML=reviews.length?reviews.map((x:any)=>'<article class="review-card"><div class="review-stars">'+ '★'.repeat(x.stars)+'☆'.repeat(5-x.stars)+'</div><b>'+esc(x.name)+'</b><p>'+esc(x.text||'')+'</p>'+(x.photos||[]).map((id:string)=>'<img class="review-photo" src="/photo/'+id+'" alt="Customer cake photo" loading="lazy">').join('')+'</article>').join(''):'<p class="muted">'+(hi?'पहला रिव्यू आप दें।':'Be the first to review this cake.')+'</p>';
+    root.querySelector<HTMLElement>('[data-summary]')!.hidden=!reviews.length;
+    root.querySelector('[data-rating]')!.textContent=avg.toFixed(1)+' ★';
+    root.querySelector('[data-average]')!.textContent=reviews.length?avg.toFixed(1)+' / 5':'';
+    root.querySelector('[data-count]')!.textContent=reviews.length+(hi?' रिव्यू':reviews.length===1?' review':' reviews');
+    list.innerHTML=reviews.length?reviews.map((x:any)=>'<article class="review-card"><div class="review-stars">'+ '★'.repeat(x.stars)+'☆'.repeat(5-x.stars)+'</div><b>'+esc(x.name)+'</b><p>'+esc(x.text||'')+'</p>'+(x.photos||[]).map((id:string)=>'<img class="review-photo" src="/photo/'+id+'" alt="'+(hi?'ग्राहक की केक की फ़ोटो':'Customer’s cake photo')+'" loading="lazy">').join('')+'</article>').join(''):'<p class="muted">'+(hi?'पहला रिव्यू आप दें।':'Be the first to review this cake.')+'</p>';
   }
   void load();
   form.addEventListener('submit',async(e)=>{
@@ -88,13 +88,13 @@ const description = t(`A freshly prepared ${cake.name.toLowerCase()} cake from D
       const files=Array.from((form.elements.namedItem('photos') as HTMLInputElement).files||[]);
       if(files.length>3) throw new Error(hi?'अधिकतम 3 फ़ोटो चुनें।':'Choose up to 3 photos.');
       const photos:string[]=[];
-      for(const file of files){if(file.size>600000) throw new Error('Each photo must be under 600 KB.'); const up=await fetch('/api/product-review/photo',{method:'POST',headers:{'Content-Type':file.type},body:file}); const result=await up.json(); if(!up.ok) throw new Error(result.error||'Photo upload failed.'); photos.push(result.id);}
+      for(const file of files){const light=await shrink(file); const up=await fetch('/api/product-review/photo',{method:'POST',headers:{'Content-Type':light.type},body:light}); const result=await up.json(); if(!up.ok) throw new Error(result.error||(hi?'फ़ोटो नहीं गई। फिर कोशिश करें।':'The photo did not go through. Please try again.')); photos.push(result.id);}
       const payload={product:slug,name:(form.elements.namedItem('name') as HTMLInputElement).value,stars:Number((form.elements.namedItem('stars') as HTMLSelectElement).value),text:(form.elements.namedItem('text') as HTMLTextAreaElement).value,photos};
-      const r=await fetch('/api/product-reviews',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)}); const result=await r.json(); if(!r.ok) throw new Error(result.error||'Could not submit review.');
+      const r=await fetch('/api/product-reviews',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)}); const result=await r.json(); if(!r.ok) throw new Error(result.error||(hi?'रिव्यू नहीं गया। फिर कोशिश करें।':'The review did not go through. Please try again.'));
       form.reset(); error.textContent=hi?'धन्यवाद! आपका रिव्यू मंज़ूरी के बाद दिखेगा।':'Thank you! Your review will appear after approval.';
-    }catch(err){error.textContent=err instanceof Error?err.message:'Please try again.';}finally{submit.disabled=false;}
+    }catch(err){error.textContent=err instanceof TypeError?(hi?'इंटरनेट देखकर फिर कोशिश करें।':'Check your internet and try again.'):(err as Error).message;}finally{submit.disabled=false;}
   });
 </script>
 <style>
-.product{padding-block:28px 70px}.back{display:inline-block;margin-bottom:22px;color:var(--maroon);font-weight:700}.product-grid{display:grid;gap:30px}.gallery,.details{min-width:0}.main-photo{overflow:hidden;border-radius:24px;background:linear-gradient(145deg,#f5ded5,#fff8ef)}.main-photo img{display:block;width:100%;height:auto;aspect-ratio:1;object-fit:contain}@media(max-width:799px){.product .back{margin-bottom:12px}.product{padding-top:16px}.product-grid{gap:16px}.main-photo img{aspect-ratio:4/3;object-fit:cover}.rating-summary{margin:6px 0}}.gone{padding:14px 16px;border-radius:16px;background:#f3e3df;font-weight:700}.gone[hidden],.actions[hidden]{display:none}.gone a{color:var(--cherry)}.muted,.hint,.form-note{color:var(--ink-muted);font-size:14px}.eyebrow{text-transform:uppercase;letter-spacing:.12em;font-size:12px;font-weight:800;color:var(--cherry)}h1{margin:0 0 6px}.description{line-height:1.7}.rating-summary{display:flex;gap:10px;align-items:center;margin:18px 0;color:var(--maroon)}.details label,.reviews label{display:grid;gap:8px;margin:14px 0;font-weight:700}.details select,.reviews input,.reviews select,.reviews textarea{width:100%;padding:13px;border:1px solid var(--control);border-radius:12px;background:#fffaf0;color:var(--ink)}.price-line{display:flex;justify-content:space-between;align-items:center;padding:16px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}.price-line strong{font-size:27px;color:var(--maroon)}.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}.hint{min-height:20px}.promises{padding-left:20px;line-height:2;color:var(--ink-muted)}.reviews{margin-top:60px;padding-top:30px;border-top:1px solid var(--line)}.review-head{display:flex;justify-content:space-between;align-items:center}.review-head h2{margin:0}.review-head>span{font-size:24px;font-weight:800;color:var(--maroon)}.review-layout{display:grid;gap:24px;margin-top:24px}.review-layout form,.review-card{padding:20px;border:1px solid var(--line);border-radius:18px;background:#fffdfa}.review-layout form h3{margin-top:0}.form-error{color:#a01936}.review-card{margin-bottom:12px}.review-stars{color:#b17a14;letter-spacing:2px}.review-photo{width:100px;height:100px;object-fit:cover;border-radius:10px;margin:8px 8px 0 0}@media(min-width:800px){.product-grid{grid-template-columns:1.05fr .95fr;gap:54px;align-items:start}.details{position:sticky;top:24px}.review-layout{grid-template-columns:.8fr 1.2fr}}
+.product{padding-block:28px 70px}.back{display:inline-block;margin-bottom:22px;color:var(--maroon);font-weight:700}.product-grid{display:grid;gap:30px}.gallery,.details{min-width:0}.main-photo{overflow:hidden;border-radius:24px;background:linear-gradient(145deg,#f5ded5,#fff8ef)}.main-photo img{display:block;width:100%;height:auto;aspect-ratio:1;object-fit:contain}@media(max-width:799px){.product .back{margin-bottom:12px}.product{padding-top:16px}.product-grid{gap:16px}.main-photo img{aspect-ratio:4/3;object-fit:cover}.rating-summary{margin:6px 0}}.gone{padding:14px 16px;border-radius:16px;background:#f3e3df;font-weight:700}.gone[hidden],.actions[hidden],.rating-summary[hidden]{display:none}.gone a{color:var(--cherry)}.muted,.hint,.form-note{color:var(--ink-muted);font-size:14px}h1{margin:0 0 6px}.description{line-height:1.7}.rating-summary{display:flex;gap:10px;align-items:center;margin:18px 0;color:var(--maroon)}.details label,.reviews label{display:grid;gap:8px;margin:14px 0;font-weight:700}.reviews input,.reviews select,.reviews textarea{width:100%;min-height:52px;padding:12px 14px;border:2px solid var(--control);border-radius:14px;background:#fff;color:var(--ink);font:400 17px/1.4 var(--text)}.weights{min-width:0;margin:14px 0;padding:0;border:0}.weights legend{margin-bottom:8px;padding:0;font-weight:700}.weights>div{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.details .weights label{position:relative;display:block;margin:0;cursor:pointer}.weights input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}.weights span{display:grid;place-content:center;justify-items:center;gap:2px;min-height:62px;border:2px solid #efc4c2;border-radius:14px;background:#fff}.weights small{color:var(--ink-muted);font-size:14px;font-weight:400}.weights input:checked+span{border-color:var(--cherry);background:#ffe6e0;color:var(--maroon)}.weights input:checked+span small{color:var(--maroon)}.weights input:focus-visible+span{outline:3px solid var(--maroon);outline-offset:2px}.write summary{display:flex;align-items:center;justify-content:space-between;min-height:58px;padding:0 18px;border-radius:18px;background:#fffdfa;box-shadow:var(--shadow-sm);color:var(--maroon);font-weight:700;cursor:pointer;list-style:none}.write summary::-webkit-details-marker{display:none}.write summary::after{content:'+';font-size:24px}.write[open] summary::after{content:'–'}.write form{margin-top:12px}.price-line{display:flex;justify-content:space-between;align-items:center;padding:16px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}.price-line strong{font-size:27px;color:var(--maroon)}.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}.hint{margin:10px 0 0}.hint:empty{display:none}.hint a{display:inline-block;padding:8px 2px;font-weight:700}.description{margin-top:16px}.write .btn{width:100%}.promises{padding-left:20px;line-height:2;color:var(--ink-muted)}.reviews{margin-top:60px;padding-top:30px;border-top:1px solid var(--line)}.review-head{display:flex;justify-content:space-between;align-items:center}.review-head h2{margin:0}.review-head>span{font-size:24px;font-weight:800;color:var(--maroon)}.review-layout{display:grid;gap:24px;margin-top:24px}.review-layout form,:global(.review-card){padding:20px;border:1px solid var(--line);border-radius:18px;background:#fffdfa}.review-layout form h3{margin-top:0}.form-error{color:#a01936}:global(.review-card){margin-bottom:12px}:global(.review-stars){color:#b17a14;letter-spacing:2px}:global(.review-photo){width:100px;height:100px;object-fit:cover;border-radius:10px;margin:8px 8px 0 0}@media(min-width:800px){.product-grid{grid-template-columns:1.05fr .95fr;gap:54px;align-items:start}.details{position:sticky;top:24px}.review-layout{grid-template-columns:.8fr 1.2fr}}
 </style>

@@ -1,0 +1,20 @@
+---
+import { linker, translator, type Lang } from '../lib/i18n.ts';
+/** A way back to a cart that has something in it. The homepage and menu have their own bar for this. */
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = translator(lang), to = linker(lang);
+---
+<nav class="cart-link" aria-label={t('Your cart', 'आपका कार्ट')} data-cart-link hidden><a href={to('/#cart')}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h3l2 10h10l2-7H7M9.5 19.5h.01M16.5 19.5h.01" /></svg><span>{t('In your cart:', 'कार्ट में:')} <b data-cart-count></b></span><strong>{t('View cart', 'कार्ट देखें')} ›</strong></a></nav>
+<script>
+  const link = document.querySelector<HTMLElement>('[data-cart-link]')!, elsewhere = document.querySelector('[data-cart-dock], #step-1');
+  const count = () => { let n = 0; try { for (const x of JSON.parse(localStorage.getItem('dd-shopping-cart-v1') ?? '[]')) n += Number(x?.quantity) || 0; } catch { /* No cart to go back to. */ } link.querySelector('b')!.textContent = String(n); link.hidden = !n || Boolean(elsewhere); document.body.classList.toggle('has-cart', !link.hidden); };
+  count(); addEventListener('dd-cart', count); addEventListener('pageshow', count);
+</script>
+<style>
+  .cart-link { position: fixed; z-index: 4; inset: auto 0 calc(60px + env(safe-area-inset-bottom, 0px)); } .cart-link[hidden] { display: none; }
+  a { display: flex; align-items: center; gap: 10px; min-height: 50px; padding: 0 16px; background: linear-gradient(100deg, #ffe0d3, #ffc9d2); color: var(--maroon); font: 600 16px/1.2 var(--text); text-decoration: none; box-shadow: 0 -8px 20px -14px #0006; } span { flex: 1; }
+  svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  :global(body.has-cart footer) { border-bottom: 50px solid #30060d; }
+  @media (min-width: 1040px) { .cart-link { inset: auto 24px 24px auto; } a { gap: 14px; padding: 0 22px; border-radius: 999px; box-shadow: var(--shadow); } :global(body.has-cart footer) { border-bottom: 0; } } @media print { .cart-link { display: none; } }
+</style>

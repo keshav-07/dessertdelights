@@ -27,14 +27,17 @@ const initialPrice = bentoPrice(first.prices[0].rupees);
     const added = root.querySelector<HTMLElement>('.added')!, note = root.querySelector<HTMLElement>('[data-bento-note]')!;
     const amount = () => Number(select.selectedOptions[0]!.dataset.price);
     const showPrice = () => { price.textContent = (hi ? 'बेंटो केक की क़ीमत: ₹' : 'Bento cake price: ₹') + amount().toLocaleString('en-IN'); };
-    select.addEventListener('change', () => { showPrice(); added.hidden = true; });
+    const mark = () => { for (const li of document.querySelectorAll<HTMLElement>('[data-bento-flavour]')) li.querySelector('button')!.setAttribute('aria-pressed', String(li.dataset.bentoFlavour === select.value)); };
+    select.addEventListener('change', () => { showPrice(); mark(); added.hidden = true; }); mark();
+    // Tapping a flavour in the list below picks it here.
+    for (const li of document.querySelectorAll<HTMLElement>('[data-bento-flavour]')) li.querySelector('button')!.addEventListener('click', () => { select.value = li.dataset.bentoFlavour!; select.dispatchEvent(new Event('change')); root.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); root.querySelector<HTMLElement>('[data-bento-add]')!.focus({ preventScroll: true }); });
     void site.then((s) => {
       if (!s) return;
       const list = priced(s.cakePrices); showPrices(list);
       for (const o of select.options) { o.dataset.price = String(bentoPrice(list.find((c) => c.name === o.value)!.prices[0]!.rupees)); if (s.cakesOff?.includes(o.value)) { o.disabled = true; o.textContent += hi ? ' (अभी उपलब्ध नहीं)' : ' (not available now)'; } }
       if (select.selectedOptions[0]?.disabled) select.value = [...select.options].find((o) => !o.disabled)?.value ?? '';
-      if (select.value) showPrice(); else root.querySelector<HTMLButtonElement>('[data-bento-add]')!.disabled = true;
-      for (const li of document.querySelectorAll<HTMLElement>('[data-bento-flavour]')) if (s.cakesOff?.includes(li.dataset.bentoFlavour!)) { li.style.opacity = '.75'; li.querySelector('p')!.textContent = hi ? 'अभी उपलब्ध नहीं' : 'Not available now'; }
+      mark(); if (select.value) showPrice(); else root.querySelector<HTMLButtonElement>('[data-bento-add]')!.disabled = true;
+      for (const li of document.querySelectorAll<HTMLElement>('[data-bento-flavour]')) if (s.cakesOff?.includes(li.dataset.bentoFlavour!)) { li.querySelector('button')!.disabled = true; li.style.opacity = '.75'; li.querySelector('[data-price-of]')!.textContent = hi ? 'अभी उपलब्ध नहीं' : 'Not available now'; }
     });
     root.querySelector('[data-bento-add]')!.addEventListener('click', () => {
       const option = select.selectedOptions[0]!, name = hi ? `बेंटो ${option.dataset.nameHi}` : `Bento ${option.value}`, size = hi ? '½ पाउंड' : '½ Pound', id = `${name}|${size}`;
@@ -43,15 +46,15 @@ const initialPrice = bentoPrice(first.prices[0].rupees);
       const found = items.find((x) => x?.key === id);
       if (found) found.quantity++; else items.push({ key: id, name, size, price: amount(), quantity: 1 });
       added.hidden = false;
-      try { localStorage.setItem(key, JSON.stringify(items)); } catch { note.textContent = hi ? 'कार्ट सेव नहीं हुआ। कृपया WhatsApp पर ऑर्डर करें।' : 'Your cart could not be saved. Please order on WhatsApp.'; return; }
+      try { localStorage.setItem(key, JSON.stringify(items)); dispatchEvent(new Event('dd-cart')); } catch { note.textContent = hi ? 'कार्ट सेव नहीं हुआ। कृपया WhatsApp पर ऑर्डर करें।' : 'Your cart could not be saved. Please order on WhatsApp.'; return; }
       note.textContent = hi ? `${name} कार्ट में है (${found?.quantity ?? 1})।` : `${name} is in your cart (${found?.quantity ?? 1}).`;
     });
   }
 </script>
 <style>
-  .bento-enquiry { display:grid; gap:12px; max-width:380px; }
-  label { display:grid; gap:6px; font-size:14px; color:var(--ink-muted); }
-  select { width:100%; min-height:44px; border:1px solid var(--control); border-radius:8px; padding:8px 10px; background:var(--cream); color:var(--ink); }
+  .bento-enquiry { display:grid; gap:9px; max-width:380px; }
+  label { display:grid; gap:6px; font-weight:700; }
+  select { width:100%; min-height:52px; border:2px solid var(--control); border-radius:14px; padding:12px 14px; background:#fff; color:var(--ink); font:400 17px/1.4 var(--text); }
   p { font-weight:700; color:var(--maroon); margin:0; }
   .added { font-size:15px; } .added[hidden] { display:none; } .added a { display:inline-block; padding:10px 4px; }
 </style>
