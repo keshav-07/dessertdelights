@@ -41,7 +41,7 @@ function gallery(list: HTMLElement, items: Item[]) {
       frame.replaceChildren(el('img', { src: `/photo/${i.photo}`, alt: name, loading: 'lazy', width: 600, height: 600 }));
       view.dataset.full = `/photo/${i.photo}`;
     }
-    link.href = `${hi ? '/hi' : ''}/custom-cakes/?${new URLSearchParams({ ...(i.category && { occasion: i.category }), idea: hi ? `आपके ${name} जैसा` : `Like your ${name}` })}`;
+    link.href = `${hi ? '/hi' : ''}/custom-cakes/?${new URLSearchParams({ ...(i.category && { occasion: i.category }), idea: hi ? `आपके ${name} जैसा` : `Like your ${name}`, ...(i.photo ? { reference: `/photo/${i.photo}` } : {}) })}`;
     link.querySelector('span:last-child')!.textContent = hi ? 'ऐसा केक बनवाएँ' : 'Make one like this';
     link.querySelector('.about')?.remove();
     const about = [pick(i.about, i.about_hi), cost(i)].filter(Boolean).join(' · ');

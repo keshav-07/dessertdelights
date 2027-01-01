@@ -24,7 +24,7 @@ const cakeFlavours = flavours.cakes ?? [], help = t('Help me choose', 'चुन
       <div class="last" id="last" hidden><p><b>{t('Same cake as last time?', 'पिछली बार वाला केक?')}</b> <span id="last-what"></span></p><div class="btns"><button type="button" class="btn" id="last-use">{t('Yes, same again', 'हाँ, वही चाहिए')}</button><button type="button" class="btn second" id="last-forget">{t('No, forget it', 'नहीं, हटा दें')}</button></div></div>
       <div class="show"><h2 id="pics-title">{t('Show us the cake you want', 'जैसा केक चाहिए, उसकी फ़ोटो दिखाएँ')}</h2><p class="small">{t('From your phone, Instagram or anywhere. Up to 3 photos, and only the bakery sees them with your order.', 'अपने फ़ोन, इंस्टाग्राम या कहीं से भी। 3 तक फ़ोटो, जो आपके ऑर्डर के साथ सिर्फ़ बेकरी को दिखेंगी।')}</p>
         <div class="pics" id="pics" role="group" aria-labelledby="pics-title"><label class="add" id="pics-add"><input type="file" id="c-pics" accept="image/*" multiple aria-label={t('Add up to 3 photos', '3 तक फ़ोटो जोड़ें')} /><span aria-hidden="true">+</span>{t('Add photo', 'फ़ोटो जोड़ें')}</label></div><span class="error" id="pics-error" role="alert"></span>
-        <p class="small">{t('No photo? Just choose below, and we will help.', 'फ़ोटो नहीं है? नीचे चुन लें, हम मदद करेंगे।')}</p>
+        <p class="small" id="no-pics">{t('No photo? Just choose below, and we will help.', 'फ़ोटो नहीं है? नीचे चुन लें, हम मदद करेंगे।')}</p>
         <InstagramLink lang={lang} class="wide" label={t('Find ideas on Instagram', 'इंस्टाग्राम पर आइडिया देखें')} /></div>
       <label class="field"><b>{t('Name or message on the cake', 'केक पर नाम या संदेश')}</b><input id="c-name" name="name" maxlength="18" autocomplete="off" /></label>
       <Chips lang={lang} legend={t('What is it for?', 'किस मौक़े के लिए?')} name="occasion" options={[...occasions]} />
@@ -250,29 +250,13 @@ const cakeFlavours = flavours.cakes ?? [], help = t('Help me choose', 'चुन
   // Photos are made light on the phone, and sent once the order has its number.
   let pics: Blob[] = [];
   const picsAdd = $('pics-add'), picsBox = $<HTMLInputElement>('c-pics');
-  // A gallery "Make one like this" link carries the optimised reference image.
-  // Load it into the same photo queue as a customer-selected upload.
-  const reference = start.get('reference');
-  if (reference) {
-    try {
-      const response = await fetch(reference, { credentials: 'same-origin' });
-      if (!response.ok) throw new Error('Reference photo could not be loaded');
-      const blob = await response.blob();
-      if (!blob.type.startsWith('image/')) throw new Error('Reference is not an image');
-      pics = [blob];
-    } catch {
-      $('pics-error').textContent = lang === 'hi'
-        ? 'रेफ़रेंस फ़ोटो लोड नहीं हो सकी। कृपया इसे फिर से जोड़ें।'
-        : 'The reference photo could not be loaded. Please add it again.';
-    }
-  }
   const showPics = () => {
     $('pics').replaceChildren(...pics.map((p, i) => {
       const box = document.createElement('div'), img = document.createElement('img'), off = Object.assign(document.createElement('button'), { type: 'button', ariaLabel: lang === 'hi' ? `फ़ोटो ${i + 1} हटाएँ` : `Remove photo ${i + 1}` });
       img.src = URL.createObjectURL(p); img.alt = lang === 'hi' ? `फ़ोटो ${i + 1}` : `Photo ${i + 1}`; img.onload = () => URL.revokeObjectURL(img.src);
       off.addEventListener('click', () => { pics = pics.filter((x) => x !== p); review.hidden = true; showPics(); picsBox.focus(); }); box.append(img, off); return box;
     }), picsAdd);
-    picsAdd.hidden = pics.length >= 3;
+    picsAdd.hidden = pics.length >= 3; $('no-pics').hidden = pics.length > 0;
     // With a photo, a look nobody chose means "like the photo", so the order never says something the photo does not.
     const words = pics.length ? (lang === 'hi' ? 'जैसा फ़ोटो में है' : 'As in my photo') : (lang === 'hi' ? 'चुनने में मदद करें' : 'Help me choose');
     for (const name of ['shape', 'tiers']) form.querySelector(`input[name="${name}"][value=""] + span`)!.textContent = words;
@@ -283,6 +267,14 @@ const cakeFlavours = flavours.cakes ?? [], help = t('Help me choose', 'चुन
     for (const f of files.slice(0, 3 - pics.length)) try { pics = [...pics, await shrink(f)]; } catch (e) { $('pics-error').textContent = (e as Error).message; }
     showPics();
   });
+  // "Make one like this" brings that cake's photo along. It joins the customer's own photos, in a format the order accepts.
+  const reference = start.get('reference');
+  if (reference && /^\/(files|photo)\/[\w.-]+$/.test(reference)) void (async () => {
+    try {
+      const r = await fetch(reference); if (!r.ok) throw new Error();
+      const photo = await shrink(await r.blob()); if (pics.length < 3) { pics = [photo, ...pics]; review.hidden = true; showPics(); }
+    } catch { $('pics-error').textContent = lang === 'hi' ? 'इस केक की फ़ोटो नहीं जुड़ी। आप उसका स्क्रीनशॉट जोड़ सकते हैं।' : 'This cake’s photo could not be added. You can add a screenshot of it instead.'; }
+  })();
   /** Sends the photos still waiting. Whatever does not go through can be added in the chat. */
   const sendPics = async (token: string) => {
     for (const p of [...pics]) { const r = await fetch('/api/order/photo', { method: 'POST', signal: AbortSignal.timeout(12000), headers: { 'X-Order': token }, body: p }); if (!r.ok) return false; pics = pics.filter((x) => x !== p); }

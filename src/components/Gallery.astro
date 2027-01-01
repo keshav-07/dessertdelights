@@ -19,8 +19,10 @@ const count = items.filter(first).length;
 const tabs = [['all', top ? t('Our picks', 'हमारी पसंद') : t('All', 'सभी')], ['birthday', t('Birthday', 'जन्मदिन')], ['anniversary', t('Anniversary', 'सालगिरह')], ['baby', t('Baby', 'शिशु')], ['treats', t('Everyday treats', 'रोज़ की मिठास')]] as const;
 const isCake = (name: string) => name.endsWith('cake');
 const href = (p: (typeof portfolio)[number]) => isCake(p.name) || !b.whatsapp
-  ? `${to('/custom-cakes/')}?${new URLSearchParams({ ...(p.occasion && { occasion: p.occasion }), idea: t(`Like your ${p.name}`, `आपके ${p.nameHi} जैसा`), reference: full[p.id] })}`
+  ? `${to('/custom-cakes/')}?${new URLSearchParams({ ...(p.occasion && { occasion: p.occasion }), idea: t(`Like your ${p.name}`, `आपके ${p.nameHi} जैसा`), reference: reference[p.id] })}`
   : whatsappLink(b.whatsapp, t(`Hello Dessert Delights, I would like something like your ${p.name}. What are the price and options?`, `नमस्ते Dessert Delights, मुझे आपके ${p.nameHi} जैसा कुछ चाहिए। क़ीमत और विकल्प बताइए।`));
+// WebP, because older iPhones cannot open AVIF when the order form prepares the photo.
+const reference = Object.fromEntries(await Promise.all(items.map(async (p) => [p.id, (await getImage({ src: p.photo, width: Math.min(720, p.photo.width), format: 'webp', quality: 75 })).src])));
 const full = Object.fromEntries(await Promise.all(items.map(async (p) => [p.id, (await getImage({ src: p.photo, width: Math.min(720, p.photo.width), format: 'avif', quality: 55 })).src])));
 ---
 {!only && <Filters label={t('Choose an occasion', 'मौक़ा चुनें')} target={id} options={tabs} />}

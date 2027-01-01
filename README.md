@@ -39,6 +39,7 @@ This is the owner-input and longer-term checklist. For the authoritative current
 - [ ] By December 2027: 2028 dates for the festivals that move (Holi, Eid, Rakhi, Janmashtami, Ganesh Chaturthi, Durga Puja, Diwali, Chhath) in `src/lib/festival.ts`
 
 ### Done
+- [x] "Make one like this" adds that cake's photo to the order form, and it goes to the bakery with the order
 - [x] Cake cards redesigned: one-tap weights (1, 2, 3 pound), clear + and − buttons, cleaned photos; a new picture of three real cakes for custom cakes
 - [x] Cart redesigned with pictures and aligned buttons; Bento and custom cakes in their own section; black forest and red velvet pictures made whole
 - [x] UPI ID saved, and the first test order (DD-1001) followed to "paid in full" and "given"
