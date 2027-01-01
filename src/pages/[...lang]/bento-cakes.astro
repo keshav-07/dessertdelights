@@ -6,7 +6,7 @@ import { langPaths, linker, toLang, translator } from '../../lib/i18n.ts';
 export const getStaticPaths = () => langPaths;
 const lang = toLang(Astro.params.lang), t = translator(lang), to = linker(lang);
 ---
-<Base lang={lang} title={t('Bento Cakes | Dessert Delights, Naugachhia', 'बेंटो केक | Dessert Delights, नवगछिया')} description={t('Choose from all 13 Bento cake flavours at Dessert Delights. Select your flavour and order online.', 'Dessert Delights के 13 बेंटो केक फ़्लेवर में से चुनें और ऑनलाइन ऑर्डर करें।')}>
+<Base lang={lang} share={{ image: `/share/bento-cakes${lang === 'hi' ? '-hi' : ''}.jpg`, alt: t('Bento cake from Dessert Delights', 'Dessert Delights का बेंटो केक') }} title={t('Bento Cakes | Dessert Delights, Naugachhia', 'बेंटो केक | Dessert Delights, नवगछिया')} description={t('Choose from all 13 Bento cake flavours at Dessert Delights. Select your flavour and order online.', 'Dessert Delights के 13 बेंटो केक फ़्लेवर में से चुनें और ऑनलाइन ऑर्डर करें।')}>
   <section class="band"><div class="wrap">
     <a class="back" href={to('/menu/')}>← {t('Back to menu', 'मेन्यू पर वापस जाएँ')}</a>
     <div class="intro">

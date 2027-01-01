@@ -8,8 +8,8 @@ import { business } from '../config/business.ts';
 
 import type { Lang } from '../lib/i18n.ts';
 
-interface Props { title: string; description: string; noindex?: boolean; lang?: Lang }
-const { title, description, noindex = false, lang = 'en' } = Astro.props;
+interface Props { title: string; description: string; noindex?: boolean; lang?: Lang; /** Picture for shared links, 1200 by 630. */ share?: { image: string; alt: string } }
+const { title, description, noindex = false, lang = 'en', share = { image: '/share-cake.jpg', alt: 'Dessert Delights Bakery: a three tier pink cake with strawberries and roses' } } = Astro.props;
 const english = Astro.url.pathname.replace(/^\/hi\//, '/');
 const canonical = Astro.site && new URL(Astro.url.pathname, Astro.site);
 const data = Astro.site && {
@@ -38,8 +38,8 @@ const data = Astro.site && {
     <meta property="og:type" content="website" /><meta property="og:site_name" content={business.name} />
     <meta property="og:title" content={title} /><meta property="og:description" content={description} />
     {canonical && <meta property="og:url" content={canonical} />}
-    {Astro.site && <meta property="og:image" content={new URL('/share-cake.jpg', Astro.site)} />}
-    <meta property="og:image:width" content="1200" /><meta property="og:image:height" content="630" /><meta property="og:image:alt" content="Dessert Delights Bakery: a three tier pink cake with strawberries and roses" />
+    {Astro.site && <meta property="og:image" content={new URL(share.image, Astro.site)} />}
+    <meta property="og:image:width" content="1200" /><meta property="og:image:height" content="630" /><meta property="og:image:alt" content={share.alt} />
     <meta name="twitter:card" content="summary_large_image" />
     <script is:inline type="speculationrules" set:html={JSON.stringify({ prefetch: [{ where: { href_matches: '/*' }, eagerness: 'moderate' }] })} />
     {data && <script is:inline type="application/ld+json" set:html={JSON.stringify(data).replace(/</g, '\\u003c')} />}

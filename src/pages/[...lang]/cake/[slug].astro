@@ -8,7 +8,7 @@ const lang = toLang(Astro.params.lang), t = translator(lang), to = linker(lang);
 const slug = cake.name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
 const description = t(`A freshly prepared ${cake.name.toLowerCase()} cake from Dessert Delights. Choose your size and order for your celebration.`, `Dessert Delights का ताज़ा तैयार ${cake.nameHi} केक। अपना वज़न चुनें और ख़ास मौक़े के लिए ऑर्डर करें।`);
 ---
-<Base lang={lang} title={t(`${cake.name} Cake | Dessert Delights`, `${cake.nameHi} केक | Dessert Delights`)} description={description}>
+<Base lang={lang} title={t(`${cake.name} Cake | Dessert Delights`, `${cake.nameHi} केक | Dessert Delights`)} description={description} share={{ image: `/share/${slug}${lang === 'hi' ? '-hi' : ''}.jpg`, alt: t(`${cake.name} cake from Dessert Delights`, `Dessert Delights का ${cake.nameHi} केक`) }}>
   <section class="product wrap" data-product-page data-product={slug} data-name={t(cake.name,cake.nameHi)}>
     <a class="back" href={to('/#cake-menu')}>← {t('Back to all cakes','सभी केक देखें')}</a>
     <div class="product-grid">

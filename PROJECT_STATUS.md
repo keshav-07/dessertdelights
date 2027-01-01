@@ -80,6 +80,8 @@ This file is the current handoff for AI coding agents and contributors. Read it 
 
 - [x] "Make one like this" passes `?reference=` (own `/files/` or `/photo/` paths only). The form shrinks it to WebP or JPEG, because the order API refuses AVIF.
 
+- [x] Cake and Bento pages have their own sharing pictures in `public/share/`, made by `scripts/share-cards.mjs` (no prices on them, so they cannot go out of date).
+
 ### P0 and P1: finished on 1 January 2027
 - [x] Menu pictures, Bento links in both languages, all 13 Bento prices, cart, custom cake order (photo, saved order, order page, WhatsApp text) and owner screens checked on a local copy at phone size; all pages checked for broken links, overflow and accessibility.
 - [x] Homepage cleanup confirmed: the old lead and the "Everything we make" section are gone. Texts no longer say that cake prices are unpublished.
