@@ -59,7 +59,7 @@ async function publicProductReviews(db: Database, request: Request) {
   const rows = await db.prepare('SELECT name, stars, text, photos, created FROM product_reviews WHERE product = ? AND shown = 1 ORDER BY id DESC LIMIT 60').bind(product).all();
   return reply({ reviews: rows.results.map((r) => ({ ...r, photos: JSON.parse(r.photos) })) }, 200, { 'Cache-Control': 'public, max-age=30, stale-while-revalidate=300' });
 }
-async function submitProductReview(db: Database, request: Request) {
+async function submitProductReview(db: Database, request: Request, tell: Tell) {
   const body = await readBody(request), product = text(body.product, 80), name = text(body.name, 60), comment = text(body.text, 800), stars = Number(body.stars);
   if (!productSlug.test(product)) throw new Problem(400, 'Choose a cake.');
   if (!name) throw new Problem(400, 'Write your name.');
@@ -67,6 +67,7 @@ async function submitProductReview(db: Database, request: Request) {
   if (!Array.isArray(body.photos) || body.photos.length > 3 || !body.photos.every((x) => /^[0-9a-f]{32}$/.test(String(x)))) throw new Problem(400, 'Choose up to three valid photos.');
   await limit(db, request, 'product-review', 5, 60);
   await db.prepare('INSERT INTO product_reviews (product, name, stars, text, photos, shown, created) VALUES (?, ?, ?, ?, ?, 0, ?)').bind(product, name, stars, comment, JSON.stringify(body.photos), stamp()).run();
+  tell(`${name} reviewed a cake`, `${name} ने केक का रिव्यू लिखा`);
   return reply({ ok: true }, 201);
 }
 async function productReviewPhoto(db: Database, request: Request) {
@@ -369,7 +370,7 @@ export default {
       if (path.startsWith('/api/owner/')) return await owner(env, request, path.slice(11));
       if (!post && path === '/api/site') return await site(env.DB);
       if (!post && path === '/api/product-reviews') return await publicProductReviews(env.DB, request);
-      if (post && path === '/api/product-reviews') return await submitProductReview(env.DB, request);
+      if (post && path === '/api/product-reviews') return await submitProductReview(env.DB, request, tell);
       if (post && path === '/api/product-review/photo') return await productReviewPhoto(env.DB, request);
       if (post && path === '/api/orders') return await placeOrder(env.DB, request, tell);
       if (!post && path === '/api/order') return await showOrder(env.DB, request);

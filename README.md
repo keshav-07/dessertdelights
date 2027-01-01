@@ -37,6 +37,8 @@ This is the owner-input and longer-term checklist. For the authoritative current
 - [ ] By December 2027: 2028 dates for the festivals that move (Holi, Eid, Rakhi, Janmashtami, Ganesh Chaturthi, Durga Puja, Diwali, Chhath) in `src/lib/festival.ts`
 
 ### Done
+- [x] Simpler owner app: one list by what comes first, five numbered steps, prices of cart orders filled in, advance and payments by one tap
+- [x] Short homepage hero on phones; lighter Bento picture (2.3 MB to 37 KB); cart asks for at least 1 day; cake-page reviews can be approved in Website, Reviews
 - [x] The advance is asked for once, with the price; never after money has come, the order is confirmed, or the advance is 0
 - [x] Customers show cake photos first instead of a sketch, the bakery can send pictures back on the order, and Home is in the phone bar
 - [x] On phones, the cake picture scrolls away in both steps of the cake form

@@ -10,7 +10,7 @@ const lang = toLang(Astro.params.lang), t = translator(lang), to = linker(lang);
   <section class="band"><div class="wrap">
     <a class="back" href={to('/menu/')}>← {t('Back to menu', 'मेन्यू पर वापस जाएँ')}</a>
     <div class="intro">
-      <img src="/Elegant%20Pink%20Bento%20Cake%20Gift%20Set-3.png" alt={t('Pastel pink Bento cake decorated with hearts in a gift box', 'दिलों से सजा पेस्टल गुलाबी बेंटो केक गिफ़्ट बॉक्स में')} />
+      <img src="/bento.webp" width="900" height="600" alt={t('Pastel pink Bento cake decorated with hearts in a gift box', 'दिलों से सजा पेस्टल गुलाबी बेंटो केक गिफ़्ट बॉक्स में')} />
       <div><p class="eyebrow">{t('A little cake, a lovely surprise', 'छोटा केक, प्यारा सा सरप्राइज़')}</p>
         <h1>{t('Bento Cakes', 'बेंटो केक')}</h1>
         <p class="lead">{t('A sweet little treat, beautifully packed and made fresh to order. Choose your favourite flavour below.', 'प्यारी पैकिंग में ताज़ा बना छोटा सा केक। नीचे अपना पसंदीदा फ़्लेवर चुनें।')}</p>
@@ -27,7 +27,7 @@ const lang = toLang(Astro.params.lang), t = translator(lang), to = linker(lang);
 <style>
 .back { display:inline-block; margin-bottom:24px; color:var(--maroon); font-weight:700; text-decoration:none; }
 .intro { display:grid; gap:28px; align-items:center; }
-.intro > img { width:100%; max-height:520px; aspect-ratio:1 / 1; object-fit:cover; border-radius:24px; background:var(--photo); }
+.intro > img { width:100%; height:auto; max-height:520px; aspect-ratio:1 / 1; object-fit:cover; border-radius:24px; background:var(--photo); }
 .eyebrow { color:var(--maroon); font-weight:700; letter-spacing:.04em; }
 h1 { margin:6px 0 12px; }
 .flavours { margin-top:clamp(44px,7vw,76px); }

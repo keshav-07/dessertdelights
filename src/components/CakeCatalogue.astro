@@ -8,8 +8,8 @@ interface Props { lang: Lang }
 const { lang } = Astro.props;
 const t = translator(lang), to = linker(lang);
 ---
-<div class="catalogue" data-cake-catalogue data-phone={b.whatsapp} data-custom-url={to('/custom-cakes/')}>
-  <div class="cart-strip" aria-live="polite">
+<div class="catalogue" data-cake-catalogue data-phone={b.whatsapp} data-notice={b.noticeDays.cake} data-custom-url={to('/custom-cakes/')}>
+  <div class="cart-strip" data-cart-strip aria-live="polite" hidden>
     <div><strong data-cart-count>0</strong> <span>{t('items in your cart', 'आपकी कार्ट में आइटम')}</span><span class="cart-total" data-cart-total>₹0</span></div>
     <button class="btn cart-view" type="button" data-cart-view>{t('View cart', 'कार्ट देखें')}</button>
   </div>
@@ -119,7 +119,7 @@ const t = translator(lang), to = linker(lang);
       }
       const quantity = items.reduce((n, x) => n + x.quantity, 0), sum = items.reduce((n, x) => n + x.price * x.quantity, 0);
       count.textContent = String(quantity); total.textContent = money(sum); subtotal.textContent = money(sum);
-      dock.hidden = quantity === 0;
+      dock.hidden = quantity === 0; root.querySelector<HTMLElement>('[data-cart-strip]')!.hidden = quantity === 0;
       dockSummary.textContent = hi ? `${quantity} आइटम · ${money(sum)}` : `${quantity} ${quantity === 1 ? 'item' : 'items'} · ${money(sum)}`;
       empty.hidden = items.length > 0; footer.hidden = items.length === 0;
       itemsBox.replaceChildren(...items.map((item) => {
@@ -143,7 +143,7 @@ const t = translator(lang), to = linker(lang);
       });
     }
     const dateInput = root.querySelector<HTMLInputElement>('[data-order-date]')!;
-    dateInput.min = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+    dateInput.min = new Date(Date.now() - new Date().getTimezoneOffset() * 60000 + Number(root.dataset.notice) * 86_400_000).toISOString().slice(0, 10);
     root.querySelector<HTMLButtonElement>('[data-checkout]')?.addEventListener('click', async () => {
       const button = root.querySelector<HTMLButtonElement>('[data-checkout]')!;
       const error = root.querySelector<HTMLElement>('[data-checkout-error]')!;
@@ -155,6 +155,7 @@ const t = translator(lang), to = linker(lang);
       if (!customer) { error.textContent = hi ? 'अपना नाम लिखें।' : 'Enter your name.'; return; }
       if (!/^\d{10}$/.test(phone)) { error.textContent = hi ? '10 अंकों का मोबाइल नंबर लिखें।' : 'Enter a valid 10-digit mobile number.'; return; }
       if (!due) { error.textContent = hi ? 'केक चाहिए वह तारीख़ चुनें।' : 'Choose the date you need the cake.'; return; }
+      if (due < dateInput.min) { error.textContent = hi ? 'केक के लिए कम से कम 1 दिन चाहिए। अगली तारीख़ चुनें, या जल्दी हो तो WhatsApp पर पूछें।' : 'We need at least 1 day for a cake. Choose a later date, or ask us on WhatsApp if it is urgent.'; return; }
       error.textContent = '';
       const sum = items.reduce((n, x) => n + x.price * x.quantity, 0);
       const orderLines = items.map((x) => `• ${x.name} — ${x.size} × ${x.quantity} = ${money(x.price * x.quantity)}`);
@@ -196,7 +197,7 @@ const t = translator(lang), to = linker(lang);
   .price { display:flex; justify-content:space-between; align-items:center; gap:8px; margin:12px 0; font-size:14px; } .price strong { color:var(--maroon); font-size:19px; text-align:right; }
   .btn { font-size:13px; padding:11px 8px; cursor:pointer; border:0; }
   .cart-strip { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:0 0 18px; padding:12px 14px; border:1px solid var(--line); border-radius:14px; background:var(--white); box-shadow:var(--shadow-sm); }
-  .cart-strip > div { display:flex; flex-wrap:wrap; align-items:baseline; gap:6px; font-size:14px; } .cart-strip [data-cart-count] { color:var(--maroon); font-size:19px; } .cart-total { font-weight:700; margin-left:5px; }
+  .cart-strip[hidden] { display:none; } .cart-strip > div { display:flex; flex-wrap:wrap; align-items:baseline; gap:6px; font-size:14px; } .cart-strip [data-cart-count] { color:var(--maroon); font-size:19px; } .cart-total { font-weight:700; margin-left:5px; }
   .product-link { display:block; } .product-title { color:inherit; text-decoration:none; } .product-title:hover { text-decoration:underline; text-underline-offset:4px; }
   .cart-view { white-space:nowrap; } .add-cart { width:100%; } .card-stepper { display:flex; align-items:center; justify-content:space-between; gap:12px; width:100%; min-height:44px; padding:5px 8px; border:1px solid var(--control); border-radius:999px; background:linear-gradient(110deg,#fff7f2,#f9e8e3); color:var(--maroon); } .card-stepper[hidden] { display:none; } .card-stepper button { display:grid; place-items:center; width:34px; height:34px; border:0; border-radius:50%; background:var(--maroon); color:#fff; font-size:21px; line-height:1; cursor:pointer; } .card-stepper strong { font-size:16px; font-variant-numeric:tabular-nums; }
   .cart-dock { position:fixed; z-index:1000; left:0; right:0; bottom:0; display:flex; align-items:center; justify-content:space-between; gap:16px; padding:12px max(16px,env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left)); background:rgba(255,255,255,.97); border-top:1px solid var(--line); box-shadow:0 -8px 28px rgba(48,20,24,.13); backdrop-filter:blur(12px); }

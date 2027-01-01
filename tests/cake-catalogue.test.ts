@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { cakeCatalogue, cakeFlavours, bentoPrice } from '../src/data/cake-catalogue.ts';
+import { cakeCatalogue, cakeFlavours, bentoPrice, cartOrder } from '../src/data/cake-catalogue.ts';
 import { products } from '../src/data/products.ts';
 
 test('confirmed cake catalogue has all 13 flavours and exact supplied prices', () => {
@@ -26,4 +26,9 @@ test('Bento enquiries reuse flavour names without introducing unconfirmed prices
   assert.deepEqual([400, 450, 550, 650, 700, 800].map(bentoPrice), [250, 275, 325, 375, 400, 450]);
   assert.deepEqual(cakeFlavours.map((flavour) => flavour.name), cakeCatalogue.map((cake) => cake.name));
   assert.equal(products.length, 0, 'existing category product model remains unchanged');
+});
+
+test('a cart order is added up from our own prices, never from the amounts sent with it', () => {
+  assert.deepEqual(cartOrder('• Rasmalai — 2 Pounds × 2 = ₹1\n• वनीला — 1 पाउंड × 1 = ₹400'), { cakes: 'Rasmalai, 2 Pounds × 2 + वनीला, 1 पाउंड', total: 3000 });
+  assert.equal(cartOrder('• Unknown — 2 Pounds × 1 = ₹5'), null); assert.equal(cartOrder('Two boxes of cookies'), null); assert.equal(cartOrder(undefined), null);
 });

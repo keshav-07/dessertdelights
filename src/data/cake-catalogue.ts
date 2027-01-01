@@ -20,3 +20,15 @@ export const cakeCatalogue: CakeProduct[] = [
 export const cakeFlavours = cakeCatalogue.map(({ name, nameHi }) => ({ name, nameHi }));
 /** Bento cakes are priced at half the 1-pound cake price plus ₹50. */
 export const bentoPrice = (onePoundRupees: number) => Math.round(onePoundRupees / 2) + 50;
+
+/** The cakes in a cart order, read from its saved lines, with our own prices. Null when a line is not one of ours, so a wrong total is never suggested. */
+export function cartOrder(lines: string | undefined): { cakes: string; total: number } | null {
+  if (!lines?.startsWith('• ')) return null;
+  const cakes: string[] = []; let total = 0;
+  for (const line of lines.split('\n')) {
+    const [, name, size, count] = line.match(/^• (.+) — (.+) × (\d+) = /) ?? [], price = cakeCatalogue.find((c) => c.name === name || c.nameHi === name)?.prices.find((p) => p.size === size || p.sizeHi === size);
+    if (!price) return null;
+    total += price.rupees * Number(count); cakes.push(`${name}, ${size}${Number(count) > 1 ? ` × ${count}` : ''}`);
+  }
+  return { cakes: cakes.join(' + '), total };
+}

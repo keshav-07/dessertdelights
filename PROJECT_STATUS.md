@@ -1,6 +1,6 @@
 # Project status and AI-agent handoff
 
-Last updated: 31 December 2026  
+Last updated: 1 January 2027  
 Repository: `keshav-07/dessertdelights`  
 Branch: `main`  
 Latest commit at time of writing: `12597dac46c18e26ec594c4f4e2b43f9c470cb75` — Add Bento Cakes flavour page  
@@ -32,7 +32,7 @@ This file is the current handoff for AI coding agents and contributors. Read it 
 - [x] Bento Cakes category and a dedicated page at `/[...lang]/bento-cakes/`.
 - [x] Dedicated Bento page shows all 13 flavours, flavour-specific photos and prices, a flavour selector and WhatsApp order CTA.
 - [x] Bento price helper exists in `src/data/cake-catalogue.ts`: half of the 1-pound cake price plus ₹50. Do not show the internal calculation explanation to customers. The internal note was removed from the Bento enquiry UI.
-- [x] Bento menu card uses the existing image at `public/Elegant Pink Bento Cake Gift Set-3.png`.
+- [x] Bento menu card uses `public/bento.webp`.
 - [x] Bento menu CTA links to the dedicated Bento page (not a missing in-page anchor).
 - [x] Cakes category photo selection changed from `fruit` to `fruitbox` in `src/data/categories.ts`.
 - [x] Bento category illustration entry added to `src/lib/art.ts` so the category map satisfies TypeScript.
@@ -56,15 +56,26 @@ This file is the current handoff for AI coding agents and contributors. Read it 
 - Latest CI: https://github.com/keshav-07/dessertdelights/actions/runs/52847228931
 - Latest Deploy: https://github.com/keshav-07/dessertdelights/actions/runs/52847228587
 
+### Update, 1 January 2027: owner app, hero and QA
+- [x] Phone hero is about half a screen: words beside the cake, buttons side by side, cakes for sale visible without scrolling.
+- [x] Owner app home is one list (Needs you now, Today, Tomorrow, Later). Each order shows one next-step button. Calendar, ready replies, numbers and the guide are under "More tools".
+- [x] Order screen follows 5 numbered steps: Price, Confirmed, Baking, Ready, Given. Everything else is folded below.
+- [x] Cart orders arrive with the price already added up by `cartOrder()` in `src/data/cake-catalogue.ts`. It reads the saved lines but uses our own prices, so changing the line format in `CakeCatalogue.astro` needs a matching change there (covered by a test).
+- [x] Product-page reviews can be approved or deleted in Website, Reviews, and they send a phone alert. Before this they could never appear.
+- [x] Cart no longer accepts an order for the same day (`noticeDays.cake`).
+- [x] Bento picture is `public/bento.webp` (37 KB). The three original PNG files (6 MB) moved from `public/` to `originals/`.
+- [x] Checked on a local copy: all 13 Bento prices, cart (refresh, quantities, saved order, WhatsApp text), full order from price to handover.
+- [ ] Bento orders only open WhatsApp. They are not saved in the owner app. Owner to decide whether Bento cakes should go into the cart.
+
 ## Immediate pending work — do these before adding features
 
 ### P0: visual and functional QA
 - [ ] Open production site on mobile and desktop and verify the Cakes menu image is attractive and correctly framed.
-- [ ] Verify the Bento photo loads from `/Elegant%20Pink%20Bento%20Cake%20Gift%20Set-3.png` on the menu card and dedicated Bento page.
+- [x] Verify the Bento photo loads from `/bento.webp` on the menu card and dedicated Bento page.
 - [ ] Test every Bento CTA/link from homepage/menu and verify it opens the correct language-specific Bento page.
-- [ ] Test all 13 Bento flavours: displayed price, selector update, WhatsApp message flavour and amount.
+- [x] Test all 13 Bento flavours: displayed price, selector update, WhatsApp message flavour and amount.
 - [ ] Confirm the Bento price calculation and displayed values are correct with the bakery owner; current calculation is half of the 1-pound price + ₹50.
-- [ ] Test regular cake cart end-to-end: add/remove items, quantities, refresh persistence, validation, order creation, D1 record, customer WhatsApp content.
+- [x] Test regular cake cart end-to-end: add/remove items, quantities, refresh persistence, validation, order creation, D1 record, customer WhatsApp content.
 - [ ] Test custom cake enquiry end-to-end, including database save, tracking URL and WhatsApp.
 - [ ] Verify owner/admin alert delivery; distinguish push notifications from WhatsApp.
 - [ ] Check English and Hindi pages, mobile layouts, image loading, navigation and broken links.
@@ -95,7 +106,7 @@ This file is the current handoff for AI coding agents and contributors. Read it 
 - Bento flavours are derived from the regular cake catalogue. Bento price helper is `bentoPrice(onePoundRupees)`.
 - Bento enquiry component: `src/components/BentoEnquiry.astro`.
 - Bento page: `src/pages/[...lang]/bento-cakes.astro`.
-- Bento hero/menu image: `public/Elegant Pink Bento Cake Gift Set-3.png`.
+- Bento hero/menu image: `public/bento.webp` (original: `originals/bento-gift-box.png`).
 - Category image mapping: `src/data/categories.ts`; category photo component: `src/components/CategoryPicture.astro`.
 - Category SVG artwork: `src/lib/art.ts`.
 
