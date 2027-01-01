@@ -16,14 +16,12 @@ const initialPrice = bentoPrice(first.prices[0].rupees);
   <p>{t('Fixed size: ½ Pound', 'निश्चित आकार: ½ पाउंड')}</p>
   <p class="bento-price" aria-live="polite">{t('Bento cake price', 'बेंटो केक की क़ीमत')}: ₹{initialPrice.toLocaleString('en-IN')}</p>
   <button class="btn" type="button" data-bento-add>{t('Add to cart', 'कार्ट में जोड़ें')}</button>
-  <p class="added" aria-live="polite" hidden><span data-bento-note></span> <a href={to('/#cake-menu')} data-bento-cart>{t('Go to cart', 'कार्ट पर जाएँ')}</a></p>
+  <p class="added" aria-live="polite" hidden><span data-bento-note></span> <a href={to('/#cart')} data-bento-cart>{t('Go to cart', 'कार्ट पर जाएँ')}</a></p>
 </div>
 <script>
   for (const root of document.querySelectorAll<HTMLElement>('[data-bento-enquiry]')) {
     const select = root.querySelector('select')!, price = root.querySelector<HTMLElement>('.bento-price')!, hi = root.dataset.lang === 'hi', key = 'dd-shopping-cart-v1';
     const added = root.querySelector<HTMLElement>('.added')!, note = root.querySelector<HTMLElement>('[data-bento-note]')!;
-    // Where the cart is on the same page its own bar appears, so the link is only for pages without one.
-    if (document.querySelector('[data-cake-catalogue]')) root.querySelector('[data-bento-cart]')!.remove();
     const amount = () => Number(select.selectedOptions[0]!.dataset.price);
     select.addEventListener('change', () => { price.textContent = (hi ? 'बेंटो केक की क़ीमत: ₹' : 'Bento cake price: ₹') + amount().toLocaleString('en-IN'); added.hidden = true; });
     root.querySelector('[data-bento-add]')!.addEventListener('click', () => {
@@ -35,7 +33,6 @@ const initialPrice = bentoPrice(first.prices[0].rupees);
       added.hidden = false;
       try { localStorage.setItem(key, JSON.stringify(items)); } catch { note.textContent = hi ? 'कार्ट सेव नहीं हुई। कृपया WhatsApp पर ऑर्डर करें।' : 'Your cart could not be saved. Please order on WhatsApp.'; return; }
       note.textContent = hi ? `${name} कार्ट में है (${found?.quantity ?? 1})।` : `${name} is in your cart (${found?.quantity ?? 1}).`;
-      dispatchEvent(new Event('dd-cart'));
     });
   }
 </script>

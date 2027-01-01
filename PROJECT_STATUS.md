@@ -66,9 +66,14 @@ This file is the current handoff for AI coding agents and contributors. Read it 
 - [x] Cart no longer accepts an order for the same day (`noticeDays.cake`).
 - [x] Bento picture is `public/bento.webp` (37 KB). The three original PNG files (6 MB) moved from `public/` to `originals/`.
 - [x] Checked on a local copy: all 13 Bento prices, cart (refresh, quantities, saved order, WhatsApp text), full order from price to handover.
-- [x] Bento cakes go into the same cart (owner's decision), so orders are saved and priced in the owner app. `BentoEnquiry.astro` writes the cart and sends a `dd-cart` event; `cartOrder()` reads the `Bento ` / `बेंटो ` prefix.
+- [x] Bento cakes go into the same cart (owner's decision), so orders are saved and priced in the owner app. `BentoEnquiry.astro` (on the Bento page) writes the cart; `cartOrder()` reads the `Bento ` / `बेंटो ` prefix.
 
 ## Immediate pending work — do these before adding features
+
+### Cart and special cakes, 1 January 2027
+- [x] Cart rows are created by script, so their styles use `:global()` inside `CakeCatalogue.astro`. Without it they show as plain buttons.
+- [x] Bento and custom cakes have their own section below the 13 cakes; the Bento card opens the Bento page. `/#cart` opens the cart.
+- [x] `black-forest.webp` and `red-velvet.webp` arrived cut in half. The missing half was rebuilt by mirroring. Replace them when full photos are available.
 
 ### P0 and P1: finished on 1 January 2027
 - [x] Menu pictures, Bento links in both languages, all 13 Bento prices, cart, custom cake order (photo, saved order, order page, WhatsApp text) and owner screens checked on a local copy at phone size; all pages checked for broken links, overflow and accessibility.

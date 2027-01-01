@@ -15,6 +15,7 @@ This is the owner-input and longer-term checklist. For the authoritative current
 - [ ] Choose weekly days off (Orders, Calendar)
 - [ ] How many people 1 kg really serves (Website, Cake size guide; 10 for now)
 - [ ] Allergens for each flavour
+- [ ] Full photos of the black forest and red velvet cakes (the files we got were cut in half, so one half is mirrored)
 - [ ] Photos in daylight: rasmalai cake, pastries, a cut slice, Shruti's hands decorating
 - [ ] Photos of muffins, glass cakes, dora cakes, cookies, cheesecakes, jars and hampers (drawings for now)
 - [ ] Delivery area and charges, and how early to order items other than cakes
@@ -38,6 +39,7 @@ This is the owner-input and longer-term checklist. For the authoritative current
 - [ ] By December 2027: 2028 dates for the festivals that move (Holi, Eid, Rakhi, Janmashtami, Ganesh Chaturthi, Durga Puja, Diwali, Chhath) in `src/lib/festival.ts`
 
 ### Done
+- [x] Cart redesigned with pictures and aligned buttons; Bento and custom cakes in their own section; black forest and red velvet pictures made whole
 - [x] UPI ID saved, and the first test order (DD-1001) followed to "paid in full" and "given"
 - [x] Questions, menu and ordering steps reworded for the cart and the published cake prices; products no longer sold removed from the texts
 - [x] Homepage cake that builds itself (tiers drop, drip pours, roses bloom, hearts burst), replays on a tap, about 1 KB more, still for people who ask for less motion

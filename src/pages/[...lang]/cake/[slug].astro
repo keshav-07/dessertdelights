@@ -63,10 +63,10 @@ const description = t(`A freshly prepared ${cake.name.toLowerCase()} cake from D
     const next=current(), found=items.find(x=>x.key===next.key);
     if(found) found.quantity++; else items.push(next);
     localStorage.setItem('dd-shopping-cart-v1',JSON.stringify(items));
-    message.textContent=hi?'कार्ट में जोड़ दिया गया।':'Added to your cart.';
+    const link=document.createElement('a'); link.href=toHome(); link.textContent=hi?'कार्ट पर जाएँ':'Go to cart'; message.replaceChildren(hi?'कार्ट में जोड़ दिया गया। ':'Added to your cart. ',link);
     if(buy) location.href=toHome();
   };
-  const toHome=()=>hi?'/hi/#cake-menu':'/#cake-menu';
+  const toHome=()=>hi?'/hi/#cart':'/#cart';
   root.querySelector('[data-add]')!.addEventListener('click',()=>add(false));
   root.querySelector('[data-buy]')!.addEventListener('click',()=>add(true));
   const list=root.querySelector<HTMLElement>('[data-review-list]')!, form=root.querySelector<HTMLFormElement>('[data-review-form]')!;
