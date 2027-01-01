@@ -119,7 +119,7 @@ This file is the current handoff for AI coding agents and contributors. Read it 
 - [ ] Confirm final domain choice and DNS/Cloudflare setup; current live URL remains workers.dev.
 - [ ] Once domain is connected, update workflow `LIVE_URL`, verify canonical URLs and sitemap, then submit sitemap in Google Search Console.
 - [ ] Update Google Business listing and Instagram bio with the final domain.
-- [ ] Confirm how far the bakery delivers and lead times for non-cake products.
+- [ ] Confirm lead times for non-cake products.
 - [ ] Confirm weekly days off and full flavour/allergen information with the bakery.
 - [ ] Get owner review of Hindi wording.
 - [ ] Confirm FSSAI details if registered and whether the house number should be public.

@@ -396,6 +396,8 @@ test('delivery is charged by distance, and the address stays with the bakery', a
   assert.deepEqual([0.3, 2, 2.1, 3, 3.1, 7].map(deliveryFee), [30, 30, 50, 50, 70, 130]);
   assert.equal(tripTo('25.3853847,87.0998771')!.fee, 30); assert.equal(spotOf('<b>'), ''); assert.equal(spotOf('95,10'), ''); assert.equal(tripTo(''), null);
   const near = tripTo('25.41238,87.09988')!; assert.deepEqual(near, { km: 3.9, fee: 70 }); assert.equal(tripTo('28.61,77.20')!.fee, 0);
+  // Up to 15 km there is a charge. Farther away the bakery decides.
+  const edge = tripTo('25.48,87.09988')!, far = tripTo('25.50,87.09988')!; assert.ok(edge.km < 15 && edge.fee === deliveryFee(edge.km)); assert.ok(far.km > 15 && far.fee === 0);
   const { call, signIn } = shop(), me = await signIn(), what = '• Vanilla — 1 Pound × 1 = ₹400';
   const send = (details: object) => call('/api/orders', { ...order, details: { what, ...details } }), all = async () => (await call('/api/owner/all', undefined, me)).data.orders;
   // A charge sent by the phone is ignored.

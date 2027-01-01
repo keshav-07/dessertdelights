@@ -20,7 +20,7 @@ This is the owner-input and longer-term checklist. For the authoritative current
 - [ ] Photos in daylight: rasmalai cake, a cut slice, Shruti's hands decorating
 - [ ] Photos of glass cakes, dora cakes, cookies, cheesecakes and hampers (drawings for now)
 - [ ] First discount code: how much, until when (More, Coupons)
-- [ ] How far we deliver (beyond 20 km the website says we will tell the customer), and how early to order items other than cakes
+- [ ] How early to order items other than cakes
 - [ ] Should the house number be shown?
 - [ ] FSSAI number, if registered
 - [ ] A Hindi speaker reads the Hindi pages once (mistakes corrected on 1 January 2027)
@@ -42,7 +42,7 @@ This is the owner-input and longer-term checklist. For the authoritative current
 
 ### Done
 - [x] What each cake is made of: a short line on every card and a description on its page, in both languages, editable in the owner's app
-- [x] Delivery charge: ₹30 up to 2 km, then ₹20 for each km after that, worked out from the customer's location when they tap the button; address, distance, charge and a map button in the order details
+- [x] Delivery charge: ₹30 up to 2 km, then ₹20 for each km after that, worked out from the customer's location when they tap the button, up to about 15 km (farther away, the website says we will tell them); address, distance, charge and a map button in the order details
 - [x] Cupcakes in boxes of 6 (assorted vanilla ₹300, chocolate fudge ₹350, chocolate truffle ₹400) on the homepage, Menu page and in the cart; price and on/off switch in My bakery
 - [x] Cancelling an order asks for the reason, shows the message first and politely offers another date; the same reasons are ready replies
 - [x] "Close the bakery" in the calendar: customers cannot choose those days and every page says the bakery is closed
