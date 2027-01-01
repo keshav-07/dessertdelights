@@ -22,12 +22,10 @@ const t = translator(lang), to = linker(lang);
         </a>
         <div class="cake-body">
           <h3><a class="product-title" href={to(`/cake/${cake.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}/`)}>{t(cake.name, cake.nameHi)}</a></h3>
-          <label>{t('Choose weight', 'वज़न चुनें')}
-            <select aria-label={t(`Weight for ${cake.name}`, `${cake.nameHi} का वज़न`)}>
-              {cake.prices.map((price, i) => <option value={i} data-price={price.rupees} data-size={t(price.size, price.sizeHi)}>{t(price.size, price.sizeHi)}</option>)}
-            </select>
-          </label>
-          <p class="price"><span>{t('Price', 'कीमत')}</span><strong>₹{cake.prices[0].rupees.toLocaleString('en-IN')}</strong></p>
+          <p class="price" aria-live="polite">₹{cake.prices[0].rupees.toLocaleString('en-IN')}</p>
+          <fieldset><legend>{t('Weight in pounds', 'वज़न, पाउंड में')}</legend>
+            <div class="weights">{cake.prices.map((price, i) => <label><input type="radio" name={`weight-${cake.image}`} value={i} checked={i === 0} data-price={price.rupees} data-size={t(price.size, price.sizeHi)} aria-label={t(price.size, price.sizeHi)} /><span aria-hidden="true">{parseInt(price.size)}</span></label>)}</div>
+          </fieldset>
           <button class="btn wide add-cart" type="button" data-add>{t('Add to cart', 'कार्ट में जोड़ें')}</button>
         </div>
       </article>
@@ -88,19 +86,19 @@ const t = translator(lang), to = linker(lang);
     let items: CartItem[] = [];
     try { const saved = JSON.parse(localStorage.getItem(key) || '[]'); if (Array.isArray(saved)) items = saved.filter((x) => x && typeof x.name === 'string' && Number.isFinite(x.price) && Number.isInteger(x.quantity) && x.quantity > 0); } catch { /* Start with an empty cart. */ }
     const save = () => { try { localStorage.setItem(key, JSON.stringify(items)); } catch { /* Cart still works for this visit. */ } };
+    const chosen = (card: HTMLElement) => card.querySelector<HTMLInputElement>('.weights input:checked')!;
     const changeCardQuantity = (card: HTMLElement, delta: number) => {
-      const select = card.querySelector<HTMLSelectElement>('select')!, option = select.selectedOptions[0];
-      const size = option?.dataset.size || option?.textContent?.trim() || '', name = card.dataset.cakeName || '', itemKey = name + '|' + size;
+      const option = chosen(card);
+      const size = option.dataset.size!, name = card.dataset.cakeName || '', itemKey = name + '|' + size;
       const found = items.find((x) => x.key === itemKey);
       if (found) { found.quantity += delta; if (found.quantity < 1) items = items.filter((x) => x.key !== itemKey); }
-      else if (delta > 0) items.push({ key: itemKey, name, size, price: Number(option?.dataset.price || 0), quantity: 1 });
+      else if (delta > 0) items.push({ key: itemKey, name, size, price: Number(option.dataset.price), quantity: 1 });
       save(); render();
     };
     const render = () => {
       for (const card of root.querySelectorAll<HTMLElement>('.cake-card')) {
-        const select = card.querySelector<HTMLSelectElement>('select')!;
-        const option = select.selectedOptions[0];
-        const itemKey = (card.dataset.cakeName || '') + '|' + (option?.dataset.size || option?.textContent?.trim() || '');
+        const option = chosen(card);
+        const itemKey = (card.dataset.cakeName || '') + '|' + (option.dataset.size);
         const item = items.find((x) => x.key === itemKey);
         const add = card.querySelector<HTMLButtonElement>('[data-add]');
         let stepper = card.querySelector<HTMLElement>('[data-card-stepper]');
@@ -133,9 +131,9 @@ const t = translator(lang), to = linker(lang);
 
     };
     for (const card of root.querySelectorAll<HTMLElement>('.cake-card')) {
-      const select = card.querySelector<HTMLSelectElement>('select')!, price = card.querySelector<HTMLElement>('.price strong')!, add = card.querySelector<HTMLButtonElement>('[data-add]')!;
-      const update = () => { const option = select.selectedOptions[0]; price.textContent = money(Number(option?.dataset.price || 0)); };
-      select.addEventListener('change', () => { update(); render(); }); update();
+      const price = card.querySelector<HTMLElement>('.price')!, add = card.querySelector<HTMLButtonElement>('[data-add]')!;
+      const update = () => { price.textContent = money(Number(chosen(card).dataset.price)); };
+      card.querySelector('.weights')!.addEventListener('change', () => { update(); render(); }); update();
       add.addEventListener('click', () => {
         changeCardQuantity(card, 1);
       });
@@ -189,13 +187,18 @@ const t = translator(lang), to = linker(lang);
 </script>
 <style>
   .catalogue-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
-  .cake-card { display:flex; flex-direction:column; overflow:hidden; border:1px solid var(--line); border-radius:var(--card-r); background:var(--white); box-shadow:var(--shadow-sm); }
-  .cake-photo { aspect-ratio:1 / 1; overflow:hidden; background:linear-gradient(145deg,#f8e8e4,#f4d8d1 55%,#ead0c9); }
-  .cake-photo img { display:block; width:100%; height:100%; object-fit:contain; object-position:center; }
-  .cake-body { display:flex; flex:1; flex-direction:column; padding:12px; } .cake-body label { margin-top:auto; } h3 { font:400 clamp(17px,4vw,23px)/1.2 var(--display); margin:0 0 12px; color:var(--maroon); }
-  label { display:grid; gap:5px; font-size:13px; color:var(--ink-muted); } select { width:100%; min-height:42px; border:1px solid var(--control); border-radius:8px; padding:7px; background:var(--cream); color:var(--ink); }
-  .price { display:flex; justify-content:space-between; align-items:center; gap:8px; margin:12px 0; font-size:14px; } .price strong { color:var(--maroon); font-size:19px; text-align:right; }
-  .btn { font-size:13px; padding:11px 8px; cursor:pointer; border:0; }
+  .cake-card { display:flex; flex-direction:column; overflow:hidden; border-radius:var(--card-r); background:linear-gradient(170deg,#fff 55%,#ffece6); box-shadow:var(--shadow-sm); transition:transform .25s,box-shadow .25s; }
+  .cake-card:has(:global(.card-stepper:not([hidden]))) { box-shadow:0 0 0 2px var(--cherry),var(--shadow-sm); }
+  .cake-photo { aspect-ratio:1 / 1; overflow:hidden; background:#f6dcd5; } .cake-photo img { display:block; width:100%; height:100%; object-fit:cover; transition:transform .5s; }
+  /* 13 cakes leave one alone on the last row in 2, 3 and 4 columns, so that one gets a wide card. */
+  .cake-card:last-child:nth-child(6n + 1):nth-child(4n + 1) { grid-column:1 / -1; display:grid; grid-template-columns:1fr 1fr; align-items:center; width:100%; max-width:600px; justify-self:center; } .cake-card:last-child:nth-child(6n + 1):nth-child(4n + 1) .cake-photo { align-self:stretch; aspect-ratio:auto; min-width:0; min-height:200px; position:relative; } .cake-card:last-child:nth-child(6n + 1):nth-child(4n + 1) img { position:absolute; inset:0; object-fit:contain; } .cake-card:last-child:nth-child(6n + 1):nth-child(4n + 1) .cake-photo { background:linear-gradient(rgb(249, 220, 214) 20%,rgb(239, 208, 199) 80%); }
+  @media(hover:hover) { .cake-card:hover { transform:translateY(-4px); box-shadow:var(--shadow); } .cake-card:hover .cake-photo img { transform:scale(1.05); } }
+  .cake-body { display:flex; flex:1; flex-direction:column; padding:14px 12px 12px; text-align:center; } h3 { font:400 clamp(18px,4.6vw,23px)/1.2 var(--display); margin:0; color:var(--maroon); }
+  .price { margin:auto 0 0; padding-top:4px; color:var(--cherry); font-size:22px; font-weight:800; line-height:1.3; }
+  fieldset { min-width:0; margin:8px 0 12px; padding:0; border:0; } legend { width:100%; margin-bottom:6px; padding:0; color:var(--ink-muted); font-size:14px; }
+  .weights { display:grid; grid-template-columns:repeat(3,1fr); padding:3px; border-radius:999px; background:#ffe0da; } .weights label { position:relative; display:block; cursor:pointer; } .weights input { position:absolute; inset:0; width:100%; height:100%; margin:0; opacity:0; cursor:pointer; }
+  .weights span { display:grid; place-items:center; min-height:42px; border-radius:999px; color:var(--maroon); font-size:17px; font-weight:700; } .weights input:checked + span { background:#fff; box-shadow:0 2px 8px #60091933; } .weights input:focus-visible + span { outline:3px solid var(--maroon); outline-offset:1px; }
+  .btn { min-height:50px; font-size:15px; padding:11px 8px; cursor:pointer; border:0; }
   .cart-strip { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:0 0 18px; padding:12px 14px; border:1px solid var(--line); border-radius:14px; background:var(--white); box-shadow:var(--shadow-sm); }
   .cart-strip[hidden] { display:none; } .cart-strip > div { display:flex; flex-wrap:wrap; align-items:baseline; gap:6px; font-size:14px; } .cart-strip [data-cart-count] { color:var(--maroon); font-size:19px; } .cart-total { font-weight:700; margin-left:5px; }
   .product-link { display:block; } .product-title { color:inherit; text-decoration:none; } .product-title:hover { text-decoration:underline; text-underline-offset:4px; }
@@ -203,7 +206,7 @@ const t = translator(lang), to = linker(lang);
   .cart-dock { position:fixed; z-index:1000; left:0; right:0; bottom:0; display:flex; align-items:center; justify-content:space-between; gap:16px; padding:12px max(16px,env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left)); background:rgba(255,255,255,.97); border-top:1px solid var(--line); box-shadow:0 -8px 28px rgba(48,20,24,.13); backdrop-filter:blur(12px); }
   .cart-dock[hidden] { display:none; } .dock-summary { color:var(--maroon); font-size:14px; font-weight:700; } .dock-continue { min-width:132px; border-radius:999px; padding:13px 22px; font-weight:700; }
   .special { margin-top:clamp(36px,6vw,64px); } .special h2 { margin-bottom:18px; } .special-two { display:grid; gap:16px; }
-  .offer { display:flex; flex-direction:column; overflow:hidden; border-radius:var(--card-r); background:linear-gradient(160deg,#fff,#ffe9e3); box-shadow:var(--shadow-sm); } .offer > a { display:block; } .offer > a > img { display:block; width:100%; height:auto; aspect-ratio:16 / 10; object-fit:cover; } .offer .made { padding:14px 0 0; aspect-ratio:16 / 10; background:var(--photo); } .offer .made { display:grid; place-items:center; padding:0; overflow:hidden; } .offer .made :global(.cat) { width:62%; } .offer .made :global(.cat *) { border-radius:0; background:none; box-shadow:none; }
+  .offer { display:flex; flex-direction:column; overflow:hidden; border-radius:var(--card-r); background:linear-gradient(160deg,#fff,#ffe9e3); box-shadow:var(--shadow-sm); } .offer > a { display:block; } .offer > a > img { display:block; width:100%; height:auto; aspect-ratio:16 / 10; object-fit:cover; } .offer .made { overflow:hidden; } .offer .made :global(.cat img) { aspect-ratio:16 / 10; border-radius:0; }
   .offer > div { display:flex; flex:1; flex-direction:column; gap:8px; padding:18px; } .offer h3 { margin:0; font-size:26px; } .offer .from { margin:2px 0 8px; color:var(--maroon); font-size:19px; font-weight:800; } .offer .btn { margin-top:auto; font-size:16px; }
   .cart-panel { max-width:1040px; margin:28px auto 0; padding:clamp(18px,3vw,32px); border-radius:var(--card-r); background:linear-gradient(165deg,#fff,#fff1ec); box-shadow:var(--shadow); scroll-margin-top:100px; } .cart-panel[hidden] { display:none; }
   .cart-heading { display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; } .cart-heading h3 { margin:0; font-size:28px; } .close-cart { display:grid; place-items:center; width:44px; height:44px; border:0; border-radius:50%; background:#ffe3dc; color:var(--maroon); font-size:26px; line-height:1; cursor:pointer; }
@@ -211,8 +214,9 @@ const t = translator(lang), to = linker(lang);
   /* The rows are made by the script, so these styles have to reach past this component. */
   .cart-items :global(.cart-line) { display:grid; grid-template-columns:72px minmax(0,1fr) auto; gap:10px 14px; align-items:center; padding:12px; border-radius:18px; background:#fff; box-shadow:0 3px 14px #6009190f; }
   .cart-items :global(img) { grid-row:1 / span 2; align-self:start; width:72px; height:72px; border-radius:14px; object-fit:cover; background:var(--photo); } .cart-items :global(.cart-info) { display:grid; gap:2px; } .cart-items :global(strong) { color:var(--maroon); font-size:17px; line-height:1.25; overflow-wrap:anywhere; } .cart-items :global(span) { color:var(--ink-muted); font-size:15px; } .cart-items :global(.cart-price) { color:var(--maroon); font-size:18px; text-align:right; }
-  .cart-items :global(.cart-steps), .cake-card :global(.card-stepper) { display:grid; grid-template-columns:44px minmax(28px,1fr) 44px; align-items:center; border:2px solid var(--control); border-radius:999px; background:#fff; color:var(--maroon); text-align:center; } .cart-items :global(.cart-steps) { justify-self:start; } .cake-card :global(.card-stepper) { min-height:50px; } .cake-card :global(.card-stepper[hidden]) { display:none; }
+  .cart-items :global(.cart-steps), .cake-card :global(.card-stepper) { display:grid; grid-template-columns:46px minmax(28px,1fr) 46px; align-items:center; border:2px solid var(--control); border-radius:999px; background:#fff; color:var(--maroon); text-align:center; } .cart-items :global(.cart-steps) { justify-self:start; } .cake-card :global(.card-stepper) { min-height:50px; } .cake-card :global(.card-stepper[hidden]) { display:none; }
   .cart-items :global(.cart-steps button), .cake-card :global(.card-stepper button) { display:grid; place-items:center; width:44px; height:42px; padding:0; border:0; border-radius:999px; background:none; color:inherit; font:700 22px/1 var(--text); cursor:pointer; } .cart-items :global(.cart-steps button:hover), .cake-card :global(.card-stepper button:hover) { background:#ffe3dc; }
+  .cake-card :global(.card-stepper) { border:0; background:linear-gradient(120deg,var(--cherry),var(--maroon)); color:#fff; } .cake-card :global(.card-stepper strong) { font-size:18px; } .cake-card :global(.card-stepper button) { width:40px; height:40px; margin-inline:3px; background:#fff; color:var(--maroon); } .cake-card :global(.card-stepper button:hover) { background:#ffe3dc; }
   .cart-items :global(.cart-remove) { min-height:44px; padding:0 4px; border:0; background:none; color:var(--cherry); font:700 15px/1 var(--text); text-align:right; text-decoration:underline; text-underline-offset:3px; cursor:pointer; }
   .cart-footer { margin-top:18px; } .cart-sum { display:flex; justify-content:space-between; align-items:baseline; margin:0 0 12px; padding-bottom:12px; border-bottom:1px solid #f0c3c6; color:var(--maroon); font-size:19px; font-weight:700; } .cart-sum strong { font-size:25px; } .cart-note { margin:0; color:var(--ink-muted); font-size:15px; line-height:1.5; }
   .checkout-fields { display:grid; gap:14px; margin:16px 0; } .checkout-fields label { gap:6px; color:var(--ink); font-size:15px; font-weight:700; } .checkout-fields input { width:100%; min-height:52px; padding:10px 14px; border:2px solid var(--control); border-radius:14px; background:#fff; color:var(--ink); font:400 17px/1.4 var(--text); } .checkout-error { margin:0 0 12px; color:var(--cherry); font-size:15px; font-weight:700; } .checkout-error:empty { display:none; } .cart-footer .btn { min-height:54px; font-size:16px; }
