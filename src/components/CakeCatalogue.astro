@@ -69,7 +69,8 @@ const t = translator(lang), to = linker(lang);
   </div>
 </div>
 <script>
-  import { dateProblem, firstDay, isoDate, isRush, rushNote, whatsappLink } from '../lib/order.ts';
+  import { isDayOff } from '../lib/shop.ts';
+  import { addDays, dateProblem, firstDay, isoDate, isRush, rushNote, whatsappLink } from '../lib/order.ts';
   import { plain } from '../data/cake-catalogue.ts';
   type CartItem = { key: string; name: string; size: string; price: number; quantity: number };
   const money = (n: number) => '₹' + n.toLocaleString('en-IN');
@@ -148,8 +149,12 @@ const t = translator(lang), to = linker(lang);
     const rushBox = root.querySelector<HTMLElement>('[data-rush]')!, askToday = rushBox.textContent!, lang = hi ? 'hi' : 'en';
     const rush = () => dateInput.value >= isoDate(new Date()) && isRush(dateInput.value, isoDate(new Date()), 'cake');
     dateInput.min = firstDay(new Date());
-    const showRush = () => { const now = rush(); rushBox.classList.toggle('on', now); rushBox.textContent = now ? rushNote(dateInput.value, isoDate(new Date()), lang) : askToday; rushBox.hidden = !now && (Boolean(dateInput.value) || dateInput.min !== isoDate(new Date())); };
-    dateInput.addEventListener('change', showRush); showRush();
+    const showRush = () => { const now = rush(); rushBox.classList.toggle('on', now); rushBox.textContent = now ? rushNote(dateInput.value, isoDate(new Date()), lang) : askToday; rushBox.hidden = !now && (picked || dateInput.min !== isoDate(new Date())); };
+    // Tomorrow, or the next day we are open, until the customer picks a date.
+    let picked = false, free = (_day: string) => true;
+    const usualDay = () => { let day = addDays(isoDate(new Date()), 1); for (let i = 0; i < 90 && !free(day); i++) day = addDays(day, 1); if (!picked) dateInput.value = day; showRush(); };
+    dateInput.addEventListener('change', () => { picked = true; showRush(); }); usualDay();
+    fetch('/api/site').then((r) => (r.ok ? r.json() : null)).then((site) => { if (site) { free = (day) => !site.fullDates?.includes(day) && !isDayOff(day, site); usualDay(); } }).catch(() => { /* The service checks the day again when the order is sent. */ });
     root.querySelector<HTMLButtonElement>('[data-checkout]')?.addEventListener('click', async () => {
       const button = root.querySelector<HTMLButtonElement>('[data-checkout]')!;
       const error = root.querySelector<HTMLElement>('[data-checkout-error]')!;

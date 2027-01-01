@@ -46,7 +46,7 @@ const thisYear = new Date().getFullYear(), looks = festivals.map((f) => ({ id: f
 
   <section class="band cream">
     <div class="wrap">
-      <h2>{t('Recently Delivered Orders', 'हाल ही में डिलीवर हुए ऑर्डर')}</h2>
+      <h2>{t('Recently delivered', 'हाल ही में डिलीवर हुए ऑर्डर')}</h2>
       <Gallery lang={lang} id="cakes" top={homePicks} skip={['castle', 'twotheme', 'initials', 'lovebox', 'petals', 'rosebox', 'goldrose', 'petalpaint']} />
       <p class="more btns"><InstagramLink lang={lang} label={t('More cakes on Instagram', 'इंस्टाग्राम पर और केक')} /><a class="btn second" href={to('/cakes/')}>{t('See all our cakes', 'सारे केक देखें')}</a></p>
     </div>

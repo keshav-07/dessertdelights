@@ -14,7 +14,7 @@ export const getStaticPaths = () => langPaths;
 const kind = (id: string) => (id === 'gift-hampers' ? 'gifts' : ['cakes', 'custom-cakes', 'bento-cakes', 'cheesecakes', 'pastries'].includes(id) ? 'cakes' : 'treats');
 const lang = toLang(Astro.params.lang), t = translator(lang), to = linker(lang);
 ---
-<Base lang={lang} title={t('Cake flavours, bento cakes & bakery menu | Dessert Delights', 'केक, बेंटो केक और बेकरी मेन्यू | Dessert Delights')} description={t('Explore all 13 cake flavours with confirmed prices, bento cakes and our available bakery treats. Order from Dessert Delights, Naugachhia.', 'सभी 13 केक फ़्लेवर, पक्की क़ीमतें, बेंटो केक और हमारी बेकरी के अन्य विकल्प देखें। Dessert Delights, नवगछिया से ऑर्डर करें।')}>
+<Base lang={lang} title={t('Cake flavours, bento cakes & bakery menu | Dessert Delights', 'केक, बेंटो केक और बेकरी मेन्यू | Dessert Delights')} description={t('Explore all 13 cake flavours with prices, bento cakes and our available bakery treats. Order from Dessert Delights, Naugachhia.', 'सभी 13 केक फ़्लेवर, पक्की क़ीमतें, बेंटो केक और हमारी बेकरी के अन्य विकल्प देखें। Dessert Delights, नवगछिया से ऑर्डर करें।')}>
   <section class="band"><div class="wrap">
     <h1>{t('The menu', 'मेन्यू')}</h1>
     <p class="lead" data-text="menu.lead">{t<string>(texts['menu.lead'].en, texts['menu.lead'].hi)}</p>
@@ -26,7 +26,7 @@ const lang = toLang(Astro.params.lang), t = translator(lang), to = linker(lang);
           <div><h2>{t<string>(c.name, c.hi)}</h2>
           {(c.id === 'cakes' || c.id === 'custom-cakes') && <p class="small notice">{t(`Order ${dayCount(b.noticeDays[c.id === 'cakes' ? 'cake' : 'custom'])} ahead`, `${dayCount(b.noticeDays[c.id === 'cakes' ? 'cake' : 'custom'], 'hi')} पहले ऑर्डर करें`)}</p>}
           {flavours[c.id] && <p class="small flavours">{flavours[c.id]!.map((f, i) => t(i ? f.id.toLowerCase() : f.id, f.hi)).join(', ')} {t('and more', 'और भी')}</p>}
-          {c.id === 'cakes' && <p class="small menu-link-copy">{t('Explore all 13 flavours, sizes and confirmed prices in our cake collection.', 'हमारे केक कलेक्शन में सभी 13 फ़्लेवर, वज़न और पक्की क़ीमतें देखें।')}</p>}
+          {c.id === 'cakes' && <p class="small menu-link-copy">{t('13 flavours, each in three weights.', '13 फ़्लेवर, हर एक तीन वज़न में।')}</p>}
           {products.some((p) => p.category === c.id) && (
             <dl>{products.filter((p) => p.category === c.id).map((p) => (
               <div><dt>{t(p.name, p.nameHi ?? p.name)}{p.note && <small>{t(p.note, p.noteHi ?? p.note)}</small>}</dt>
@@ -34,7 +34,7 @@ const lang = toLang(Astro.params.lang), t = translator(lang), to = linker(lang);
             ))}</dl>
           )}
           {c.id === 'cakes'
-            ? <a class="btn" href="#cake-prices-title">{t('View all cake flavours & prices', 'सभी केक फ़्लेवर और क़ीमतें देखें')}</a>
+            ? <a class="btn" href="#cake-prices-title">{t('Flavours and prices', 'फ़्लेवर और क़ीमतें')}</a>
             : c.id === 'bento-cakes'
               ? <a class="btn" href={to('/bento-cakes/')}>{t('Explore Bento cakes', 'बेंटो केक देखें')}</a>
               : c.id === 'custom-cakes'
@@ -47,7 +47,7 @@ const lang = toLang(Astro.params.lang), t = translator(lang), to = linker(lang);
     </ul>
     <section class="menu-cake-prices" aria-labelledby="cake-prices-title">
       <h2 id="cake-prices-title">{t('Regular cake flavours and prices', 'सामान्य केक के फ़्लेवर और क़ीमत')}</h2>
-      <p class="lead">{t('Choose a weight to see the confirmed price.', 'सही क़ीमत देखने के लिए वज़न चुनें।')}</p>
+      <p class="lead" style="margin-bottom: 20px">{t('Choose a weight to see its price.', 'सही क़ीमत देखने के लिए वज़न चुनें।')}</p>
       <CakeCatalogue lang={lang} />
     </section>
   </div></section>

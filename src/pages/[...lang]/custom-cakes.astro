@@ -14,7 +14,7 @@ const cakeFlavours = flavours.cakes ?? [], help = t('Help me choose', 'चुन
 <Base lang={lang} title={t('Design a custom eggless cake in Naugachhia | Dessert Delights', 'नवगछिया में अपना एगलेस केक डिज़ाइन करें | Dessert Delights')} description={t('Add photos of the cake you want, choose the look and date, and send the order to Dessert Delights in Naugachhia on WhatsApp.', 'जैसा केक चाहिए उसकी फ़ोटो जोड़ें, डिज़ाइन और तारीख़ चुनें, और WhatsApp पर ऑर्डर भेजें।')}>
   <div class="top"><div class="wrap"><h1>{t('A cake made for you', 'आपके लिए बना केक')}</h1><p class="lead">{t('Any shape, any colour, always eggless.', 'कोई भी आकार, कोई भी रंग, हमेशा बिना अंडे का।')}</p></div></div>
   <noscript><div class="wrap"><p class="lead">{t('This form needs JavaScript. You can still', 'इस फ़ॉर्म के लिए JavaScript चाहिए। तब तक')} <a href={`https://wa.me/${b.whatsapp}`}>{t('message us on WhatsApp', 'WhatsApp पर मैसेज करें')}</a> {t('or call', 'या कॉल करें:')} <a href={`tel:${b.phone}`}>{b.phoneDisplay}</a>.</p></div></noscript>
-  <form id="order" class="wrap" novalidate data-whatsapp={b.whatsapp} data-full={JSON.stringify(b.fullDates)} data-today={t('Today', 'आज')}>
+  <form id="order" class="wrap" novalidate data-whatsapp={b.whatsapp} data-full={JSON.stringify(b.fullDates)} data-today={t('Today', 'आज')} data-tomorrow={t('Tomorrow', 'कल')}>
     <div class="label"><div class="inner">
       <div class="steps" role="tablist" aria-label={t('Steps', 'चरण')}>
         <button type="button" role="tab" id="tab-1" aria-controls="step-1" aria-selected="true">{t('1. Your cake', '1. आपका केक')}</button>
@@ -148,6 +148,9 @@ const cakeFlavours = flavours.cakes ?? [], help = t('Help me choose', 'चुन
   };
   load();
   date.min = firstDay(new Date());
+  // Tomorrow, or the next day we are open, until the customer picks a date.
+  let picked = false;
+  const usualDay = () => { let day = addDays(isoDate(new Date()), 1); for (let i = 0; i < 90 && !free(day); i++) day = addDays(day, 1); if (!picked) date.value = day; };
 
   // One-tap dates: today as a rush, the soonest usual day, then the coming Saturday and Sunday.
   const quick = $('quick');
@@ -156,14 +159,15 @@ const cakeFlavours = flavours.cakes ?? [], help = t('Help me choose', 'चुन
   const goodDays = () => {
     let soonest = addDays(isoDate(new Date()), business.noticeDays.custom);
     for (let i = 0; i < 90 && !free(soonest); i++) soonest = addDays(soonest, 1);
-    const days = [soonest], now = isoDate(new Date());
+    const days = [soonest], now = isoDate(new Date()), next = addDays(now, 1);
+    if (free(next) && next < soonest) days.unshift(next);
     if (date.min === now && free(now)) days.unshift(now);
     for (let i = 1; i < 8; i++) { const day = addDays(soonest, i); if ([0, 6].includes(new Date(`${day}T00:00`).getDay()) && free(day)) days.push(day); }
     return days;
   };
   const short = new Intl.DateTimeFormat(lang === 'hi' ? 'hi-IN' : 'en-IN', { weekday: 'short', day: 'numeric', month: lang === 'hi' ? 'long' : 'short' });
   const offerDays = () => quick.replaceChildren(...goodDays().map((day) => {
-    const button = Object.assign(document.createElement('button'), { type: 'button', textContent: day === isoDate(new Date()) ? form.dataset.today! : short.format(new Date(`${day}T00:00`)) });
+    const button = Object.assign(document.createElement('button'), { type: 'button', textContent: day === isoDate(new Date()) ? form.dataset.today! : day === addDays(isoDate(new Date()), 1) ? form.dataset.tomorrow! : short.format(new Date(`${day}T00:00`)) });
     button.dataset.day = day;
     button.addEventListener('click', () => { date.value = day; date.dispatchEvent(new Event('input', { bubbles: true })); date.dispatchEvent(new Event('change')); });
     return button;
@@ -186,7 +190,7 @@ const cakeFlavours = flavours.cakes ?? [], help = t('Help me choose', 'चुन
     if (s) closed = { daysOff: s.daysOff, openDates: s.openDates };
     for (const day of s?.fullDates ?? []) if (!full.includes(day)) full.push(day);
     if (s?.daysOff?.length) $('date-help').prepend(lang === 'hi' ? `${closedOn(s.daysOff, 'hi')} को हम बंद रहते हैं। ` : `Closed on ${closedOn(s.daysOff, 'en')}. `);
-    offerDays(); markQuick(); if (date.value) showProblem();
+    usualDay(); offerDays(); markQuick(); showProblem();
     const chips = form.querySelector('input[name="flavour"]')!.closest('.chips')!, last = chips.lastElementChild!;
     if (!s?.flavours?.length) return;
     const chosen = value('flavour');
@@ -297,7 +301,7 @@ const cakeFlavours = flavours.cakes ?? [], help = t('Help me choose', 'चुन
   });
   for (const [box, note] of [['c-who', 'who-error'], ['c-phone', 'phone-error']] as const) $(box).addEventListener('input', () => { $(note).textContent = ''; $(box).setAttribute('aria-invalid', 'false'); });
   form.addEventListener('input', () => { review.hidden = true; draw(); });
-  date.addEventListener('change', () => date.value && showProblem());
+  date.addEventListener('change', () => { picked = true; if (date.value) showProblem(); });
   form.addEventListener('submit', (event) => {
     event.preventDefault();
     if ($('step-2').hidden) return openDetails(); // Enter pressed in step 1
@@ -320,6 +324,7 @@ const cakeFlavours = flavours.cakes ?? [], help = t('Help me choose', 'चुन
     const who = value('name').trim();
     saveReminder(date.value, lang === 'hi' ? `केक ऑर्डर करें${who && `: ${who}`} (${label('occasion')})` : `Order a cake${who && ` for ${who}`} (${label('occasion')})`, location.origin + location.pathname);
   });
+  usualDay(); showProblem();
   draw();
   document.fonts.addEventListener('loadingdone', draw);
 </script>
