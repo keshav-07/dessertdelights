@@ -6,6 +6,8 @@ export interface CakeOrder {
   /** Empty when the customer wants help choosing. */
   flavour?: string;
   name: string; size: string; idea: string; photo: string; handover: string;
+  /** Only for delivery. */
+  address?: string; distance?: string; charge?: string;
   /** The customer. */
   who?: string;
   /** Needed sooner than the usual notice. */
@@ -63,6 +65,9 @@ export function cakeMessage(o: CakeOrder, lang: Lang = 'en'): string {
     ['Idea', 'आइडिया', o.idea.trim()],
     ['Photo', 'फ़ोटो', o.photo],
     ['Pickup or delivery', 'पिकअप या डिलीवरी', o.handover],
+    ['Address', 'पता', o.address ?? ''],
+    ['Distance', 'दूरी', o.distance ?? ''],
+    ['Delivery charge', 'डिलीवरी चार्ज', o.charge ?? ''],
   ];
   const open = lines.filter(([, , answer]) => answer === help).map(([en, inHindi]) => (hi ? inHindi : en.toLowerCase()));
   return [

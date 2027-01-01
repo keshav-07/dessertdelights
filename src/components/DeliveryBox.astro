@@ -1,0 +1,24 @@
+---
+/** Where to deliver. The phone is asked for its place only when the customer taps the button. */
+import { rateWords } from '../lib/delivery.ts';
+import type { Lang } from '../lib/i18n.ts';
+interface Props { lang: Lang; id: string }
+const { lang, id } = Astro.props, t = (en: string, hi: string) => (lang === 'hi' ? hi : en);
+---
+<div class="deliver" data-deliver hidden>
+  <p class="rate"><b>{t('Delivery charge', 'डिलीवरी चार्ज')}</b> {rateWords(lang)}</p>
+  <button class="btn second wide" type="button" data-locate>{t('Use my current location', 'मेरी अभी की लोकेशन लें')}</button>
+  <p class="trip" data-trip role="status" hidden></p>
+  <button class="again" type="button" data-unlocate hidden>{t('Remove location', 'लोकेशन हटाएँ')}</button>
+  <label for={id}>{t('Full address', 'पूरा पता')}</label>
+  <textarea id={id} rows="2" maxlength="200" autocomplete="street-address" aria-describedby={`${id}-help`}></textarea>
+  <p class="help" id={`${id}-help`}>{t('House, street and a landmark. Delivering somewhere else? Skip the location and write that address; we will tell you the charge.', 'घर, गली और पास की पहचान। कहीं और भेजना है? लोकेशन छोड़ दें और वहाँ का पता लिखें; चार्ज हम बता देंगे।')}</p>
+  <p class="wrong" data-place-error role="alert"></p>
+</div>
+<style>
+  .deliver { display: grid; gap: 10px; padding: 16px; border-radius: 18px; background: linear-gradient(165deg, #fff6f0, #ffe6e6); } .deliver[hidden], .deliver [hidden] { display: none; } .deliver p { margin: 0; }
+  .rate, .help { color: var(--ink-muted); font-size: 15px; line-height: 1.5; } .rate b { display: block; color: var(--ink); } .trip { padding: 12px 16px; border-radius: 14px; background: #e1f3e2; color: #174f2a; font-weight: 700; }
+  .again { justify-self: start; min-height: 44px; padding: 0 2px; border: 0; background: none; color: var(--cherry); font: 700 15px/1.2 var(--text); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+  label { color: var(--ink); font-size: 15px; font-weight: 700; } textarea { width: 100%; padding: 12px 14px; border: 2px solid var(--control); border-radius: 14px; background: #fff; color: var(--ink); font: 400 17px/1.5 var(--text); resize: vertical; }
+  .wrong { color: var(--cherry); font-size: 15px; font-weight: 700; } .wrong:empty { display: none; }
+</style>

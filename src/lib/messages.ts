@@ -12,6 +12,8 @@ export interface Told {
   cake?: string;
   /** The cake in a few words, in the customer's language. */
   what?: string; delivery?: boolean;
+  /** Delivery charge already inside the price. */
+  fee?: number;
   /** Cancelled because the customer asked, so no other date is offered. */
   theirs?: boolean;
   /** Opening hours as the website shows them. */
@@ -37,7 +39,7 @@ const lines = (...parts: Part[]) => parts.filter(Boolean).join('\n');
 export function stepMessage(o: Told, link: string, lang: Lang, date: string, fresh = ''): string {
   const hi = lang === 'hi', t = (en: string, inHindi: string) => (hi ? inHindi : en), no = orderNo(o.id);
   const rest = o.price ? Math.max(0, o.price - o.paid) : 0, now = advanceDue(o), words = fresh || priceNote(o);
-  const head = `*${t('Order', 'ऑर्डर')} ${no}*`, when = `${t('For', 'कब')}: ${date}`, price = o.price && `${t('Price', 'क़ीमत')}: *${rupees(o.price)}*`, got = o.paid > 0 && `${t('Received', 'मिल गए')}: ${rupees(o.paid)}`;
+  const head = `*${t('Order', 'ऑर्डर')} ${no}*`, when = `${t('For', 'कब')}: ${date}`, price = o.price && `${t('Price', 'क़ीमत')}: *${rupees(o.price)}*${o.fee ? t(` (with ${rupees(o.fee)} delivery)`, ` (${rupees(o.fee)} डिलीवरी के साथ)`) : ''}`, got = o.paid > 0 && `${t('Received', 'मिल गए')}: ${rupees(o.paid)}`;
   const left = o.price && (rest ? `${t('Left to pay', 'बाक़ी')}: *${rupees(rest)}*${['confirmed', 'baking'].includes(o.status) ? t(', when you collect or receive it', ', ऑर्डर लेते समय') : ''}` : t('Paid in full. Thank you!', 'पूरा भुगतान मिल गया। धन्यवाद!'));
   const see = `${t('See your order', 'अपना ऑर्डर देखें')}:\n${link}`;
   const say = (...parts: Part[]) => letter(o.name, hi, ...parts);

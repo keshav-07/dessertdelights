@@ -2,6 +2,7 @@
 import Base from '../../layouts/Base.astro';
 import InstagramLink from '../../components/InstagramLink.astro';
 import { dayCount } from '../../lib/order.ts';
+import DeliveryBox from '../../components/DeliveryBox.astro';
 import Chips from '../../components/Chips.astro';
 import { business as b } from '../../config/business.ts';
 import { hindi, occasions, shapes } from '../../lib/cake.ts';
@@ -47,6 +48,7 @@ const cakeFlavours = cakeCatalogue.map((c) => ({ id: c.name, hi: c.nameHi })), h
           <p class="small">{t('A rough guide. We confirm the right size with you.', 'यह मोटा अंदाज़ा है। सही साइज़ हम आपसे बात करके पक्का करेंगे।')}</p></div></details></div>
       <label class="field"><b>{t('Your idea', 'आपका आइडिया')}</b><textarea id="c-idea" name="idea" rows="3" maxlength="300"></textarea><span class="small">{t('Theme, decorations, or another flavour or shape.', 'थीम, सजावट, या कोई और फ़्लेवर या आकार।')}</span></label>
       <Chips legend={t('Pickup or delivery', 'पिकअप या डिलीवरी')} labels={t(undefined, ['पिकअप', 'डिलीवरी', 'अभी तय नहीं'])} name="handover" options={['Pickup', 'Delivery', 'Not sure yet']} selected={2} />
+      <DeliveryBox lang={lang} id="c-address" />
       <p class="small collect">{t(`Collect from ${b.street}, ${b.landmark}.`, 'गजाधर भगत रोड, वोडाफ़ोन टावर के पास से ले जाएँ।')} <a href={b.directions} target="_blank" rel="noopener">{t('Open location', 'लोकेशन खोलें')}</a></p>
       <div class="you">
         <label class="field"><b>{t('Your name', 'आपका नाम')}</b><input id="c-who" autocomplete="name" maxlength="60" /><span class="error" id="who-error" role="alert"></span></label>
@@ -99,10 +101,11 @@ const cakeFlavours = cakeCatalogue.map((c) => ({ id: c.name, hi: c.nameHi })), h
   import { colourWords, designFromHash, designToHash, hindi } from '../../lib/cake.ts';
   import { site } from '../../lib/live.ts';
   import { keepOrder, me } from '../../lib/cart.ts';
-  import { cleanPhone, closedOn, isDayOff, type Days } from '../../lib/shop.ts';
+  import { cleanPhone, closedOn, isDayOff, rupees, type Days } from '../../lib/shop.ts';
   import { shrink } from '../../lib/shrink.ts';
   import { toLang } from '../../lib/i18n.ts';
   import { business } from '../../config/business.ts';
+  import { deliveryBox, kmWords } from '../../lib/delivery.ts';
   import { addDays, cakeMessage, dateProblem, firstDay, isoDate, isRush, rushNote, saveReminder, whatsappLink } from '../../lib/order.ts';
 
   const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -279,6 +282,9 @@ const cakeFlavours = cakeCatalogue.map((c) => ({ id: c.name, hi: c.nameHi })), h
   };
 
   // The order is saved first, then WhatsApp opens. If saving fails for any reason, WhatsApp still opens, so no order is ever lost.
+  const placeBox = form.querySelector<HTMLElement>('[data-deliver]')!, place = deliveryBox(placeBox, lang, () => { review.hidden = true; }), delivering = () => value('handover') === 'Delivery';
+  const showPlace = () => { placeBox.hidden = !delivering(); form.querySelector<HTMLElement>('.collect')!.hidden = delivering(); };
+  form.addEventListener('change', showPlace); showPlace();
   let message = '', details = {}, placed: { no: string; token: string } | null = null;
   document.getElementById('send')?.addEventListener('click', async (event) => {
     event.preventDefault();
@@ -310,14 +316,15 @@ const cakeFlavours = cakeCatalogue.map((c) => ({ id: c.name, hi: c.nameHi })), h
     event.preventDefault();
     if ($('step-2').hidden) return openDetails(); // Enter pressed in step 1
     if (showProblem()) return date.focus();
+    if (delivering() && !place.check()) return;
     const who = $<HTMLInputElement>('c-who'), phone = $<HTMLInputElement>('c-phone');
     const wrong = [[who, 'who-error', !who.value.trim() && (lang === 'hi' ? 'अपना नाम लिखें।' : 'Write your name.')], [phone, 'phone-error', !cleanPhone(phone.value) && (lang === 'hi' ? '10 अंकों का मोबाइल नंबर लिखें।' : 'Write a 10-digit mobile number.')]] as const;
     for (const [box, note, problem] of wrong) { $(note).textContent = problem || ''; box.setAttribute('aria-invalid', String(Boolean(problem))); }
     const bad = wrong.find(([, , problem]) => problem);
     if (bad) return bad[0].focus();
     placed = null;
-    details = { occasion: value('occasion'), shape: value('shape'), tiers: value('shape') === 'Heart' ? '' : value('tiers'), colour: value('colour').trim(), flavour: value('flavour'), name: value('name'), size: value('size'), idea: value('idea'), photo: pics.length ? 'Yes' : '', handover: value('handover') };
-    message = cakeMessage({ who: who.value, rush: rush(), occasion: label('occasion'), date: date.value, shape: [value('shape') && label('shape'), value('tiers') && label('tiers').toLowerCase()].filter(Boolean).join(', ') || label('shape'), tiers: '', colour: value('colour').trim() || (pics.length ? (lang === 'hi' ? 'जैसा फ़ोटो में है' : 'As in my photo') : (lang === 'hi' ? 'चुनने में मदद करें' : 'Help me choose')), flavour: value('flavour') && label('flavour'), name: value('name'), size: value('size'), idea: value('idea'), photo: pics.length ? (lang === 'hi' ? `${pics.length}, ऑर्डर के साथ` : `${pics.length} with my order`) : '', handover: label('handover') }, lang);
+    details = { occasion: value('occasion'), shape: value('shape'), tiers: value('shape') === 'Heart' ? '' : value('tiers'), colour: value('colour').trim(), flavour: value('flavour'), name: value('name'), size: value('size'), idea: value('idea'), photo: pics.length ? 'Yes' : '', handover: value('handover'), ...(delivering() && { address: place.address, spot: place.spot }) };
+    message = cakeMessage({ who: who.value, rush: rush(), occasion: label('occasion'), date: date.value, shape: [value('shape') && label('shape'), value('tiers') && label('tiers').toLowerCase()].filter(Boolean).join(', ') || label('shape'), tiers: '', colour: value('colour').trim() || (pics.length ? (lang === 'hi' ? 'जैसा फ़ोटो में है' : 'As in my photo') : (lang === 'hi' ? 'चुनने में मदद करें' : 'Help me choose')), flavour: value('flavour') && label('flavour'), name: value('name'), size: value('size'), idea: value('idea'), photo: pics.length ? (lang === 'hi' ? `${pics.length}, ऑर्डर के साथ` : `${pics.length} with my order`) : '', handover: label('handover'), ...(delivering() && { address: place.address, distance: place.trip ? kmWords(place.trip.km, lang) : '', charge: place.trip?.fee ? rupees(place.trip.fee) : '' }) }, lang);
     $('message').textContent = message;
     $('done').hidden = true;
     review.hidden = false;

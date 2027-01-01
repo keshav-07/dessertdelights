@@ -1,4 +1,5 @@
 /** The bakery's service: orders, status, payments, reviews and the owner's page. Every other address is a plain static file. */
+import { spotOf, tripTo } from '../src/lib/delivery.ts';
 import { alertKey, alertPhones, isPhone } from './alerts.ts';
 import { cakeCatalogue, cartOrder, cupcakeBoxes, cupcakesOf, flavourOf, priced, soldNames } from '../src/data/cake-catalogue.ts';
 import { cleanCode, couponOff, isCoupon, isLive, type Coupon } from '../src/lib/coupon.ts';
@@ -88,10 +89,14 @@ async function site(db: Database) {
   return reply({ ...Object.fromEntries(openSettings.filter((k) => k in all).map((k) => [k, all[k]])), coupons: ((all.coupons ?? []) as Coupon[]).some((c) => isLive(c, today())), items: items.results.map((i) => (i.hidden ? { id: i.id, kind: i.kind, hidden: 1 } : i)), reviews: reviews.results }, 200, { 'Cache-Control': 'public, max-age=30, stale-while-revalidate=600' });
 }
 
-const detailKeys = ['occasion', 'shape', 'tiers', 'colour', 'flavour', 'name', 'size', 'idea', 'photo', 'handover', 'what', 'time'];
+const detailKeys = ['occasion', 'shape', 'tiers', 'colour', 'flavour', 'name', 'size', 'idea', 'photo', 'handover', 'what', 'time', 'address', 'spot'];
 function readDetails(v: unknown): string {
   const from = (v && typeof v === 'object' ? v : {}) as Body, out: Record<string, string> = {};
-  for (const key of detailKeys) { const t = text(from[key], key === 'what' ? 2000 : key === 'idea' ? 500 : 80); if (t) out[key] = t; }
+  for (const key of detailKeys) { const t = text(from[key], key === 'what' ? 2000 : key === 'idea' ? 500 : key === 'address' ? 200 : 80); if (t) out[key] = t; }
+  // The distance and charge are worked out here, never taken from the phone. A cake that is collected needs no address.
+  const spot = out.handover === 'Delivery' ? spotOf(out.spot) : '', trip = tripTo(spot);
+  delete out.spot; if (out.handover !== 'Delivery') delete out.address;
+  if (trip) Object.assign(out, { spot, km: String(trip.km), ...(trip.fee && { fee: String(trip.fee) }) });
   return JSON.stringify(out);
 }
 async function addOrder(db: Database, body: Body, source: string, extra: { price?: number | null; advance?: number; note?: string; cart?: Record<string, string> } = {}) {
@@ -141,7 +146,8 @@ async function checkCart(db: Database, body: Body, hi: boolean): Promise<Record<
   if (name) throw new Problem(409, hi ? `${name.nameHi} अभी उपलब्ध नहीं है। उसे कार्ट से हटाकर दूसरा फ़्लेवर चुनें।` : `${name.name} ${name.name.endsWith('cupcakes') ? 'are' : 'is'} not available right now. Remove it from your cart and choose another flavour.`);
   if (!cart.same) throw new Problem(409, hi ? 'हमारी क़ीमतें अभी बदली हैं। कार्ट में नई क़ीमत देखकर फिर ऑर्डर करें।' : 'Our prices have just changed. Check the new total in your cart, then order again.');
   const c = await findCoupon(all, db, details.coupon, cart.total, hi, cleanPhone(text(body.phone, 30))), less = c ? couponOff(c, cart.total) : 0;
-  return { total: String(cart.total - less), ...(c && { coupon: c.code, off: String(less) }) };
+  const fee = Number(JSON.parse(readDetails(details)).fee ?? 0);
+  return { total: String(cart.total - less + fee), ...(c && { coupon: c.code, off: String(less) }) };
 }
 async function placeOrder(db: Database, request: Request, tell: Tell) {
   const body = await readBody(request);
@@ -165,7 +171,9 @@ async function findOrder(db: Database, request: Request): Promise<Row> {
 async function showOrder(db: Database, request: Request) {
   const o = await findOrder(db, request);
   const [events, review, all] = await Promise.all([db.prepare('SELECT at, what FROM events WHERE order_id = ? ORDER BY id').bind(o.id).all(), db.prepare('SELECT stars FROM reviews WHERE order_id = ?').bind(o.id).first(), settings(db)]);
-  return reply({ no: orderNo(o.id), name: o.name, status: o.status, due: o.due, details: JSON.parse(o.details), price: o.price, advance: o.advance, paid: o.paid, claim: o.claim, note: o.note, pics: JSON.parse(o.pics), cake: o.cake, wish: o.wish ? JSON.parse(o.wish) : null, offer: o.offer ? JSON.parse(o.offer) : null,
+  // The link may be passed on, so the address and the place on the map stay with the bakery.
+  const { address: _address, spot: _spot, ...details } = JSON.parse(o.details);
+  return reply({ no: orderNo(o.id), name: o.name, status: o.status, due: o.due, details, price: o.price, advance: o.advance, paid: o.paid, claim: o.claim, note: o.note, pics: JSON.parse(o.pics), cake: o.cake, wish: o.wish ? JSON.parse(o.wish) : null, offer: o.offer ? JSON.parse(o.offer) : null,
     events: events.results.filter((e) => isStatus(e.what)), reviewed: Boolean(review), upi: all.upi ?? '', payee: all.payee || 'Dessert Delights' });
 }
 /** Photos the customer wants copied, kept with the order. Three at most. */

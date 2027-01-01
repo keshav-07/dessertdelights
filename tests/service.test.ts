@@ -1,3 +1,4 @@
+import { deliveryFee, spotOf, tripTo } from '../src/lib/delivery.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -389,6 +390,20 @@ test('the owner sets cake prices and switches a flavour off, and a cart is check
   await set({ cakesOff: ['Mango'] });
   assert.match((await cart('• Bento Mango — 250-300 g × 1 = ₹300')).data.error, /Mango is not available/); assert.match((await cart('• बेंटो मैंगो — ½ पाउंड × 1 = ₹300', 'hi')).data.error, /मैंगो अभी उपलब्ध नहीं/);
   assert.equal((await cart('• Vanilla — 1 Pound × 1 = ₹400')).status, 201);
+});
+
+test('delivery is charged by distance, and the address stays with the bakery', async () => {
+  assert.deepEqual([0.3, 2, 2.1, 3, 3.1, 7].map(deliveryFee), [30, 30, 50, 50, 70, 130]);
+  assert.equal(tripTo('25.3853847,87.0998771')!.fee, 30); assert.equal(spotOf('<b>'), ''); assert.equal(spotOf('95,10'), ''); assert.equal(tripTo(''), null);
+  const near = tripTo('25.41238,87.09988')!; assert.deepEqual(near, { km: 3.9, fee: 70 }); assert.equal(tripTo('28.61,77.20')!.fee, 0);
+  const { call, signIn } = shop(), me = await signIn(), what = '• Vanilla — 1 Pound × 1 = ₹400';
+  const send = (details: object) => call('/api/orders', { ...order, details: { what, ...details } }), all = async () => (await call('/api/owner/all', undefined, me)).data.orders;
+  // A charge sent by the phone is ignored.
+  const sent = await send({ handover: 'Delivery', address: 'House 4, Station Road', spot: '25.41238,87.09988', fee: '1', km: '0' }); assert.equal(sent.status, 201);
+  const kept = (await all())[0].details; assert.deepEqual([kept.address, kept.km, kept.fee, kept.total], ['House 4, Station Road', '3.9', '70', '470']);
+  const seen = (await call('/api/order', undefined, { 'X-Order': sent.data.token })).data.details; assert.equal(seen.fee, '70'); assert.ok(!('address' in seen) && !('spot' in seen));
+  await send({ handover: 'Delivery', address: 'House 4, Station Road' }); await send({ handover: 'Pickup', address: 'House 4', spot: '25.41238,87.09988' });
+  for (const o of await all()) if (o.details.total !== '470') { assert.equal(o.details.total, '400'); assert.ok(!o.details.fee); if (o.details.handover === 'Pickup') assert.ok(!o.details.address); }
 });
 
 test('a closed bakery takes no orders for those days and says so', async () => {

@@ -4,6 +4,7 @@ import { boxSize, boxSizeHi, cakeCatalogue, cupcakeBoxes } from '../data/cake-ca
 import { business as b } from '../config/business.ts';
 import { translator, type Lang } from '../lib/i18n.ts';
 import { linker } from '../lib/i18n.ts';
+import DeliveryBox from './DeliveryBox.astro';
 import Chips from './Chips.astro';
 import CategoryPicture from './CategoryPicture.astro';
 interface Props { lang: Lang; special?: boolean }
@@ -87,7 +88,8 @@ const t = translator(lang), to = linker(lang);
         <p class="rush" data-rush role="status"></p>
         <Chips legend={t('Pickup or delivery', 'पिकअप या डिलीवरी')} name="cart-handover" options={['Pickup', 'Delivery']} labels={t(['Pickup', 'Delivery'], ['पिकअप', 'डिलीवरी'])} />
         <p class="where" data-pickup>{t(`Collect from ${b.street}, ${b.landmark}.`, 'गजाधर भगत रोड, वोडाफ़ोन टावर के पास से ले जाएँ।')} <a href={b.directions} target="_blank" rel="noopener">{t('Open location', 'लोकेशन खोलें')}</a></p>
-        <p class="where" data-delivery hidden>{t('Send us your address on WhatsApp. We will tell you if we can deliver there, and the charge.', 'अपना पता WhatsApp पर भेज दें। हम बताएँगे कि वहाँ डिलीवरी हो सकती है या नहीं, और कितना लगेगा।')}</p>
+        <DeliveryBox lang={lang} id="cart-address" />
+        <p class="cart-sum with-delivery" data-with-delivery hidden><span>{t('Total with delivery', 'डिलीवरी के साथ कुल')}</span><strong></strong></p>
         <label>{t('What time?', 'कितने बजे?')}<select data-order-time><option value="">{t('Any time', 'कभी भी')}</option>{Array.from({ length: b.closesAt - b.opensAt + 1 }, (_, i) => b.opensAt + i).map((h) => <option value={`${h}:00`}>{new Date(2026, 0, 1, h).toLocaleTimeString(t('en-IN', 'hi-IN'), { hour: 'numeric', hour12: true })}</option>)}</select></label>
         <label>{t('Your name', 'आपका नाम')}<input data-customer-name autocomplete="name" maxlength="60" required /></label>
         <label>{t('WhatsApp number', 'WhatsApp नंबर')}<input data-customer-phone type="tel" inputmode="tel" autocomplete="tel" maxlength="20" required /></label>
@@ -104,6 +106,7 @@ const t = translator(lang), to = linker(lang);
 </div>
 <script>
   import { couponOff, type Coupon } from '../lib/coupon.ts';
+  import { deliveryBox, kmWords } from '../lib/delivery.ts';
   import { cleanPhone, clock, isDayOff, type Days } from '../lib/shop.ts';
   import { site, type Site } from '../lib/live.ts';
   import { freshSite, keepOrder, me, showWords } from '../lib/cart.ts';
@@ -148,6 +151,7 @@ const t = translator(lang), to = linker(lang);
       else if (delta > 0) items.push({ key: itemKey, name, size, price: Number(option.dataset.price), quantity: 1 });
       save(); render();
     };
+    let place: ReturnType<typeof deliveryBox> | undefined; const withDelivery = root.querySelector<HTMLElement>('[data-with-delivery]')!, placeBoxOpen = () => !root.querySelector<HTMLElement>('[data-deliver]')!.hidden;
     const render = () => {
       for (const card of root.querySelectorAll<HTMLElement>('.cake-card')) {
         const option = chosen(card);
@@ -173,7 +177,7 @@ const t = translator(lang), to = linker(lang);
       const quantity = items.reduce((n, x) => n + x.quantity, 0), sum = full() - less();
       couponBox.hidden = !couponsOn || Boolean(coupon); offLine.hidden = !coupon;
       if (coupon) { offLine.querySelector('span')!.textContent = less() ? `${hi ? 'कूपन' : 'Coupon'} ${coupon.code}` : hi ? `${coupon.code}: ${money(coupon.min - full())} का और जोड़ें` : `${coupon.code}: add ${money(coupon.min - full())} more to use it`; offLine.querySelector('b')!.textContent = less() ? `−${money(less())}` : ''; }
-      count.textContent = String(quantity); total.textContent = money(sum); subtotal.textContent = money(sum);
+      count.textContent = String(quantity); total.textContent = money(sum); subtotal.textContent = money(sum); const fee = placeBoxOpen() ? place?.trip?.fee ?? 0 : 0; withDelivery.hidden = !fee; withDelivery.querySelector('strong')!.textContent = money(sum + fee);
       dock.hidden = quantity === 0 || !panel.hidden; root.querySelector<HTMLElement>('[data-cart-strip]')!.hidden = quantity === 0;
       dockSummary.textContent = hi ? `${quantity} आइटम · ${money(sum)}` : `${quantity} ${quantity === 1 ? 'item' : 'items'} · ${money(sum)}`;
       if (items.length) done.hidden = true;
@@ -240,8 +244,9 @@ const t = translator(lang), to = linker(lang);
       try { await askCoupon(couponCode.value); couponCode.value = ''; render(); offLine.querySelector('button')!.focus(); } catch (x) { couponNote.textContent = x instanceof TypeError ? (hi ? 'इंटरनेट देखकर फिर कोशिश करें।' : 'Check your internet and try again.') : (x as Error).message; }
     });
     offLine.querySelector('button')!.addEventListener('click', () => { coupon = null; render(); couponCode.focus(); });
+    const placeBox = root.querySelector<HTMLElement>('[data-deliver]')!; place = deliveryBox(placeBox, lang, () => render());
     const handover = () => root.querySelector<HTMLInputElement>('input[name="cart-handover"]:checked')!.value;
-    for (const x of root.querySelectorAll('input[name="cart-handover"]')) x.addEventListener('change', () => { const pickup = handover() === 'Pickup'; root.querySelector<HTMLElement>('[data-pickup]')!.hidden = !pickup; root.querySelector<HTMLElement>('[data-delivery]')!.hidden = pickup; });
+    for (const x of root.querySelectorAll('input[name="cart-handover"]')) x.addEventListener('change', () => { const pickup = handover() === 'Pickup'; root.querySelector<HTMLElement>('[data-pickup]')!.hidden = !pickup; placeBox.hidden = pickup; render(); });
     const who = root.querySelector<HTMLInputElement>('[data-customer-name]')!, number = root.querySelector<HTMLInputElement>('[data-customer-phone]')!, knownBox = root.querySelector<HTMLElement>('[data-known]')!, words = root.querySelector<HTMLInputElement>('[data-cake-words]')!;
     const fillMe = () => { const mine = me.get(); if (!mine.who) return; who.value ||= mine.who; number.value ||= mine.phone ?? ''; knownBox.hidden = false; };
     fillMe();
@@ -260,26 +265,27 @@ const t = translator(lang), to = linker(lang);
       if (!/^\d{10}$/.test(phone)) { error.textContent = hi ? '10 अंकों का मोबाइल नंबर लिखें।' : 'Enter a valid 10-digit mobile number.'; number.focus(); return; }
       const wrongDay = wrongDate();
       if (wrongDay) { error.textContent = wrongDay; return; }
+      if (!pickup && !place!.check()) { error.textContent = hi ? 'डिलीवरी का पता लिखें।' : 'Write the address for delivery.'; return; }
       error.textContent = '';
-      const cut = less(), used = cut ? coupon!.code : '', sum = full() - cut, orderLines = lines();
+      const cut = less(), used = cut ? coupon!.code : '', trip = pickup ? null : place!.trip, fee = trip?.fee ?? 0, address = pickup ? '' : place!.address, spot = pickup ? '' : place!.spot, sum = full() - cut + fee, orderLines = lines();
       button.disabled = true; button.textContent = hi ? 'ऑर्डर सेव हो रहा है…' : 'Saving your order…';
       try {
         const response = await fetch('/api/orders', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({
           lang: hi ? 'hi' : 'en', due, customer, phone, remind: false, website: '',
-          details: { what: orderLines.join('\n'), name: onCake, handover: handover(), time: time.value, coupon: used }
+          details: { what: orderLines.join('\n'), name: onCake, handover: handover(), time: time.value, coupon: used, address, spot }
         }) });
         const result = await response.json();
         if (response.status === 409) { useSite(await freshSite()); if (coupon && items.length) await askCoupon(coupon.code).catch(() => { coupon = null; render(); }); }
         if (!response.ok) throw new Error(result.error || (hi ? 'ऑर्डर सेव नहीं हुआ।' : 'Could not save the order.'));
         const track = `${location.origin}${hi ? '/hi' : ''}/order/#${result.token}`;
         const day = new Date(`${due}T00:00:00`).toLocaleDateString(hi ? 'hi-IN' : 'en-IN', { weekday: 'long', day: 'numeric', month: 'long' });
-        const facts: [string, string, string][] = [['Order number', 'ऑर्डर नंबर', `*${result.no}*`], ['Name', 'नाम', customer], ['Mobile', 'मोबाइल', number.value.trim()], ['Date', 'तारीख़', [day, at].filter(Boolean).join(', ')], ['Pickup or delivery', 'पिकअप या डिलीवरी', pickup ? (hi ? 'पिकअप' : 'Pickup') : hi ? 'डिलीवरी' : 'Delivery'], ['Write on the cake', 'केक पर लिखना है', onCake]];
-        const message = [hi ? 'नमस्ते Dessert Delights, मुझे ऑर्डर करना है।' : 'Hello Dessert Delights, I would like to place an order.', '', ...facts.filter(([, , v]) => v).map(([en, inHindi, v]) => `${hi ? inHindi : en}: ${v}`), '', ...orderLines, ...(cut ? [`${hi ? 'कूपन' : 'Coupon'} ${used}: −${money(cut)}`] : []), `${hi ? 'कुल' : 'Total'}: *${money(sum)}*`, '',
-          ...(pickup ? [] : [hi ? 'मैं अपना पता यहीं भेज रहा/रही हूँ। कृपया डिलीवरी का चार्ज बताएँ।' : 'I will send my address here. Please tell me the delivery charge.']), hurry ? (hi ? 'मुझे केक जल्दी चाहिए। कृपया बताएँ कि बन पाएगा या नहीं।' : 'I need it at short notice. Please tell me if you can make it.') : hi ? 'कृपया ऑर्डर पक्का करें।' : 'Please confirm my order.', '', track].join('\n');
+        const facts: [string, string, string][] = [['Order number', 'ऑर्डर नंबर', `*${result.no}*`], ['Name', 'नाम', customer], ['Mobile', 'मोबाइल', number.value.trim()], ['Date', 'तारीख़', [day, at].filter(Boolean).join(', ')], ['Pickup or delivery', 'पिकअप या डिलीवरी', pickup ? (hi ? 'पिकअप' : 'Pickup') : hi ? 'डिलीवरी' : 'Delivery'], ['Address', 'पता', address], ['Distance', 'दूरी', trip ? kmWords(trip.km, lang) : ''], ['Write on the cake', 'केक पर लिखना है', onCake]];
+        const message = [hi ? 'नमस्ते Dessert Delights, मुझे ऑर्डर करना है।' : 'Hello Dessert Delights, I would like to place an order.', '', ...facts.filter(([, , v]) => v).map(([en, inHindi, v]) => `${hi ? inHindi : en}: ${v}`), '', ...orderLines, ...(cut ? [`${hi ? 'कूपन' : 'Coupon'} ${used}: −${money(cut)}`] : []), ...(fee ? [`${hi ? 'डिलीवरी' : 'Delivery'}: ${money(fee)}`] : []), `${hi ? 'कुल' : 'Total'}: *${money(sum)}*`, '',
+          ...(pickup || fee ? [] : [hi ? 'कृपया डिलीवरी का चार्ज भी बताएँ।' : 'Please also tell me the delivery charge.']), hurry ? (hi ? 'मुझे केक जल्दी चाहिए। कृपया बताएँ कि बन पाएगा या नहीं।' : 'I need it at short notice. Please tell me if you can make it.') : hi ? 'कृपया ऑर्डर पक्का करें।' : 'Please confirm my order.', '', track].join('\n');
         const placed = { no: result.no, track, chat: whatsappLink(root.dataset.phone || '', message) };
         keepOrder(result); me.keep(customer, number.value.trim()); try { sessionStorage.setItem('dd-placed', JSON.stringify(placed)); } catch { /* The panel is already on screen. */ }
         try { localStorage.removeItem(key); } catch { /* Order is already saved. */ }
-        items = []; coupon = null; words.value = ''; time.value = ''; save(); showPlaced(placed); fillMe();
+        items = []; coupon = null; words.value = ''; time.value = ''; place!.reset(); save(); showPlaced(placed); fillMe();
         done.focus({ preventScroll: true }); panel.scrollIntoView({ block: 'start' });
         window.location.href = placed.chat;
       } catch (e) {

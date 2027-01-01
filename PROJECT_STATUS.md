@@ -119,12 +119,13 @@ This file is the current handoff for AI coding agents and contributors. Read it 
 - [ ] Confirm final domain choice and DNS/Cloudflare setup; current live URL remains workers.dev.
 - [ ] Once domain is connected, update workflow `LIVE_URL`, verify canonical URLs and sitemap, then submit sitemap in Google Search Console.
 - [ ] Update Google Business listing and Instagram bio with the final domain.
-- [ ] Confirm delivery area, delivery charges and lead times for non-cake products.
+- [ ] Confirm how far the bakery delivers and lead times for non-cake products.
 - [ ] Confirm weekly days off and full flavour/allergen information with the bakery.
 - [ ] Get owner review of Hindi wording.
 - [ ] Confirm FSSAI details if registered and whether the house number should be public.
 - [ ] Get approval for Shruti profile/marketing photos and all customer cake photos.
 - [ ] Decide policy for copyrighted cartoon character requests and review existing character-themed portfolio images before promotion.
+- [x] Delivery charge by distance: rates in `src/config/business.ts` (`delivery`), sums in `src/lib/delivery.ts`. Distance is the straight line from the bakery × 1.3, because road distance needs a paid service. The server works out the charge; the public order page never shows the address or map point.
 - [x] Cupcake boxes of 6 sold through the cart (`cupcakeBoxes` in `src/data/cake-catalogue.ts`; pictures are illustrations until real photos arrive). Cancel reasons in `src/lib/messages.ts`. Closed dates are the setting `closedDates`.
 - [x] WhatsApp messages rewritten, short and clear, in `src/lib/messages.ts`. My bakery reloads itself when a new version is out, and shows renamed cakes under their new name everywhere.
 - [x] UPI ID saved; first order DD-1001 recorded as paid and given.

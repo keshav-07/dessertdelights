@@ -1,5 +1,6 @@
 ---
 /** Only answers the bakery has confirmed. Add prices, delivery and payment here once they are known. */
+import { rateWords } from '../../lib/delivery.ts';
 import Base from '../../layouts/Base.astro';
 import { business as b } from '../../config/business.ts';
 import { dayCount, whatsappLink } from '../../lib/order.ts';
@@ -16,7 +17,7 @@ const items = [
   [t('Can I check or change my order?', 'क्या मैं अपना ऑर्डर देख या बदल सकता हूँ?'), t('Yes. Your order page shows how it is going, and you can ask for another date or time there. Open it from Track order or from your WhatsApp message.', 'हाँ। ऑर्डर पेज पर दिखता है कि काम कहाँ तक पहुँचा, और वहीं से आप दूसरी तारीख़ या समय माँग सकते हैं। उसे “ऑर्डर की स्थिति” से या अपने WhatsApp मैसेज से खोलें।'), [t('Track order', 'ऑर्डर की स्थिति'), to('/order/')]],
   [t('Can you copy a photo or make my own design?', 'क्या आप फ़ोटो देखकर या मेरे डिज़ाइन से केक बना सकते हैं?'), t('We make cakes in any shape and colour. Add your photo in the custom cake form and we will tell you what we can do.', 'हम हर आकार और हर रंग में केक बनाते हैं। कस्टम केक फ़ॉर्म में अपनी फ़ोटो जोड़ें, हम बताएँगे कि क्या हो सकता है।'), [t('Design a cake', 'केक डिज़ाइन करें'), to('/custom-cakes/')]],
   [t('How much does a cake cost?', 'केक की क़ीमत कितनी होती है?'), t('Regular and Bento cakes have their prices on the menu. A custom cake depends on the design and size, so we tell you its price before anything is booked.', 'सामान्य और बेंटो केक की क़ीमत मेन्यू में लिखी है। कस्टम केक की क़ीमत डिज़ाइन और साइज़ पर निर्भर करती है, और बुकिंग से पहले हम बता देते हैं।'), [t('See the menu', 'मेन्यू देखें'), to('/menu/')]],
-  [t('Do you deliver?', 'क्या आप डिलीवरी करते हैं?'), t('Most customers collect from us. If you need delivery, choose it when you order. We will tell you if we can, and the charge.', 'ज़्यादातर ग्राहक हमारे यहाँ से ले जाते हैं। डिलीवरी चाहिए तो ऑर्डर करते समय चुनें। हम बता देंगे कि हो पाएगी या नहीं, और कितना लगेगा।')],
+  [t('Do you deliver?', 'क्या आप डिलीवरी करते हैं?'), t('Most customers collect from us. If you need delivery, choose it when you order.', 'ज़्यादातर ग्राहक हमारे यहाँ से ले जाते हैं। डिलीवरी चाहिए तो ऑर्डर करते समय चुनें।') + ` ${t('Delivery charge:', 'डिलीवरी चार्ज:')} ${rateWords(lang)}`],
   [t('Where are you, and when are you open?', 'आप कहाँ हैं और कब खुले रहते हैं?'), t(`${b.street}, ${b.landmark}, ${b.town} ${b.postcode}. Open ${b.hours}.`, `${b.addressHi}। समय: ${b.hoursHi}।`), [t('Open location', 'लोकेशन खोलें'), b.directions]],
 ] as [string, string, [string, string]?][];
 ---

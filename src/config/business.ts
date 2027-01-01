@@ -18,7 +18,9 @@ export const business = {
   maps: 'https://www.google.com/maps/search/?api=1&query=Dessert+Delights+Naugachhia&query_place_id=ChIJW5_O3iA78DkRHh8gqQXPhnE',
   directions: 'https://www.google.com/maps/dir/?api=1&destination=Dessert+Delights+Naugachhia&destination_place_id=ChIJW5_O3iA78DkRHh8gqQXPhnE',
   writeReview: 'https://search.google.com/local/writereview?placeid=ChIJW5_O3iA78DkRHh8gqQXPhnE',
-  geo: [25.3853847, 87.0998771],
+  geo: [25.3853847, 87.0998771] as [number, number],
+  /** Delivery: firstRupees up to firstKm, then nextRupees for each kilometre started. Roads are taken as roadFactor times the straight line. Beyond farKm the bakery decides. */
+  delivery: { firstKm: 2, firstRupees: 30, nextRupees: 20, roadFactor: 1.3, farKm: 20 },
   /** Hour the shop opens, 0 to 23. */
   opensAt: 10,
   /** Hour the shop closes, 0 to 23. After it, today can no longer be picked. */
