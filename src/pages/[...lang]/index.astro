@@ -15,13 +15,35 @@ import Steps from '../../components/Steps.astro';
 import { langPaths, linker, toLang, translator } from '../../lib/i18n.ts';
 export const getStaticPaths = () => langPaths;
 const lang = toLang(Astro.params.lang), t = translator(lang), to = linker(lang);
+/** The moving parts of the hero drawing: colour (none for a sparkle), place and size, in the drawing's own 600 by 640 units. Only position and opacity change, so phones move them without redrawing the cake. */
+const heart = 'M0 9C-14-1-7-10 0-3 7-10 14-1 0 9z', spark = 'M0-10Q1.5-1.5 10 0 1.5 1.5 0 10-1.5 1.5-10 0-1.5-1.5 0-10z';
+const bits = ([
+  ['', 92, 200, 1.3],
+  ['', 500, 150, 1.5],
+  ['', 520, 330, 1],
+  ['', 60, 360, 0.9],
+  ['', 168, 110, 0.9],
+  ['', 424, 66, 1],
+  ['#e2637c', 120, 140, 1.5],
+  ['#e2637c', 478, 226, 1.7],
+  ['#f08ea4', 66, 280, 1.1],
+  ['#f08ea4', 420, 120, 1],
+  ['#f08ea4', 548, 250, 1],
+  ['#f08ea4', 196, 58, 1.1],
+] as [string, number, number, number][]).map(([fill, x, y, size], i) => ({ fill, size, style: `left:${x / 6}%;top:${y / 6.4}%;--i:${i % 6}` }));
 /** Today's festival is picked while the page is still being read, so the greeting never pushes the page down. */
 const thisYear = new Date().getFullYear(), looks = festivals.map((f) => ({ id: f.id, name: t(f.en, f.hi), line: t(f.line, f.lineHi), dates: [0, 1].flatMap((y) => festivalDates(f, thisYear + y)) }));
 ---
 <Base lang={lang} title={t('Dessert Delights | Homemade cakes in Naugachhia', 'Dessert Delights | नवगछिया में घर के बने केक')} description={t('Discover freshly baked cakes, delightful flavours and custom creations from Dessert Delights in Naugachhia, Bihar. Explore our cakes and order on WhatsApp.', 'नवगछिया, बिहार के Dessert Delights में ताज़ा बने केक, लज़ीज़ फ़्लेवर और आपके लिए ख़ास कस्टम केक पाएँ। हमारे केक देखें और WhatsApp पर ऑर्डर करें।')}>
   <section class="hero">
     <div class="wrap">
-      <img class="show" data-pic="hero" src={heroCake.src} width="600" height="640" fetchpriority="high" alt={t('Drawing of a three tier pink cake with strawberries, roses, macarons and a heart on top', 'स्ट्रॉबेरी, गुलाब, मैकरॉन और ऊपर दिल से सजे तीन मंज़िला गुलाबी केक का चित्र')} />
+      <div class="art">
+        <img class="show" data-pic="hero" src={heroCake.src} width="600" height="640" fetchpriority="high" alt={t('Drawing of a three tier pink cake with strawberries, roses, macarons and a heart on top', 'स्ट्रॉबेरी, गुलाब, मैकरॉन और ऊपर दिल से सजे तीन मंज़िला गुलाबी केक का चित्र')} />
+        <div class="fx" aria-hidden="true">
+          <svg class="top" viewBox="250 30 100 130"><defs><linearGradient id="gold"><stop offset="0" stop-color="#b9772a" /><stop offset=".25" stop-color="#f7d78c" /><stop offset=".5" stop-color="#fff0be" /><stop offset=".75" stop-color="#e0a548" /><stop offset="1" stop-color="#a4631f" /></linearGradient></defs><path d="M299.5 160V92" stroke="#e0a548" stroke-width="5" /><path fill="#a86a22" transform="translate(302 73)scale(4.1)" d={heart} /><path fill="url(#gold)" transform="translate(300 71)scale(4.1)" d={heart} /><path fill="#c2264b" transform="translate(300 71)scale(3)" d={heart} /><path d="M280 63Q282 55 289 56" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".75" /></svg>
+          {bits.map((b) => <svg class={b.fill ? 'love' : 'spark'} style={b.style} viewBox="-20 -20 40 40"><path transform={`scale(${b.size})`} fill={b.fill || '#fff'} d={b.fill ? heart : spark} /></svg>)}
+        </div>
+      </div>
       <div class="say"><p class="wish" hidden><b></b> <span></span></p>
         <h1 data-text="home.title">{t<string>(texts['home.title'].en, texts['home.title'].hi)}</h1>
         <p class="lead" data-text="home.lead">{t<string>(texts['home.lead'].en, texts['home.lead'].hi)}</p>
@@ -115,7 +137,15 @@ const thisYear = new Date().getFullYear(), looks = festivals.map((f) => ({ id: f
   #stories .lead { margin: 8px 0 22px; } #stories ul { display: grid; gap: 26px; } #stories :global(li > div) { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } #stories :global(figure) { position: relative; margin: 0; } #stories :global(img) { width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; border-radius: 22px; background: var(--photo); } #stories :global(figcaption) { position: absolute; left: 8px; bottom: 8px; padding: 4px 12px; border-radius: 99px; background: #fffaf0ee; color: var(--maroon); font-weight: 700; font-size: 14px; } #stories :global(li > b) { display: block; margin-top: 10px; font: 400 21px/1.2 var(--display); color: var(--maroon); } @media (min-width: 800px) { #stories ul { grid-template-columns: 1fr 1fr; } }
   .hero { overflow: hidden; } .show.own { aspect-ratio: 5 / 6; object-fit: cover; border: 5px solid #fff; border-radius: 50% 50% 22px 22px / 41.7% 41.7% 22px 22px; box-shadow: var(--shadow); }
   .hero .wrap { display: grid; gap: 14px; padding-block: 18px 36px; }
-  .show { width: min(80vw, 340px); height: auto; margin-inline: auto; }
+  .art { position: relative; width: min(80vw, 340px); margin-inline: auto; } .show { display: block; width: 100%; height: auto; }
+  .fx { position: absolute; inset: 0; pointer-events: none; } .fx svg { position: absolute; overflow: visible; } .show.own + .fx { display: none; }
+  .top { left: 41.667%; top: 4.6875%; width: 16.667%; transform-origin: 50% 100%; } .love, .spark { width: 6.667%; margin: -3.333% 0 0 -3.333%; }
+  @media (prefers-reduced-motion: no-preference) {
+    .top { animation: sway 5s ease-in-out infinite; } .love { animation: rise 7s ease-in-out calc(var(--i) * -1.17s) infinite; } .spark { animation: twinkle 3.6s ease-in-out calc(var(--i) * -.6s) infinite; }
+  }
+  @keyframes sway { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }
+  @keyframes rise { 0% { transform: translateY(90%) scale(.7); opacity: 0; } 30%, 60% { opacity: 1; } 100% { transform: translateY(-150%) scale(1.1); opacity: 0; } }
+  @keyframes twinkle { 0%, 100% { transform: scale(.35); opacity: .25; } 50% { transform: scale(1.15); opacity: 1; } }
   .hero .lead { margin-block: 14px 24px; } .go { display: grid; gap: 12px; max-width: 440px; } #cake-menu .lead { margin-bottom: 18px; } @media (max-width: 699px) { #cake-menu { padding-top: 26px; } #cake-menu h2 { margin-bottom: 8px; } }
   h2 { margin-bottom: 22px; }
   .more { margin-top: 32px; }
@@ -127,14 +157,14 @@ const thisYear = new Date().getFullYear(), looks = festivals.map((f) => ({ id: f
   @media (min-width: 700px) { .two { grid-template-columns: 1fr 1fr; gap: 56px; } .baker { grid-template-columns: 170px 1fr; gap: 26px; padding: 28px; } }
   @media (min-width: 700px) and (max-width: 1039px) { h1 { font-size: 40px; } }
   @media (min-width: 700px) {
-    .hero .wrap { grid-template-columns: 1fr minmax(0, 44%); align-items: center; gap: clamp(32px, 5vw, 64px); padding-block: 48px 56px; } .show { width: 100%; order: 2; }
+    .hero .wrap { grid-template-columns: 1fr minmax(0, 44%); align-items: center; gap: clamp(32px, 5vw, 64px); padding-block: 48px 56px; } .art { width: 100%; order: 2; }
   }
   /* Phones: a short hero, words beside the cake, so the cakes for sale show on the first screen. Wider screens: words beside the cake. */
   @media (max-width: 699px) {
     .hero .wrap { grid-template-columns: minmax(0, 1fr) min(37vw, 190px); gap: 0 12px; align-items: center; padding-block: 16px 22px; } .hero.festive .wrap { padding-top: 46px; }
     .say { display: contents; } .wish, .go { grid-column: 1 / -1; } .wish { justify-self: start; margin: 0 0 12px; padding: 6px 16px; font-size: 14px; } .wish b { display: inline; }
-    .hero h1 { align-self: end; font-size: clamp(31px, 9.2vw, 42px); } .hero .lead { align-self: start; margin-block: 10px 0; font-size: 16px; line-height: 1.5; } .show { grid-area: 2 / 2 / span 2; width: 100%; }
+    .hero h1 { align-self: end; font-size: clamp(31px, 9.2vw, 42px); } .hero .lead { align-self: start; margin-block: 10px 0; font-size: 16px; line-height: 1.5; } .art { grid-area: 2 / 2 / span 2; width: auto; margin-inline: -8px -14px; }
     .go { grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; max-width: none; margin-top: 18px; } .go .btn { padding-inline: 8px; } .go :global(.insta) { grid-column: 1 / -1; }
   }
-  @media (min-width: 700px) { .show { max-width: 500px; margin-inline: auto; } .hero .wrap { padding-block: 32px 44px; } }
+  @media (min-width: 700px) { .art { max-width: 500px; margin-inline: auto; } .hero .wrap { padding-block: 32px 44px; } }
 </style>
